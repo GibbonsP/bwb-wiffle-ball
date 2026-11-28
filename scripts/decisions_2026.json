@@ -1,0 +1,1314 @@
+{
+ "1997": {
+  "winningPitcher": {
+   "id": 838,
+   "teamId": null,
+   "firstName": "Marco",
+   "lastName": "Angarano",
+   "shortName": "Marco A.",
+   "inningsPitched": 3.0,
+   "hits": 0,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 3,
+   "strikeouts": 8
+  },
+  "losingPitcher": {
+   "id": 798,
+   "teamId": null,
+   "firstName": "Vinny",
+   "lastName": "Spoto",
+   "shortName": "Vinny S.",
+   "inningsPitched": 1.0,
+   "hits": 3,
+   "runs": 4,
+   "homeruns": 1,
+   "walks": 7,
+   "strikeouts": 3
+  }
+ },
+ "1996": {
+  "winningPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 3.0,
+   "hits": 1,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 3,
+   "strikeouts": 7
+  },
+  "losingPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 2.0,
+   "hits": 1,
+   "runs": 3,
+   "homeruns": 1,
+   "walks": 2,
+   "strikeouts": 5
+  }
+ },
+ "1985": {
+  "winningPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 2,
+   "homeruns": 0,
+   "walks": 4,
+   "strikeouts": 4
+  },
+  "losingPitcher": {
+   "id": 939,
+   "teamId": null,
+   "firstName": "Dan",
+   "lastName": "Brady",
+   "shortName": "Dan B.",
+   "inningsPitched": 2.0,
+   "hits": 5,
+   "runs": 10,
+   "homeruns": 2,
+   "walks": 8,
+   "strikeouts": 1
+  }
+ },
+ "1984": {
+  "winningPitcher": {
+   "id": 939,
+   "teamId": null,
+   "firstName": "Dan",
+   "lastName": "Brady",
+   "shortName": "Dan B.",
+   "inningsPitched": 3.0,
+   "hits": 0,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 4,
+   "strikeouts": 4
+  },
+  "losingPitcher": {
+   "id": 798,
+   "teamId": null,
+   "firstName": "Vinny",
+   "lastName": "Spoto",
+   "shortName": "Vinny S.",
+   "inningsPitched": 2.0,
+   "hits": 1,
+   "runs": 1,
+   "homeruns": 1,
+   "walks": 2,
+   "strikeouts": 3
+  }
+ },
+ "1983": {
+  "winningPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 0,
+   "strikeouts": 6
+  },
+  "losingPitcher": {
+   "id": 816,
+   "teamId": null,
+   "firstName": "Brandon",
+   "lastName": "McDowell",
+   "shortName": "Brandon M.",
+   "inningsPitched": 2.0,
+   "hits": 1,
+   "runs": 2,
+   "homeruns": 0,
+   "walks": 7,
+   "strikeouts": 4
+  }
+ },
+ "1981": {
+  "winningPitcher": {
+   "id": 838,
+   "teamId": null,
+   "firstName": "Marco",
+   "lastName": "Angarano",
+   "shortName": "Marco A.",
+   "inningsPitched": 4.0,
+   "hits": 0,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 7,
+   "strikeouts": 10
+  },
+  "losingPitcher": {
+   "id": 805,
+   "teamId": null,
+   "firstName": "Theo",
+   "lastName": "Canning",
+   "shortName": "Theo C.",
+   "inningsPitched": 3.0,
+   "hits": 0,
+   "runs": 1,
+   "homeruns": 0,
+   "walks": 9,
+   "strikeouts": 9
+  }
+ },
+ "1980": {
+  "winningPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 4,
+   "homeruns": 1,
+   "walks": 7,
+   "strikeouts": 5
+  },
+  "losingPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 7,
+   "homeruns": 1,
+   "walks": 6,
+   "strikeouts": 5
+  }
+ },
+ "1843": {
+  "winningPitcher": null,
+  "losingPitcher": null
+ },
+ "1842": {
+  "winningPitcher": null,
+  "losingPitcher": null
+ },
+ "1841": {
+  "winningPitcher": null,
+  "losingPitcher": null
+ },
+ "1840": {
+  "winningPitcher": null,
+  "losingPitcher": null
+ },
+ "1839": {
+  "winningPitcher": {
+   "id": 798,
+   "teamId": null,
+   "firstName": "Vinny",
+   "lastName": "Spoto",
+   "shortName": "Vinny S.",
+   "inningsPitched": 3.0,
+   "hits": 1,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 0,
+   "strikeouts": 0
+  },
+  "losingPitcher": {
+   "id": 827,
+   "teamId": null,
+   "firstName": "Jake",
+   "lastName": "Meyler",
+   "shortName": "Jake M.",
+   "inningsPitched": 3.0,
+   "hits": 11,
+   "runs": 11,
+   "homeruns": 6,
+   "walks": 3,
+   "strikeouts": 0
+  }
+ },
+ "1838": {
+  "winningPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 2,
+   "homeruns": 1,
+   "walks": 1,
+   "strikeouts": 6
+  },
+  "losingPitcher": {
+   "id": 829,
+   "teamId": null,
+   "firstName": "Cameron",
+   "lastName": "Coyle",
+   "shortName": "Cameron C.",
+   "inningsPitched": 2.0,
+   "hits": 10,
+   "runs": 12,
+   "homeruns": 1,
+   "walks": 8,
+   "strikeouts": 0
+  }
+ },
+ "1786": {
+  "winningPitcher": null,
+  "losingPitcher": null
+ },
+ "1785": {
+  "winningPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 10,
+   "homeruns": 2,
+   "walks": 10,
+   "strikeouts": 2
+  },
+  "losingPitcher": {
+   "id": 1020,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fasciglione",
+   "shortName": "Peter F.",
+   "inningsPitched": 2.0,
+   "hits": 6,
+   "runs": 15,
+   "homeruns": 4,
+   "walks": 10,
+   "strikeouts": 0
+  }
+ },
+ "1784": {
+  "winningPitcher": {
+   "id": 822,
+   "teamId": null,
+   "firstName": "Evan",
+   "lastName": "Wilkins",
+   "shortName": "Evan W.",
+   "inningsPitched": 3.0,
+   "hits": 5,
+   "runs": 2,
+   "homeruns": 3,
+   "walks": 2,
+   "strikeouts": 6
+  },
+  "losingPitcher": {
+   "id": 831,
+   "teamId": null,
+   "firstName": "T.J.",
+   "lastName": "Ciafone",
+   "shortName": "T.J. C.",
+   "inningsPitched": 1.0,
+   "hits": 2,
+   "runs": 5,
+   "homeruns": 1,
+   "walks": 4,
+   "strikeouts": 1
+  }
+ },
+ "1830": {
+  "winningPitcher": {
+   "id": 1123,
+   "teamId": null,
+   "firstName": "Christian",
+   "lastName": "Harris",
+   "shortName": "Christian H.",
+   "inningsPitched": 2.0,
+   "hits": 1,
+   "runs": 1,
+   "homeruns": 0,
+   "walks": 4,
+   "strikeouts": 2
+  },
+  "losingPitcher": {
+   "id": 832,
+   "teamId": null,
+   "firstName": "Victor",
+   "lastName": "Cottini",
+   "shortName": "Victor C.",
+   "inningsPitched": 1.2,
+   "hits": 2,
+   "runs": 4,
+   "homeruns": 2,
+   "walks": 2,
+   "strikeouts": 2
+  }
+ },
+ "1829": {
+  "winningPitcher": {
+   "id": 805,
+   "teamId": null,
+   "firstName": "Theo",
+   "lastName": "Canning",
+   "shortName": "Theo C.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 1,
+   "homeruns": 1,
+   "walks": 3,
+   "strikeouts": 7
+  },
+  "losingPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 0.1,
+   "hits": 2,
+   "runs": 1,
+   "homeruns": 0,
+   "walks": 2,
+   "strikeouts": 0
+  }
+ },
+ "1828": {
+  "winningPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 3.0,
+   "hits": 0,
+   "runs": 1,
+   "homeruns": 0,
+   "walks": 4,
+   "strikeouts": 6
+  },
+  "losingPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 4,
+   "homeruns": 0,
+   "walks": 7,
+   "strikeouts": 5
+  }
+ },
+ "1708": {
+  "winningPitcher": {
+   "id": 939,
+   "teamId": null,
+   "firstName": "Dan",
+   "lastName": "Brady",
+   "shortName": "Dan B.",
+   "inningsPitched": 1.2,
+   "hits": 0,
+   "runs": 3,
+   "homeruns": 0,
+   "walks": 6,
+   "strikeouts": 3
+  },
+  "losingPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 0.2,
+   "hits": 2,
+   "runs": 0,
+   "homeruns": 1,
+   "walks": 1,
+   "strikeouts": 1
+  }
+ },
+ "1707": {
+  "winningPitcher": {
+   "id": 798,
+   "teamId": null,
+   "firstName": "Vinny",
+   "lastName": "Spoto",
+   "shortName": "Vinny S.",
+   "inningsPitched": 2.0,
+   "hits": 2,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 4,
+   "strikeouts": 5
+  },
+  "losingPitcher": {
+   "id": 939,
+   "teamId": null,
+   "firstName": "Dan",
+   "lastName": "Brady",
+   "shortName": "Dan B.",
+   "inningsPitched": 2.0,
+   "hits": 1,
+   "runs": 2,
+   "homeruns": 0,
+   "walks": 5,
+   "strikeouts": 4
+  }
+ },
+ "1706": {
+  "winningPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 1,
+   "homeruns": 0,
+   "walks": 1,
+   "strikeouts": 6
+  },
+  "losingPitcher": {
+   "id": 819,
+   "teamId": null,
+   "firstName": "Robert",
+   "lastName": "Hughes",
+   "shortName": "Robert H.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 9,
+   "homeruns": 1,
+   "walks": 12,
+   "strikeouts": 4
+  }
+ },
+ "1705": {
+  "winningPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 2.0,
+   "hits": 4,
+   "runs": 3,
+   "homeruns": 2,
+   "walks": 0,
+   "strikeouts": 5
+  },
+  "losingPitcher": {
+   "id": 822,
+   "teamId": null,
+   "firstName": "Evan",
+   "lastName": "Wilkins",
+   "shortName": "Evan W.",
+   "inningsPitched": 2.2,
+   "hits": 5,
+   "runs": 4,
+   "homeruns": 0,
+   "walks": 8,
+   "strikeouts": 7
+  }
+ },
+ "1704": {
+  "winningPitcher": {
+   "id": 806,
+   "teamId": null,
+   "firstName": "Frank",
+   "lastName": "Lynch",
+   "shortName": "Frank L.",
+   "inningsPitched": 2.0,
+   "hits": 2,
+   "runs": 2,
+   "homeruns": 1,
+   "walks": 1,
+   "strikeouts": 3
+  },
+  "losingPitcher": {
+   "id": 1020,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fasciglione",
+   "shortName": "Peter F.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 5,
+   "homeruns": 2,
+   "walks": 7,
+   "strikeouts": 4
+  }
+ },
+ "1703": {
+  "winningPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 3.0,
+   "hits": 0,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 1,
+   "strikeouts": 7
+  },
+  "losingPitcher": {
+   "id": 822,
+   "teamId": null,
+   "firstName": "Evan",
+   "lastName": "Wilkins",
+   "shortName": "Evan W.",
+   "inningsPitched": 2.0,
+   "hits": 3,
+   "runs": 3,
+   "homeruns": 1,
+   "walks": 3,
+   "strikeouts": 3
+  }
+ },
+ "1618": {
+  "winningPitcher": {
+   "id": 828,
+   "teamId": null,
+   "firstName": "Tom",
+   "lastName": "Giandomenico",
+   "shortName": "Tom G.",
+   "inningsPitched": 3.0,
+   "hits": 7,
+   "runs": 9,
+   "homeruns": 3,
+   "walks": 8,
+   "strikeouts": 1
+  },
+  "losingPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 0.2,
+   "hits": 2,
+   "runs": 3,
+   "homeruns": 1,
+   "walks": 1,
+   "strikeouts": 2
+  }
+ },
+ "1617": {
+  "winningPitcher": {
+   "id": 806,
+   "teamId": null,
+   "firstName": "Frank",
+   "lastName": "Lynch",
+   "shortName": "Frank L.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 4,
+   "homeruns": 1,
+   "walks": 5,
+   "strikeouts": 2
+  },
+  "losingPitcher": {
+   "id": 830,
+   "teamId": null,
+   "firstName": "John-Luke",
+   "lastName": "Viti",
+   "shortName": "John-Luke V.",
+   "inningsPitched": 2.0,
+   "hits": 8,
+   "runs": 14,
+   "homeruns": 3,
+   "walks": 9,
+   "strikeouts": 1
+  }
+ },
+ "1702": {
+  "winningPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 3.0,
+   "hits": 1,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 0,
+   "strikeouts": 8
+  },
+  "losingPitcher": {
+   "id": 828,
+   "teamId": null,
+   "firstName": "Tom",
+   "lastName": "Giandomenico",
+   "shortName": "Tom G.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 0,
+   "homeruns": 1,
+   "walks": 5,
+   "strikeouts": 5
+  }
+ },
+ "1652": {
+  "winningPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 3.0,
+   "hits": 5,
+   "runs": 4,
+   "homeruns": 2,
+   "walks": 4,
+   "strikeouts": 5
+  },
+  "losingPitcher": {
+   "id": 819,
+   "teamId": null,
+   "firstName": "Robert",
+   "lastName": "Hughes",
+   "shortName": "Robert H.",
+   "inningsPitched": 2.0,
+   "hits": 2,
+   "runs": 1,
+   "homeruns": 0,
+   "walks": 5,
+   "strikeouts": 1
+  }
+ },
+ "1651": {
+  "winningPitcher": {
+   "id": 838,
+   "teamId": null,
+   "firstName": "Marco",
+   "lastName": "Angarano",
+   "shortName": "Marco A.",
+   "inningsPitched": 2.0,
+   "hits": 2,
+   "runs": 3,
+   "homeruns": 1,
+   "walks": 2,
+   "strikeouts": 3
+  },
+  "losingPitcher": {
+   "id": 816,
+   "teamId": null,
+   "firstName": "Brandon",
+   "lastName": "McDowell",
+   "shortName": "Brandon M.",
+   "inningsPitched": 0.1,
+   "hits": 1,
+   "runs": 5,
+   "homeruns": 0,
+   "walks": 5,
+   "strikeouts": 1
+  }
+ },
+ "1650": {
+  "winningPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 1.1,
+   "hits": 0,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 1,
+   "strikeouts": 3
+  },
+  "losingPitcher": {
+   "id": 939,
+   "teamId": null,
+   "firstName": "Dan",
+   "lastName": "Brady",
+   "shortName": "Dan B.",
+   "inningsPitched": 2.0,
+   "hits": 9,
+   "runs": 12,
+   "homeruns": 4,
+   "walks": 3,
+   "strikeouts": 2
+  }
+ },
+ "1606": {
+  "winningPitcher": {
+   "id": 822,
+   "teamId": null,
+   "firstName": "Evan",
+   "lastName": "Wilkins",
+   "shortName": "Evan W.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 6,
+   "homeruns": 1,
+   "walks": 9,
+   "strikeouts": 4
+  },
+  "losingPitcher": {
+   "id": 798,
+   "teamId": null,
+   "firstName": "Vinny",
+   "lastName": "Spoto",
+   "shortName": "Vinny S.",
+   "inningsPitched": 2.0,
+   "hits": 5,
+   "runs": 7,
+   "homeruns": 0,
+   "walks": 8,
+   "strikeouts": 3
+  }
+ },
+ "1605": {
+  "winningPitcher": {
+   "id": 821,
+   "teamId": null,
+   "firstName": "Alex",
+   "lastName": "Homem",
+   "shortName": "Alex H.",
+   "inningsPitched": 2.0,
+   "hits": 3,
+   "runs": 7,
+   "homeruns": 1,
+   "walks": 9,
+   "strikeouts": 4
+  },
+  "losingPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 1.1,
+   "hits": 7,
+   "runs": 11,
+   "homeruns": 4,
+   "walks": 4,
+   "strikeouts": 2
+  }
+ },
+ "1604": {
+  "winningPitcher": {
+   "id": 822,
+   "teamId": null,
+   "firstName": "Evan",
+   "lastName": "Wilkins",
+   "shortName": "Evan W.",
+   "inningsPitched": 3.0,
+   "hits": 0,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 3,
+   "strikeouts": 8
+  },
+  "losingPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 2.0,
+   "hits": 5,
+   "runs": 1,
+   "homeruns": 0,
+   "walks": 1,
+   "strikeouts": 3
+  }
+ },
+ "1582": {
+  "winningPitcher": {
+   "id": 798,
+   "teamId": null,
+   "firstName": "Vinny",
+   "lastName": "Spoto",
+   "shortName": "Vinny S.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 2,
+   "homeruns": 1,
+   "walks": 3,
+   "strikeouts": 8
+  },
+  "losingPitcher": {
+   "id": 838,
+   "teamId": null,
+   "firstName": "Marco",
+   "lastName": "Angarano",
+   "shortName": "Marco A.",
+   "inningsPitched": 2.2,
+   "hits": 3,
+   "runs": 4,
+   "homeruns": 1,
+   "walks": 4,
+   "strikeouts": 8
+  }
+ },
+ "1581": {
+  "winningPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 3.0,
+   "hits": 1,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 1,
+   "strikeouts": 8
+  },
+  "losingPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 2.0,
+   "hits": 5,
+   "runs": 2,
+   "homeruns": 1,
+   "walks": 0,
+   "strikeouts": 3
+  }
+ },
+ "1580": {
+  "winningPitcher": {
+   "id": 831,
+   "teamId": null,
+   "firstName": "T.J.",
+   "lastName": "Ciafone",
+   "shortName": "T.J. C.",
+   "inningsPitched": 3.0,
+   "hits": 1,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 4,
+   "strikeouts": 3
+  },
+  "losingPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 5,
+   "homeruns": 2,
+   "walks": 5,
+   "strikeouts": 4
+  }
+ },
+ "1595": {
+  "winningPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 4,
+   "homeruns": 1,
+   "walks": 3,
+   "strikeouts": 7
+  },
+  "losingPitcher": {
+   "id": 813,
+   "teamId": null,
+   "firstName": "A.J.",
+   "lastName": "Cefaloni",
+   "shortName": "A.J. C.",
+   "inningsPitched": 0.2,
+   "hits": 2,
+   "runs": 4,
+   "homeruns": 2,
+   "walks": 5,
+   "strikeouts": 1
+  }
+ },
+ "1594": {
+  "winningPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 1.0,
+   "hits": 0,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 0,
+   "strikeouts": 2
+  },
+  "losingPitcher": {
+   "id": 812,
+   "teamId": null,
+   "firstName": "Brandon",
+   "lastName": "Gibbons",
+   "shortName": "Brandon G.",
+   "inningsPitched": 0.2,
+   "hits": 2,
+   "runs": 2,
+   "homeruns": 0,
+   "walks": 3,
+   "strikeouts": 0
+  }
+ },
+ "1593": {
+  "winningPitcher": {
+   "id": 812,
+   "teamId": null,
+   "firstName": "Brandon",
+   "lastName": "Gibbons",
+   "shortName": "Brandon G.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 3,
+   "homeruns": 2,
+   "walks": 1,
+   "strikeouts": 6
+  },
+  "losingPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 2.0,
+   "hits": 3,
+   "runs": 4,
+   "homeruns": 1,
+   "walks": 2,
+   "strikeouts": 5
+  }
+ },
+ "1585": {
+  "winningPitcher": {
+   "id": 822,
+   "teamId": null,
+   "firstName": "Evan",
+   "lastName": "Wilkins",
+   "shortName": "Evan W.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 1,
+   "homeruns": 1,
+   "walks": 1,
+   "strikeouts": 2
+  },
+  "losingPitcher": {
+   "id": 828,
+   "teamId": null,
+   "firstName": "Tom",
+   "lastName": "Giandomenico",
+   "shortName": "Tom G.",
+   "inningsPitched": 3.0,
+   "hits": 10,
+   "runs": 13,
+   "homeruns": 4,
+   "walks": 4,
+   "strikeouts": 2
+  }
+ },
+ "1584": {
+  "winningPitcher": {
+   "id": 939,
+   "teamId": null,
+   "firstName": "Dan",
+   "lastName": "Brady",
+   "shortName": "Dan B.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 7,
+   "homeruns": 1,
+   "walks": 9,
+   "strikeouts": 6
+  },
+  "losingPitcher": {
+   "id": 823,
+   "teamId": null,
+   "firstName": "Anthony",
+   "lastName": "Engongoro",
+   "shortName": "Anthony E.",
+   "inningsPitched": 1.1,
+   "hits": 3,
+   "runs": 6,
+   "homeruns": 0,
+   "walks": 6,
+   "strikeouts": 1
+  }
+ },
+ "1583": {
+  "winningPitcher": {
+   "id": 822,
+   "teamId": null,
+   "firstName": "Evan",
+   "lastName": "Wilkins",
+   "shortName": "Evan W.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 3,
+   "homeruns": 0,
+   "walks": 3,
+   "strikeouts": 7
+  },
+  "losingPitcher": {
+   "id": 828,
+   "teamId": null,
+   "firstName": "Tom",
+   "lastName": "Giandomenico",
+   "shortName": "Tom G.",
+   "inningsPitched": 3.0,
+   "hits": 11,
+   "runs": 14,
+   "homeruns": 6,
+   "walks": 8,
+   "strikeouts": 4
+  }
+ },
+ "1579": {
+  "winningPitcher": null,
+  "losingPitcher": null
+ },
+ "1525": {
+  "winningPitcher": {
+   "id": 812,
+   "teamId": null,
+   "firstName": "Brandon",
+   "lastName": "Gibbons",
+   "shortName": "Brandon G.",
+   "inningsPitched": 0.1,
+   "hits": 0,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 1,
+   "strikeouts": 1
+  },
+  "losingPitcher": {
+   "id": 823,
+   "teamId": null,
+   "firstName": "Anthony",
+   "lastName": "Engongoro",
+   "shortName": "Anthony E.",
+   "inningsPitched": 0.2,
+   "hits": 2,
+   "runs": 3,
+   "homeruns": 1,
+   "walks": 1,
+   "strikeouts": 0
+  }
+ },
+ "1523": {
+  "winningPitcher": {
+   "id": 812,
+   "teamId": null,
+   "firstName": "Brandon",
+   "lastName": "Gibbons",
+   "shortName": "Brandon G.",
+   "inningsPitched": 2.2,
+   "hits": 1,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 2,
+   "strikeouts": 8
+  },
+  "losingPitcher": {
+   "id": 823,
+   "teamId": null,
+   "firstName": "Anthony",
+   "lastName": "Engongoro",
+   "shortName": "Anthony E.",
+   "inningsPitched": 1.0,
+   "hits": 2,
+   "runs": 6,
+   "homeruns": 1,
+   "walks": 7,
+   "strikeouts": 1
+  }
+ },
+ "1520": {
+  "winningPitcher": {
+   "id": 838,
+   "teamId": null,
+   "firstName": "Marco",
+   "lastName": "Angarano",
+   "shortName": "Marco A.",
+   "inningsPitched": 3.0,
+   "hits": 3,
+   "runs": 3,
+   "homeruns": 1,
+   "walks": 4,
+   "strikeouts": 2
+  },
+  "losingPitcher": {
+   "id": 830,
+   "teamId": null,
+   "firstName": "John-Luke",
+   "lastName": "Viti",
+   "shortName": "John-Luke V.",
+   "inningsPitched": 1.0,
+   "hits": 5,
+   "runs": 6,
+   "homeruns": 2,
+   "walks": 4,
+   "strikeouts": 0
+  }
+ },
+ "1565": {
+  "winningPitcher": {
+   "id": 833,
+   "teamId": null,
+   "firstName": "James",
+   "lastName": "Duffelmeyer",
+   "shortName": "James D.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 1,
+   "strikeouts": 2
+  },
+  "losingPitcher": {
+   "id": 828,
+   "teamId": null,
+   "firstName": "Tom",
+   "lastName": "Giandomenico",
+   "shortName": "Tom G.",
+   "inningsPitched": 3.0,
+   "hits": 4,
+   "runs": 5,
+   "homeruns": 2,
+   "walks": 12,
+   "strikeouts": 5
+  }
+ },
+ "1518": {
+  "winningPitcher": {
+   "id": 831,
+   "teamId": null,
+   "firstName": "T.J.",
+   "lastName": "Ciafone",
+   "shortName": "T.J. C.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 3,
+   "homeruns": 1,
+   "walks": 2,
+   "strikeouts": 4
+  },
+  "losingPitcher": {
+   "id": 830,
+   "teamId": null,
+   "firstName": "John-Luke",
+   "lastName": "Viti",
+   "shortName": "John-Luke V.",
+   "inningsPitched": 2.0,
+   "hits": 9,
+   "runs": 11,
+   "homeruns": 5,
+   "walks": 4,
+   "strikeouts": 2
+  }
+ },
+ "1576": {
+  "winningPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 2,
+   "strikeouts": 9
+  },
+  "losingPitcher": {
+   "id": 808,
+   "teamId": null,
+   "firstName": "Liam",
+   "lastName": "Rosengren",
+   "shortName": "Liam R.",
+   "inningsPitched": 1.1,
+   "hits": 1,
+   "runs": 5,
+   "homeruns": 0,
+   "walks": 8,
+   "strikeouts": 2
+  }
+ },
+ "1575": {
+  "winningPitcher": {
+   "id": 798,
+   "teamId": null,
+   "firstName": "Vinny",
+   "lastName": "Spoto",
+   "shortName": "Vinny S.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 0,
+   "homeruns": 0,
+   "walks": 4,
+   "strikeouts": 5
+  },
+  "losingPitcher": {
+   "id": 806,
+   "teamId": null,
+   "firstName": "Frank",
+   "lastName": "Lynch",
+   "shortName": "Frank L.",
+   "inningsPitched": 2.0,
+   "hits": 3,
+   "runs": 6,
+   "homeruns": 0,
+   "walks": 13,
+   "strikeouts": 2
+  }
+ },
+ "1577": {
+  "winningPitcher": {
+   "id": 803,
+   "teamId": null,
+   "firstName": "Parker",
+   "lastName": "Gibbons",
+   "shortName": "Parker G.",
+   "inningsPitched": 3.0,
+   "hits": 2,
+   "runs": 3,
+   "homeruns": 1,
+   "walks": 6,
+   "strikeouts": 6
+  },
+  "losingPitcher": {
+   "id": 795,
+   "teamId": null,
+   "firstName": "Peter",
+   "lastName": "Fraioli",
+   "shortName": "Peter F.",
+   "inningsPitched": 2.2,
+   "hits": 4,
+   "runs": 4,
+   "homeruns": 1,
+   "walks": 5,
+   "strikeouts": 5
+  }
+ }
+}
