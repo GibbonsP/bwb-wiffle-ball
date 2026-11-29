@@ -3400,12 +3400,12 @@ function makeSortable(tbl){
   const heads = [...tbl.tHead.rows[0].cells];
   const body = tbl.tBodies[0];
   const grouped = !!body.querySelector('tr.splitrow');
-  const num = t => { const m = String(t).replace(/[,–—%]/g,'').match(/-?\d*\.?\d+/); return m?parseFloat(m[0]):NaN; };
+  const num = t => { const m = String(t).replace(/[,–—%]/g,'').replace(/\u2212/g,'-').match(/-?\d*\.?\d+/); return m?parseFloat(m[0]):NaN; };
   const unitsOf = rows => {
-    if(!grouped) return rows.map(r=>({rows:[r], key:r}));
+    if(!grouped && !body.querySelector('tr.gsdetr')) return rows.map(r=>({rows:[r], key:r}));
     const out = [];
     rows.forEach(r=>{
-      if(r.classList.contains('splitrow') && out.length) out[out.length-1].rows.push(r);   // club rows ride with the season total above them
+      if((r.classList.contains('splitrow') || r.classList.contains('gsdetr')) && out.length) out[out.length-1].rows.push(r);   // club rows ride with the season total above them
       else out.push({rows:[r], key:r});
     });
     return out;
@@ -3429,6 +3429,7 @@ function makeSortable(tbl){
         return dir==='asc' ? cmp : -cmp;
       });
       units.forEach(u=>u.rows.forEach(r=>body.appendChild(r)));
+      if(tbl.classList.contains('svgs') && heads[0].textContent.trim()==='#') units.forEach((u,i)=>{ u.key.cells[0].textContent = i+1; });   // Game Score rank column follows the sort
       /* sorted, a traded player's season is one row — the club rows fold under its "2TM" toggle */
       body.querySelectorAll('tr.splitrow').forEach(r=>{ r.hidden = true; });
       body.querySelectorAll('.tmx').forEach(b=>b.setAttribute('aria-expanded','false'));
@@ -13290,7 +13291,7 @@ function renderSavantGS(){
     body = `${typeChips}
       <div class="tscroll"><table class="detail svptable svgs"><thead><tr><th>#</th><th class="lft">Player</th><th class="lft svptm gsx">Team</th><th class="lft gsx">Game</th><th class="gsx">Hit</th><th class="gsx">Pit</th><th class="gsx">Fld</th><th>Game Score</th></tr></thead><tbody>
       ${top.map((r,i)=>`<tr><td class="mono">${i+1}</td><td class="lft"><span class="plcell">${llHead(r.n)}<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></span></td>
-        <td class="lft svptm gsx">${teamCell(r)}</td><td class="lft gsx">${gameCell(r)}</td><td class="mono gsx">${gsSigned(r.hit)}</td><td class="mono gsx">${gsSigned(r.pit)}</td><td class="mono gsx">${gsSigned(r.fld)}</td><td class="mono b">${gsNum(r.v)}${gsPlus}</td></tr>${gsDetRow(r)}`).join('')}
+        <td class="lft svptm gsx">${teamCell(r)}</td><td class="lft gsx" data-v="${r.date.replace(/-/g,'')}">${gameCell(r)}</td><td class="mono gsx">${gsSigned(r.hit)}</td><td class="mono gsx">${gsSigned(r.pit)}</td><td class="mono gsx">${gsSigned(r.fld)}</td><td class="mono b">${gsNum(r.v)}${gsPlus}</td></tr>${gsDetRow(r)}`).join('')}
       </tbody></table></div>`;
   } else {
     const names = [...new Set(inPhase.map(r=>r.n))].sort((a,b)=>nameLast(a).localeCompare(nameLast(b)));
@@ -13301,7 +13302,7 @@ function renderSavantGS(){
     body = `<div class="svpform"><label>Player <select id="gsPlayer">${names.map(n=>`<option value="${esc(n)}"${n===svpGS.player?' selected':''}>${esc(nameLF(n))}</option>`).join('')}</select></label></div>
       ${plHead}
       ${mine.length ? `<div class="tscroll"><table class="detail svptable svgs"><thead><tr><th class="lft">Game</th><th>Result</th><th class="gsx">Hit</th><th class="gsx">Pit</th><th class="gsx">Fld</th><th>Game Score</th></tr></thead><tbody>
-      ${mine.map(r=>`<tr><td class="lft">${gameCell(r)}</td><td class="mono">${r.rf>r.ra?'W':r.rf<r.ra?'L':'T'} ${r.rf}–${r.ra}</td><td class="mono gsx">${gsSigned(r.hit)}</td><td class="mono gsx">${gsSigned(r.pit)}</td><td class="mono gsx">${gsSigned(r.fld)}</td><td class="mono b">${gsNum(r.v)}${gsPlus}</td></tr>${gsDetRow(r)}`).join('')}
+      ${mine.map(r=>`<tr><td class="lft" data-v="${r.date.replace(/-/g,'')}">${gameCell(r)}</td><td class="mono" data-v="${r.rf-r.ra}">${r.rf>r.ra?'W':r.rf<r.ra?'L':'T'} ${r.rf}–${r.ra}</td><td class="mono gsx">${gsSigned(r.hit)}</td><td class="mono gsx">${gsSigned(r.pit)}</td><td class="mono gsx">${gsSigned(r.fld)}</td><td class="mono b">${gsNum(r.v)}${gsPlus}</td></tr>${gsDetRow(r)}`).join('')}
       </tbody><tfoot><tr><td class="lft">${mine.length} game${mine.length===1?'':'s'}</td><td class="mono">avg ${gsNum(sum('v')/mine.length)}</td><td class="mono gsx">${gsSigned(sum('hit'))}</td><td class="mono gsx">${gsSigned(sum('pit'))}</td><td class="mono gsx">${gsSigned(sum('fld'))}</td><td class="mono b">${gsNum(sum('v'))}</td></tr></tfoot></table></div>`
         : '<p class="empty">No box-score games for that player in this selection.</p>'}`;
   }
@@ -13312,6 +13313,7 @@ function renderSavantGS(){
     <div class="svpform">${yearSel}</div>
     ${body}
     <p class="smeta">${avgNote}Only games with a box score are counted. Some early games (2017 to 2021) logged a team's whole batting line under one player, so those hitting scores are the team's, not one player's; the era filter is the way to separate that period.</p>`);
+  app.querySelectorAll('table.svgs').forEach(t=>{ const h0 = t.tHead.rows[0].cells[0]; if(h0.textContent.trim()==='#') h0.setAttribute('data-nosort',''); makeSortable(t); });
   app.querySelectorAll('.gsplus').forEach(b=>b.addEventListener('click',()=>{
     const row = b.closest('tr'), det = row && row.nextElementSibling; if(!det || !det.classList.contains('gsdetr')) return;
     const open = det.hidden; det.hidden = !open; b.textContent = open ? '−' : '+'; b.setAttribute('aria-expanded', String(open));
