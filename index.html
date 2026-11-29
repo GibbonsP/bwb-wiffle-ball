@@ -1816,6 +1816,8 @@ svg.spark{display:block;width:100%;height:38px;margin-top:3px;overflow:visible}
 .rule-pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 22px}
 .rule-pill{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:5px 13px;font:inherit;font-size:.8rem;cursor:pointer}
 .rule-pill:hover{border-color:var(--accent)}
+.rule-pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.office-tabs{margin:0 0 20px}
 .rulebook{max-width:780px;line-height:1.62}
 .rule-sec{margin:0 0 34px;scroll-margin-top:70px}
 .rule-sec h3{margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--accent);font-size:1.15rem}
@@ -9003,23 +9005,26 @@ function rulebookHTML(){
     : `<${b[0]}>${b[1].map(li).join('')}</${b[0]}>`;
   const secs = RULEBOOK.map((s,i)=>`<section class="rule-sec" id="rule-${i}"><h3>${esc(s.h)}</h3>${s.blocks.map(blk).join('')}</section>`).join('');
   const pills = RULEBOOK.map((s,i)=>`<button class="rule-pill" data-r="${i}">${esc(s.h)}</button>`).join('');
-  return `<h3 class="hsub" id="rulebook">2027 Rulebook</h3>
-    <p class="note">Brookside Wiffleball League (BWB) 2027 Rules</p>
+  return `<p class="note">Brookside Wiffleball League (BWB) 2027 Rules</p>
     <div class="rule-pills">${pills}</div>
     <div class="rulebook">${secs}</div>`;
 }
-function renderRules(){ renderOffice(); const el=document.getElementById('rulebook'); if(el) el.scrollIntoView(); }
-function renderOffice(){
+function renderRules(){ renderOffice('rules'); }
+function renderOffice(view){
   setNav('office');
-  app.innerHTML = `
-    <div class="phead"><h2>League Office</h2></div>
+  const rb = view==='rules';
+  const tabs = `<div class="rule-pills office-tabs"><button class="rule-pill${rb?'':' on'}" data-ov="office">League Office</button><button class="rule-pill${rb?' on':''}" data-ov="rules">Rulebook</button></div>`;
+  const body = rb ? rulebookHTML() : `
     <div class="officegrid officegrid-lead">${LEAGUE_OFFICE_LEAD.map(o=>officeCard(o.name, o.titles, true)).join('')}</div>
     <h3 class="hsub">League Operations</h3>
     <div class="officegrid">${LEAGUE_OFFICE_OPS.map(n=>officeCard(n, ['League Operations'], false)).join('')}</div>
     <h3 class="hsub">Columnist</h3>
-    <div class="officegrid">${LEAGUE_OFFICE_OTHER.map(o=>officeCard(o.name, o.titles, false)).join('')}</div>
-    ${rulebookHTML()}`;
-  app.querySelectorAll('.rule-pill').forEach(b=>b.addEventListener('click',()=>{
+    <div class="officegrid">${LEAGUE_OFFICE_OTHER.map(o=>officeCard(o.name, o.titles, false)).join('')}</div>`;
+  app.innerHTML = `<div class="phead"><h2>${rb?'Rulebook':'League Office'}</h2></div>${tabs}${body}`;
+  app.querySelectorAll('[data-ov]').forEach(b=>b.addEventListener('click',()=>{
+    location.hash = b.dataset.ov==='rules' ? '#/rules' : '#/office';
+  }));
+  app.querySelectorAll('.rule-pill[data-r]').forEach(b=>b.addEventListener('click',()=>{
     const el = document.getElementById('rule-'+b.dataset.r);
     if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
   }));
