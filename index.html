@@ -8484,6 +8484,9 @@ function champsSection(){
     <span class="cap">C</span> marks the team captain, where on record.</p>`;
 }
 
+function yearPillsHTML(yrs){
+  return `<div class="chips awpills" role="group" aria-label="Jump to a year">${yrs.map((y,i)=>`<button data-awy="${y}" aria-pressed="${i===0}">${y}</button>`).join('')}</div>`;
+}
 function asgSection(){
   const yrs=Object.keys(ASG).map(Number).sort((a,b)=>b-a);
   const boxFor=y=>Object.keys(GAMES).find(id=>GAMES[id].phase==='AllStar'&&GAMES[id].date.slice(0,4)==y);
@@ -8496,12 +8499,12 @@ function asgSection(){
     if(a.hrd && a.hrd!=='N/A') meta.push(`<b>HR Derby:</b> ${plink(a.hrd)}`);
     if(a.series) meta.push(`<b>Series:</b> ${esc(a.series)}`);
     if(gid) meta.push(`<button class="pname" data-g="${gid}">${GAMES[gid].noBox?'final score':'box score'} →</button>`);
-    return `<div class="asgyear">
+    return `<div class="asgyear" id="aw-${y}">
       <h4>${y} All-Star Game</h4>
       <div class="asg2">${sq(a.squads[0])}${sq(a.squads[1])}</div>
       ${meta.length?`<p class="asgmeta">${meta.join(' &nbsp;·&nbsp; ')}</p>`:''}</div>`;
   }).join('');
-  return `<h3 class="hsub" id="h-asg">All-Star Games &amp; Home Run Derby</h3>
+  return `<h3 class="hsub" id="h-asg">All-Star Games &amp; Home Run Derby</h3>${yearPillsHTML(yrs)}
     <p class="lead">Rosters, results, game MVPs and Home Run Derby champions, ${yrs[yrs.length-1]}–${yrs[0]}.
     Squads were North / South through 2021, then Brookside / Brentwood.</p>
     ${blocks}`;
@@ -8542,10 +8545,10 @@ function seriesAwardsSection(){
   const yearBlocks = yrs.map(y=>{
     const weeks = SERIES_AWARDS[y];
     const wkKeys = Object.keys(weeks).map(Number).sort((a,b)=>a-b);
-    return `<div class="asgyear"><h4>${y} Season</h4>
+    return `<div class="asgyear" id="aw-${y}"><h4>${y} Season</h4>
       <div class="pweekgrid">${wkKeys.map(wk=>weekHTML(y, wk, weeks[wk])).join('')}</div></div>`;
   }).join('');
-  return `<h3 class="hsub" id="h-series">Series &amp; Weekly Awards</h3>
+  return `<h3 class="hsub" id="h-series">Series &amp; Weekly Awards</h3>${yearPillsHTML(yrs)}
     <p class="lead">One Player of the Series per 3-game regular-season matchup, and one Player of the Week
     chosen from that week's series winners, ${yrs[yrs.length-1]}–${yrs[0]}.</p>
     ${yearBlocks}`;
@@ -8575,7 +8578,7 @@ function awardsSection(){
     }
     return `<div class="awyear" id="aw-${y}"><h4>${y}</h4>${inner}</div>`;
   }).join('');
-  const pills = `<div class="chips awpills" role="group" aria-label="Jump to a year">${yrs.map((y,i)=>`<button data-awy="${y}" aria-pressed="${i===0}">${y}</button>`).join('')}</div>`;
+  const pills = yearPillsHTML(yrs);
   return `<h3 class="hsub" id="h-awards">Annual Awards</h3>${pills}
     <p class="lead">League awards by year, ${yrs[yrs.length-1]}–${yrs[0]}. 2016 and earlier (plus 2017)
     were voted by division.</p>${blocks}`;
@@ -8682,7 +8685,7 @@ function renderAwards(){
     const onScroll = () => { if(!document.querySelector('.awpills')){ removeEventListener('scroll', onScroll); return; }
       if(tick) return; tick = true;
       requestAnimationFrame(()=>{ tick = false;
-        const secs = [...app.querySelectorAll('.awyear')]; let cur = secs[0];
+        const secs = [...app.querySelectorAll('.awyear,.asgyear')]; let cur = secs[0];
         secs.forEach(sec=>{ if(sec.getBoundingClientRect().top <= 90) cur = sec; });
         if(cur) mark(cur.id.slice(3)); }); };
     addEventListener('scroll', onScroll, {passive:true});
