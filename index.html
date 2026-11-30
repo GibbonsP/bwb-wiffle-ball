@@ -7689,7 +7689,7 @@ function computeParkFactors(yearOk, minG){
   yearOk = yearOk || (()=>true); minG = minG || PARK_MIN_G;
   const parkYear = {}, leagueYear = {};
   const touch = (map, key, y) => (map[key] = map[key] || {})[y] = (map[key][y] || {
-    games:0, runs:0, boxGames:0, h:0, hr:0, bb:0, so:0, obpNum:0, obpDen:0});
+    games:0, runs:0, boxGames:0, h:0, hr:0, bb:0, so:0, obpNum:0, obpDen:0, tb:0, ab:0, babN:0, babD:0, err:0, errGames:0});
   GIDS.forEach(gid=>{
     const g = GAMES[gid];
     if(g.phase!=='Regular' && g.phase!=='Playoffs') return;
@@ -7720,7 +7720,12 @@ function computeParkFactors(yearOk, minG){
     const bb = bat.reduce((s,b)=>s+(b.bb||0),0), so = bat.reduce((s,b)=>s+(b.k||0),0);
     const hbp = bat.reduce((s,b)=>s+(b.hbp||0),0), ab = bat.reduce((s,b)=>s+(b.ab||0),0);
     const obpNum = h+bb+hbp, obpDen = ab+bb+hbp;
-    const apply = row => { row.boxGames++; row.h+=h; row.hr+=hr; row.bb+=bb; row.so+=so;
+    const d2 = bat.reduce((s,b)=>s+(b['2b']||0),0), d3 = bat.reduce((s,b)=>s+(b['3b']||0),0), kk = so;
+    const tb = h + d2 + 2*d3 + 3*hr;
+    const hasErr = y>=2022;   // errors are only kept in the line score from 2022 on
+    const err = (g.away.E||0)+(g.home.E||0);
+    const apply = row => { row.tb+=tb; row.ab+=ab; row.babN+=h-hr; row.babD+=ab-kk-hr; if(hasErr){ row.errGames++; row.err+=err; }
+      row.boxGames++; row.h+=h; row.hr+=hr; row.bb+=bb; row.so+=so;
       row.obpNum+=obpNum; row.obpDen+=obpDen; };
     apply(leagueYear.league[y]);
     if(loc) apply(parkYear[loc][y]);
@@ -7742,6 +7747,15 @@ function computeParkFactors(yearOk, minG){
       row[key] = boxGames>=minG || denKey==='games'
         ? weightedRatioFactor(byYear, leagueYear.league, numKey, denKey) : null;
     });
+    row.slgFactor = boxGames>=minG ? weightedRatioFactor(byYear, leagueYear.league, 'tb', 'ab') : null;
+    row.babipFactor = boxGames>=minG ? weightedRatioFactor(byYear, leagueYear.league, 'babN', 'babD') : null;
+    const errG = years.reduce((s,y)=>s+byYear[y].errGames, 0);
+    row.errFactor = errG>=minG ? weightedRatioFactor(byYear, leagueYear.league, 'err', 'errGames') : null;
+    row.opsFactor = null;
+    if(boxGames>=minG){ let act=0, exp=0;
+      years.forEach(y=>{ const lg = leagueYear.league[y], p = byYear[y]; if(!lg || !lg.obpDen || !lg.ab || !p.obpDen || !p.ab) return;
+        act += p.obpDen*(p.obpNum/p.obpDen + p.tb/p.ab); exp += p.obpDen*(lg.obpNum/lg.obpDen + lg.tb/lg.ab); });
+      row.opsFactor = exp ? Math.round(100*act/exp) : null; }
     row.obpFactor = boxGames>=minG ? weightedRatioFactor(byYear, leagueYear.league, 'obpNum', 'obpDen') : null;
     row.perYear = years.map(y=>{ const lg = leagueYear.league[y], p = byYear[y]; const lgRpg = lg && lg.games ? lg.runs/lg.games : 0;
       return {y, games:p.games, rpg:p.games ? p.runs/p.games : 0, lgRpg, pf: lgRpg && p.games ? Math.round(100*(p.runs/p.games)/lgRpg) : null}; });
@@ -13324,12 +13338,12 @@ function renderSavantGS(){
 function renderSavantParks(){
   const rows = computeParkFactors();
   const body = rows.map(r=>`<tr><td class="lft"><b>${esc(r.loc)}</b></td><td class="mono pfx">${r.games}</td><td class="mono pfx">${r.span}</td>
-      <td>${pfPill(r.runFactor)}</td><td class="pfx">${pfPill(r.obpFactor)}</td><td class="pfx">${pfPill(r.hFactor)}</td><td>${pfPill(r.hrFactor)}</td><td class="pfx">${pfPill(r.bbFactor)}</td><td class="pfx">${pfPill(r.soFactor, true)}</td></tr>`).join('');
+      <td>${pfPill(r.runFactor)}</td><td class="pfx">${pfPill(r.obpFactor)}</td><td class="pfx">${pfPill(r.hFactor)}</td><td class="pfx">${pfPill(r.slgFactor)}</td><td class="pfx">${pfPill(r.opsFactor)}</td><td class="pfx">${pfPill(r.babipFactor)}</td><td class="pfx">${pfPill(r.errFactor)}</td><td>${pfPill(r.hrFactor)}</td><td class="pfx">${pfPill(r.bbFactor)}</td><td class="pfx">${pfPill(r.soFactor, true)}</td></tr>`).join('');
   svpShell('parks', `
     <p class="gsdef"><b>Park factors</b> show how much each field changes scoring compared with the league average that season, across every season the field has been used. 100 is neutral, above 100 favors hitters, and below 100 favors pitchers (strikeouts are the other way around: below 100 means more of them).</p>
-    ${rows.length ? `<div class="tscroll"><table class="detail svptable svgs svpf"><thead><tr><th class="lft">Field</th><th class="pfx">G</th><th class="pfx">Years</th><th>Runs PF</th><th class="pfx">OBP PF</th><th class="pfx">H PF</th><th>HR PF</th><th class="pfx">BB PF</th><th class="pfx">SO PF</th></tr></thead><tbody>${body}</tbody></table></div>`
+    ${rows.length ? `<div class="tscroll"><table class="detail svptable svgs svpf"><thead><tr><th class="lft">Field</th><th class="pfx">G</th><th class="pfx">Years</th><th>Runs PF</th><th class="pfx">OBP PF</th><th class="pfx">H PF</th><th class="pfx">SLG PF</th><th class="pfx">OPS PF</th><th class="pfx" title="Batting average on balls in play (home runs and strikeouts excluded)">BABIP PF</th><th class="pfx" title="Errors per game, 2022 on">Err PF</th><th>HR PF</th><th class="pfx">BB PF</th><th class="pfx">SO PF</th></tr></thead><tbody>${body}</tbody></table></div>`
       : '<p class="empty">Not enough games at any one field yet.</p>'}
-    <p class="smeta">A field needs ${PARK_MIN_G}+ games to appear, and fields with fewer games are less certain. Runs come from every game's final score. The other columns come from games with a recorded batting line, 2017 onward, and need ${PARK_MIN_G}+ such games. Forfeits are left out.</p>`);
+    <p class="smeta">A field needs ${PARK_MIN_G}+ games to appear, and fields with fewer games are less certain. Runs come from every game's final score. The other columns come from games with a recorded batting line, 2017 onward, and need ${PARK_MIN_G}+ such games. Error factors use 2022 onward, the first year errors were recorded, and need ${PARK_MIN_G}+ of those games. OPS PF adds each field's OBP and SLG against the league's. Forfeits are left out.</p>`);
 }
 /* ---- Run Expectancy (Savant): the average runs a team still scores in a half-inning from each base-out state ----
    MODELED, not counted. There is no pitch-by-pitch record for most seasons, so the table is built from what every season
