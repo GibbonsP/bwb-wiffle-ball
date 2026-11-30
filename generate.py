@@ -13350,6 +13350,7 @@ function renderSavantParks(){
     ${rows.length ? `<div class="tscroll"><table class="detail svptable svgs svpf"><thead><tr><th class="lft">Field</th><th class="pfx">G</th><th class="pfx">Years</th><th>Runs PF</th><th class="pfx">OBP PF</th><th class="pfx">H PF</th><th class="pfx">SLG PF</th><th class="pfx">OPS PF</th><th class="pfx" title="Batting average on balls in play (home runs and strikeouts excluded)">BABIP PF</th><th class="pfx" title="Errors per game, 2022 on">Err PF</th><th>HR PF</th><th class="pfx">BB PF</th><th class="pfx">SO PF</th></tr></thead><tbody>${body}</tbody></table></div>`
       : '<p class="empty">Not enough games at any one field yet.</p>'}
     <p class="smeta">A field needs ${PARK_MIN_G}+ games to appear, and fields with fewer games are less certain. Runs come from every game's final score. The other columns come from games with a recorded batting line, 2017 onward, and need ${PARK_MIN_G}+ such games. Error factors use 2022 onward, the first year errors were recorded, and need ${PARK_MIN_G}+ of those games. OPS PF adds each field's OBP and SLG against the league's. Forfeits are left out.</p>`);
+  app.querySelectorAll('table.svpf').forEach(makeSortable);
 }
 /* ---- Run Expectancy (Savant): the average runs a team still scores in a half-inning from each base-out state ----
    MODELED, not counted. There is no pitch-by-pitch record for most seasons, so the table is built from what every season
