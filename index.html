@@ -1380,20 +1380,41 @@ a{color:var(--accent)}
 .subnav{margin:2px 0 22px;font-size:.8rem;letter-spacing:.04em}
 .cap{font-size:.58rem;font-weight:700;letter-spacing:.05em;background:var(--accent);color:var(--accent-ink);
   border-radius:3px;padding:0 4px;vertical-align:middle}
-.champyear{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:16px 18px;
-  margin-bottom:14px;box-shadow:var(--shadow)}
-.champhead{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:14px}
-.champtext{display:flex;flex-direction:column;gap:5px;min-width:0}
-.champhead h4{margin:0;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.7rem;line-height:1.1}
-.champlogo{width:140px;height:140px;object-fit:contain;flex:none}
-.champbadges{display:flex;gap:12px;margin-left:auto}
-.pobadge,.wsbadge{height:96px;width:auto;border-radius:8px}
-.cscore{color:var(--muted);font-size:.88rem;font-variant-numeric:tabular-nums}
-.champphoto{display:block;max-width:100%;height:auto;max-height:520px;width:auto;
-  margin:0 auto 12px;border-radius:10px;box-shadow:var(--shadow);object-fit:contain}
-.champroster{margin:0;padding:0;list-style:none;font-size:.87rem;display:flex;flex-wrap:wrap;
-  justify-content:center;gap:4px 22px;text-align:center}
-.champroster li{margin:0}
+.champtally{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin:6px 0 18px}
+.ctl{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);
+  padding:9px 12px;text-decoration:none;color:inherit;min-width:0}
+.ctl img,.ctl .ctlnologo{width:34px;height:34px;object-fit:contain;flex:none}
+.ctl .ctlnologo{display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--muted)}
+.ctl span{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.ctl b{font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctl i{font-style:normal;font-family:"Oswald","Arial Narrow",sans-serif;color:var(--gold);font-size:1.05rem;letter-spacing:.03em}
+.champpills{margin-bottom:18px}
+.champyear{--cc:var(--tc,var(--accent));border:1px solid var(--line);border-radius:10px;background:var(--card);
+  margin-bottom:22px;box-shadow:var(--shadow);overflow:hidden;scroll-margin-top:70px}
+.champhead{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:18px 24px;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--cc) 24%,var(--card)),var(--card) 72%);
+  border-bottom:1px solid var(--line)}
+.champlogo{width:104px;height:104px;object-fit:contain;flex:none}
+.champtext{display:flex;flex-direction:column;gap:4px;min-width:0}
+.champyr{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:3rem;line-height:1;color:var(--gold);letter-spacing:.01em}
+.champhead h4{margin:0;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.5rem;line-height:1.15;font-weight:600}
+.champhead h4 .pname{font-size:inherit;font-weight:inherit;font-family:inherit;text-decoration:none;color:inherit}
+.champhead h4 .pname:hover{text-decoration:underline}
+.champbadges{display:flex;gap:12px;margin-left:auto;align-items:center}
+.pobadge,.wsbadge{height:84px;width:auto;border-radius:8px}
+.cscore{display:inline-flex;align-items:baseline;gap:8px;color:var(--muted);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase}
+.cscore b{font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.3rem;color:var(--ink);letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.champbody{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;padding:22px 24px;align-items:start}
+.champbody.nophoto{grid-template-columns:1fr}
+.champphoto{display:block;width:100%;height:auto;border-radius:8px;box-shadow:var(--shadow)}
+.champroster h5{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.champroster ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+.champroster li{margin:0;padding:7px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.champroster li:last-child{border-bottom:0}
+.champbody.nophoto .champroster ul{flex-direction:row;flex-wrap:wrap;gap:4px 26px}
+.champbody.nophoto .champroster li{border:0;padding:3px 0}
+@media (max-width:760px){.champbody{grid-template-columns:1fr;padding:16px}.champhead{padding:14px 16px}
+  .champbadges{margin-left:0}.champlogo{width:76px;height:76px}.champyr{font-size:2.4rem}}
 .asgyear{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:14px 16px;
   margin-bottom:12px;box-shadow:var(--shadow)}
 .asgyear h4{margin:0 0 10px;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem}
@@ -8454,8 +8475,13 @@ const wireHonors = () => {
 function champsSection(){
   const tally={};
   CHAMPS.forEach(c=>{ const k=c.tm||c.full; tally[k]=(tally[k]||0)+1; });
-  const badges=Object.entries(tally).sort((a,b)=>b[1]-a[1]).map(([k,n])=>
-    `<span class="tbadge">${TEAMS[k]?teamLink(k):esc(k)} <b>×${n}</b></span>`).join('');
+  const badges=Object.entries(tally).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{
+    const fr = FRANCHISE_SUMMARY.find(d=>d.full===k || d.f===k);
+    const lg = TEAMS[k] ? teamLogoForYear(k, 9999) : (fr && franchiseLogoForYear(fr.t, 9999));
+    const inner = `${lg?logoIcon(lg,'',''):'<span class="ctlnologo">&#9733;</span>'}<span><b>${esc(k)}</b><i>${n} ${n===1?'title':'titles'}</i></span>`;
+    return TEAMS[k] ? `<a class="ctl" href="#/t/${encodeURIComponent(k)}">${inner}</a>` : `<div class="ctl">${inner}</div>`;
+  }).join('');
+  const pills = `<div class="chips awpills champpills" role="group" aria-label="Jump to a year">${CHAMPS.map(c=>`<button data-cy="${c.y}">${c.y}</button>`).join('')}</div>`;
 
   const cards=CHAMPS.map(c=>{
     const season = c.tm && TEAMS[c.tm] && (TEAMS[c.tm].seasons||{})[c.y];
@@ -8466,10 +8492,9 @@ function champsSection(){
     if(c.captain && roster.includes(c.captain)){
       roster = [c.captain, ...roster.filter(n=>n!==c.captain)];
     }
-    const rosterHTML = roster && roster.length
-      ? `<ul class="champroster">${roster.map(n=>
-          `<li>${plink(n===c.captain ? n+' (C)' : n)}</li>`).join('')}</ul>`
-      : `<p class="lead">No roster on record.</p>`;
+    const rosterHTML = `<div class="champroster"><h5>Championship roster</h5>${roster && roster.length
+      ? `<ul>${roster.map(n=>`<li>${plink(n===c.captain ? n+' (C)' : n)}</li>`).join('')}</ul>`
+      : `<p class="lead">No roster on record.</p>`}</div>`;
     const franchiseRow = !c.tm && FRANCHISE_SUMMARY.find(d=>d.full===c.full || d.f===c.full);
     const logo = c.tm ? teamLogoForYear(c.tm, c.y)
       : franchiseRow && franchiseLogoForYear(franchiseRow.t, c.y);
@@ -8479,21 +8504,26 @@ function champsSection(){
         ${poLogo?`<img class="pobadge" src="${poLogo}" alt="${c.y} Postseason">`:''}
         ${wsLogo?`<img class="wsbadge" src="${wsLogo}" alt="${c.y} World Series">`:''}
       </div>` : '';
-    return `<div class="champyear">
+    const acc = teamAccent(c.full, c.y);
+    return `<div class="champyear" id="cy-${c.y}"${acc?` style="--cc:${acc}"`:''}>
       <div class="champhead">
         ${logoIcon(logo,'','champlogo')}
         <div class="champtext">
-          <h4>${c.y} — ${c.tm&&TEAMS[c.tm]?histTeamLink(c.tm,c.y):esc(c.full)}</h4>
-          <span class="cscore">${esc(c.score)}</span>
+          <span class="champyr">${c.y}</span>
+          <h4>${c.tm&&TEAMS[c.tm]?histTeamLink(c.tm,c.y):esc(c.full)}</h4>
+          <span class="cscore">World Series final <b>${esc(c.score)}</b></span>
         </div>
         ${badges}
       </div>
-      ${c.photo?`<img class="champphoto" src="${c.photo}" alt="${esc(c.full)} — ${c.y} champions" loading="lazy"${c.photoW?` style="aspect-ratio:${c.photoW}/${c.photoH}"`:''}>`:''}
-      ${rosterHTML}
+      <div class="champbody${c.photo?'':' nophoto'}">
+        ${c.photo?`<img class="champphoto" src="${c.photo}" alt="${esc(c.full)} — ${c.y} champions" loading="lazy"${c.photoW?` style="aspect-ratio:${c.photoW}/${c.photoH}"`:''}>`:''}
+        ${rosterHTML}
+      </div>
     </div>`;
   }).join('');
 
-  return `<p class="aka" id="h-champs">Titles by franchise: ${badges}</p>
+  return `<div class="champtally" id="h-champs">${badges}</div>
+    ${pills}
     ${cards}
     <p class="note">Overall: the champion's combined regular-season + postseason record that year.
     <span class="cap">C</span> marks the team captain, where on record.</p>`;
@@ -8649,6 +8679,10 @@ function renderChampsPage(){
       Seasons before 2016 predate the stat database; franchise links use the current franchise name where a
       team has been renamed (e.g. Brookside Eagles → Brookside Kraken). Scores are the title-game results as recorded.</p>`;
   wireHonors();
+  app.querySelectorAll('[data-cy]').forEach(b=>b.addEventListener('click',()=>{
+    const el=document.getElementById('cy-'+b.dataset.cy);
+    if(el) el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+  }));
 }
 
 let awardsTab = 'awards';
