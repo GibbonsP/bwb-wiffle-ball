@@ -8528,6 +8528,9 @@ function champsSection(){
     } else {
       roster = (c.pl||[]).slice();
     }
+    /* manual overrides: players pinned to the end of a given year's roster */
+    const PIN_LAST = {2024:['JT Shmemo']};
+    (PIN_LAST[c.y]||[]).forEach(n=>{ if(roster.includes(n)) roster = [...roster.filter(x=>x!==n), n]; });
     /* the captain always leads */
     if(c.captain && roster.includes(c.captain)) roster = [c.captain, ...roster.filter(n=>n!==c.captain)];
     const rosterHTML = `<div class="champroster"><h5>Championship roster</h5>${roster && roster.length
