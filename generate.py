@@ -328,6 +328,9 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .phead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .phead h2{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.8rem,5vw,2.8rem);
   margin:0;letter-spacing:.01em}
+.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,46%),1fr));grid-auto-rows:1fr;gap:6px;max-width:min(560px,calc(100vw - 32px));margin:6px 0 0}
+.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:32px;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.76rem;line-height:1.2;text-align:center;padding:4px 8px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
+.apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
 .pbanner{position:relative;margin:0 0 14px;border-radius:12px;overflow:hidden;box-shadow:var(--shadow);border-bottom:4px solid var(--tc,var(--accent));background:var(--line);aspect-ratio:39/20}
 .pbanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
@@ -4530,6 +4533,26 @@ function playerSparks(pl){
   const p = card('ERA by season', pit, two(era(pl.careerReg)), 'var(--clay)');
   return (b||p) ? `<div class="sparks">${b||''}${p||''}</div>` : '';
 }
+/* Baseball-Reference style pills under a player's name: one per honor, with a count when there is more than one */
+function accoladePills(pl){
+  const h = pl.honors || {rings:[],awards:[],asg:[]};
+  const nh = (typeof NOHIT_BY_PITCHER!=='undefined' && NOHIT_BY_PITCHER[pl.name]) || [];
+  const grp = {};
+  h.awards.filter(a=>!HIDDEN_AWARD_YEARS.has(a.year)).forEach(a=>{ (grp[a.award] = grp[a.award] || []).push(a.year); });
+  const hrd = (typeof HRD_BY_PLAYER!=='undefined' && HRD_BY_PLAYER[pl.name]) || [], am = (typeof ASGMVP_BY_PLAYER!=='undefined' && ASGMVP_BY_PLAYER[pl.name]) || [];
+  if(hrd.length) grp['Home Run Derby Champion'] = hrd.slice();
+  if(am.length) grp['All-Star Game MVP'] = am.slice();
+  const pill = (label, years, cls) => `<span class="apill${cls?' '+cls:''}" title="${esc(years.slice().sort((a,b)=>b-a).join(', '))}">${years.length>1?years.length+'× ':''}${esc(label)}</span>`;
+  const out = [];
+  Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
+    .forEach(k=>out.push(k==='Home Run Derby Champion' ? pill('HR Derby Champion', grp[k], 'asg') : pill(k, grp[k])));
+  if(h.rings.length) out.push(pill('World Series', h.rings.map(r=>r.year), ''));
+  if(h.asg.length) out.push(pill('All-Star', h.asg.map(x=>x.year), 'asg'));
+  const perf = nh.filter(x=>x.perfect);
+  if(nh.length) out.push(`<span class="apill">${nh.length>1?nh.length+'× ':''}No-Hitter</span>`);
+  if(perf.length) out.push(`<span class="apill">${perf.length>1?perf.length+'× ':''}Perfect Game</span>`);
+  return out.length ? `<div class="apills">${out.join('')}</div>` : '';
+}
 function accolades(pl){
   const h = pl.honors || {rings:[],awards:[],asg:[]};
   const nh = (typeof NOHIT_BY_PITCHER!=='undefined' && NOHIT_BY_PITCHER[pl.name]) || [];
@@ -4776,6 +4799,7 @@ function detail(name){
         ${curLogo?`<img class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
       </div>
       <span class="yrs">${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}</span>
+      ${accoladePills(pl)}
       ${editBtn('Edit seasons','editSeasonsBtn')}
       ${editBtn('Edit photo','editPhotoBtn')}
     </div>
