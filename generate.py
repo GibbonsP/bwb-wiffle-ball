@@ -8523,10 +8523,16 @@ function champsSection(){
     /* a champion is only credited to players who appeared in at least 1 regular-season game for the club that
        season — same rule build.py applies to the World Series count on player pages */
     const gp = r => r.regular ? Math.max(r.regular.G_bat||0, r.regular.G_pit||0) : 0;
-    let roster = season ? (season.roster||[]).filter(r=>gp(r)>=1).map(r=>r.name) : (c.pl||[]).slice();
-    if(c.captain && roster.includes(c.captain)){
-      roster = [c.captain, ...roster.filter(n=>n!==c.captain)];
+    let roster;
+    if(season){
+      /* most regular-season games played first; ties keep the roster's own order */
+      roster = (season.roster||[]).filter(r=>gp(r)>=1).map((r,i)=>({n:r.name,g:gp(r),i}))
+        .sort((x,y)=>y.g-x.g || x.i-y.i).map(x=>x.n);
+    } else {
+      roster = (c.pl||[]).slice();
     }
+    /* the captain always leads */
+    if(c.captain && roster.includes(c.captain)) roster = [c.captain, ...roster.filter(n=>n!==c.captain)];
     const rosterHTML = `<div class="champroster"><h5>Championship roster</h5>${roster && roster.length
       ? `<ul class="cptiles">${roster.map(n=>{
           const key = P[n] ? n : (P[n.replace(/\./g,'')] ? n.replace(/\./g,'') : null);
