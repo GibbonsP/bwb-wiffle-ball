@@ -5319,8 +5319,7 @@ function renderTeams(){
     ${franchiseTimeline()}
     <h3 class="hsub">Franchise Summary</h3>
     ${summaryTable}
-    <p class="note">Full franchise history from the league's records (2012–present), including seasons
-    before the stat database. WS = World Series titles; WS App = finals appearances; Div = division titles;
+    <p class="note">Full franchise history (2012–present). WS = World Series titles; WS App = finals appearances; Div = division titles;
     PO = postseason appearances; Win Sz = winning seasons; AS = All-Star selections; PO Rec = all-time
     postseason game record. Click a header to sort; names link to the current franchise page.</p>
     <h3 class="hsub">All-Time Team Batting</h3>
@@ -5328,7 +5327,7 @@ function renderTeams(){
     <h3 class="hsub">All-Time Team Pitching</h3>
     ${teamStatTable(T_PIT_COLS, statRows)}
     <p class="note">Batting and pitching are the sum of every season's roster lines, regular season,
-    ${RANGE} — so the totals cover the stat-database era only and won't match the earlier win totals above.
+    ${RANGE} — so the totals cover 2016 onward only and won't match the earlier win totals above.
     Open a team for year-by-year detail.</p>`;
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{
     teamYear=null; location.hash='#/t/'+encodeURIComponent(b.dataset.t);
@@ -5690,7 +5689,7 @@ function renderOldStandings(chips){
     ${html}
     <p class="lead">${hasDiv?'<sup class="seed z">z</sup> division winner &nbsp; ':''}<sup class="seed x">x</sup> ${hasDiv?'clinched postseason berth':'reached the postseason'}</p>
     ${PLAYOFFS[String(y)]?`<h3 class="divh">${y} Postseason</h3>${playoffBracket(y)}`:''}
-    <p class="note">${y} final standings from the league's own records. Game scores, runs and stat lines weren't kept for 2012–2014,
+    <p class="note">${y} final standings. Game scores, runs and stat lines weren't kept for 2012–2014,
     so only each club's win-loss record is shown. Clubs are shown by the name they used that season; the link opens the franchise page.</p>`;
   app.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{ standYear=+b.dataset.sy; renderStandings(); }));
   app.querySelectorAll('[data-div]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/div/'+encodeURIComponent(b.dataset.div); }));
@@ -7066,9 +7065,8 @@ function renderHistoricalTeam(d){
     ${historicalSeasonsTable(name)}
     ${historicalLogoHistory(d)}
     ${teamAccolades(name)}
-    <p class="note">This franchise folded before the stat database begins in 2016, so no rosters or
-    box scores are on record for it here — only the league's win-loss and title record from the
-    Franchise Summary.</p>`;
+    <p class="note">This franchise folded before 2016, so no rosters or box scores are on record
+    for it — only its win-loss and title record.</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/teams'; });
   app.querySelectorAll('[data-div]').forEach(b=>b.addEventListener('click',()=>{
     location.hash='#/div/'+encodeURIComponent(b.dataset.div); }));
@@ -7628,7 +7626,7 @@ function renderRecords(){
     <th></th></tr></thead>
     <tbody>${nhRows}</tbody></table></div>
     <p class="pmeta">${nPerf} perfect game${nPerf===1?'':'s'} among ${NOHIT.length} no-hitter${NOHIT.length===1?'':'s'},
-    per the league's own records, ${Math.min(...NOHIT.map(x=>+x.date.slice(0,4)))}–${Math.max(...NOHIT.map(x=>+x.date.slice(0,4)))}.</p>`
+    from ${Math.min(...NOHIT.map(x=>+x.date.slice(0,4)))} to ${Math.max(...NOHIT.map(x=>+x.date.slice(0,4)))}.</p>`
     : '<p class="lead">None on record.</p>';
 
   const tabs = [
@@ -7669,9 +7667,8 @@ function renderRecords(){
     </div>`],
     ['nohit', 'No-Hitters/Perfect Games', 'No-Hitters &amp; Perfect Games', `<div class="phase">
       ${nohitBlock}
-      <p class="note">From the league's own hand-kept no-hitter log, which predates and reaches further back
-      than this site's per-game data — several of these games are from 2013–2016, before individual box scores
-      were tracked here. Dates link to a box score where one could be matched to the game log (2017 on).
+      <p class="note">Several of these games are from 2013–2016, before individual box scores were tracked.
+      Dates link to a box score where one is available (2017 on).
       Not affected by the era toggle above — this list always covers the league's full history.</p>
     </div>`],
     ['milestones', 'Milestone Tracker', 'Milestone Tracker', milestoneHtml()],
@@ -8372,7 +8369,6 @@ function playerNWLASplits(pl, selYear){
 
 /* ============================== CHAMPIONSHIPS ============================== */
 const CHAMPS = DB.champs || [];
-const CHAMP_SRC = 'https://bwbwiffleball.blogspot.com/p/champs-of-bwb-wiffleball.html';
 const AWARDS = DB.awards || {};
 /* 2026's ballot is still being finalized — hide it from every awards
    surface (Awards page, team Awards tab, player pages) without touching
@@ -8576,8 +8572,7 @@ function champsSection(){
   return `<div class="champtally" id="h-champs">${badges}</div>
     ${pills}
     ${cards}
-    <p class="note">Overall: the champion's combined regular-season + postseason record that year.
-    <span class="cap">C</span> marks the team captain, where on record.</p>`;
+`;
 }
 
 function yearPillsHTML(yrs){
@@ -8725,10 +8720,9 @@ function renderChampsPage(){
   app.innerHTML = `
     <div class="phead"><h2>Champions</h2></div>
     ${champsSection()}
-    <p class="note">Compiled from the league's championship page
-      (<a href="${CHAMP_SRC}" target="_blank" rel="noopener">bwbwiffleball.blogspot.com</a>).
-      Seasons before 2016 predate the stat database; franchise links use the current franchise name where a
-      team has been renamed (e.g. Brookside Eagles → Brookside Kraken). Records are each champion's final record, regular season and postseason combined.</p>`;
+    <p class="note">Franchise links use the current franchise name where a team has been renamed
+      (e.g. Brookside Eagles → Brookside Kraken). Records are each champion's final record, regular season and postseason combined.
+      <span class="cap">C</span> marks the team captain, where on record.</p>`;
   wireHonors();
   app.querySelectorAll('.cptile[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   app.querySelectorAll('[data-cy]').forEach(b=>b.addEventListener('click',()=>{
@@ -8747,20 +8741,20 @@ function renderAwards(){
     <button data-at="nwla" aria-pressed="${awardsTab==='nwla'}">NWLA Awards</button>
   </div>`;
   const note = awardsTab==='asg'
-    ? `<p class="note">All-Star history from the league's own ASG records. Names link to a player or
-       franchise page where one exists in the database (2016 on). <span class="cap">C</span> marks an
+    ? `<p class="note">All-Star history. Names link to a player or
+       franchise page where one exists (2016 on). <span class="cap">C</span> marks an
        All-Star captain.</p>`
     : awardsTab==='series'
     ? `<p class="note">Player of the Series (one per 3-game regular-season series) and Player of the Week
        (one per week) since the league moved to that schedule format in 2022. Names link to a player or
-       franchise page where one exists in the database. A series with no standout performance has no
+       franchise page where one exists. A series with no standout performance has no
        award for that week.</p>`
     : awardsTab==='nwla'
-    ? `<p class="note">BWB's placements at the NWLA national tournament, from the league's own record —
+    ? `<p class="note">BWB's placements at the NWLA national tournament —
        separate from the Brookside Beavers' own tournament trips. Names link to a player or franchise
-       page where one exists in the database (2016 on).</p>`
-    : `<p class="note">Annual awards from the league's own award records. Names link to a player or
-       franchise page where one exists in the database (2016 on). World Series champions have their own tab.</p>`;
+       page where one exists (2016 on).</p>`
+    : `<p class="note">Annual awards. Names link to a player or
+       franchise page where one exists (2016 on). World Series champions have their own tab.</p>`;
   const body = awardsTab==='asg' ? asgSection() : awardsTab==='series' ? seriesAwardsSection()
     : awardsTab==='nwla' ? nwlaAwardsSection() : awardsSection();
   app.innerHTML = `
@@ -9303,10 +9297,8 @@ function bvBoxScore(gid){
     ${bvLineScore(g)}
     <div class="bxgrid">${bvBox(away[0], away[1], away[2], 'away')}${bvBox(home[0], home[1], home[2], 'home')}</div>
     ${note}
-    <p class="note">Two-sided box score from the team's GameChanger books. Beavers lines reconcile to
-      the printed team totals; opponent batting is best-effort from the same screenshots (cells that
-      could not be pinned are noted above). Games run 3–5 innings, so <b>ERA</b> and <b>K/3</b>
-      are per 3 IP; every run is booked earned. Source: web.gc.com/teams/ohCbq6OU84HI.</p>`;
+    <p class="note">Games run 3–5 innings, so <b>ERA</b> and <b>K/3</b> are per 3 IP; every run is
+      charged as earned.</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash = bvTournamentHref(t); });
   wirePlayerLinks();
 }
@@ -9406,11 +9398,8 @@ function renderBeavers(){
     ${statTable('', bvBatCols(), bat, {...bTot, name:'Total'}, 'Total', '', true)}
     <h3 class="hsub">Pitching — All Tournaments</h3>
     ${statTable('', bvPitCols(), pit, {...pTot, name:'Total'}, 'Total', '', true)}
-    <p class="note">Combined across every tournament below. Two-sided box scores are from the team's
-      GameChanger books; Beavers lines reconcile to the printed team totals, opponent batting is
-      best-effort from the same screenshots (cells that could not be pinned are noted on the game).
-      Games run 3–5 innings, so <b>ERA</b> and <b>K/3</b> are per 3 IP; every run is booked earned.
-      Source: web.gc.com/teams/ohCbq6OU84HI.</p>`;
+    <p class="note">Combined across every tournament below. Games run 3–5 innings, so <b>ERA</b> and <b>K/3</b>
+      are per 3 IP; every run is charged as earned.</p>`;
   initPlayerBanner();
   wirePlayerLinks();
 }
@@ -9460,7 +9449,7 @@ function renderBeaverTournament(dateKey){
     ${statTable('', bvPitCols(), pit, {...pTot, name:'Total'}, 'Total', '', true)}
     ${phases.map(p=>`<h3 class="hsub">${esc(p.name)}</h3><div class="game-cards">${p.gs.map(bvGameCard).join('')}</div>`).join('')}
     <p class="note">Click a game for its full two-sided box score. Games run 3–5 innings, so team
-      <b>ERA</b> and <b>K/3</b> above are per 3 IP; every run is booked earned.</p>`;
+      <b>ERA</b> and <b>K/3</b> above are per 3 IP; every run is charged as earned.</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash = '#/beavers'; });
   app.querySelectorAll('[data-bv]').forEach(b=>b.addEventListener('click',()=>{
     location.hash='#/beavers/'+encodeURIComponent(b.dataset.bv); }));
