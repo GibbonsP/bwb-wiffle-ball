@@ -8553,7 +8553,7 @@ function champsSection(){
         ${poLogo?`<img class="pobadge" src="${poLogo}" alt="${c.y} Postseason">`:''}
         ${wsLogo?`<img class="wsbadge" src="${wsLogo}" alt="${c.y} World Series">`:''}
       </div>` : '';
-    const acc = teamAccent(c.full, c.y);
+    const acc = (c.tm && teamAccent(c.tm, c.y)) || teamAccent(c.full, c.y);
     return `<div class="champyear" id="cy-${c.y}"${acc?` style="--cc:${acc}"`:''}>
       <div class="champhead" data-y="${c.y}">
         ${logoIcon(logo,'','champlogo')}
