@@ -348,6 +348,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .aprings{display:flex;flex-direction:column}
 .apnh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .apop .pname{font:inherit;font-weight:600}
+.apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
@@ -4562,7 +4563,8 @@ function accoladePills(pl){
   if(hrd.length) grp['Home Run Derby Champion'] = hrd.slice();
   if(am.length) grp['All-Star Game MVP'] = am.slice();
   /* each pill opens a small card on hover (or tap) listing the years behind the count */
-  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
+  const GOLD = ['MVP','CY Young','World Series'];
+  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${GOLD.includes(label)?' gold':''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
@@ -4576,6 +4578,10 @@ function accoladePills(pl){
   const perf = nh.filter(x=>x.perfect);
   if(nh.length) out.push(pill('No-Hitter', nh.length, '', nhList(nh)));
   if(perf.length) out.push(pill('Perfect Game', perf.length, '', nhList(perf)));
+  /* prestige order: the headline honors first, then the rest */
+  const PO = ['MVP','CY Young','World Series','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','No-Hitter','Perfect Game'];
+  const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
+  out.sort((a,b)=>rank(a)-rank(b));
   return out.length ? `<div class="apills">${out.join('')}</div>` : '';
 }
 /* pills: keep the card on screen, and let a tap open and close it on touch screens */
