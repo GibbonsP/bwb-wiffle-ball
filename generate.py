@@ -1393,13 +1393,26 @@ a{color:var(--accent)}
 .ctl .ctlnologo{display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--muted)}
 .ctl span{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .ctl b{font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ctl i{font-style:normal;font-family:"Oswald","Arial Narrow",sans-serif;color:var(--gold);font-size:1.05rem;letter-spacing:.03em}
+.ctl i{font-style:normal;font-size:.8rem;color:var(--gold);letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:baseline;gap:7px}
+.ctl i em{font-style:normal;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem;letter-spacing:.03em}
+.ctl.top{border-color:var(--gold);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 20%,var(--card)),var(--card))}
+.ctl:hover{border-color:var(--gold)}
 .champpills{margin-bottom:18px}
-.champyear{--cc:var(--tc,var(--accent));border:1px solid var(--line);border-radius:10px;background:var(--card);
-  margin-bottom:22px;box-shadow:var(--shadow);overflow:hidden;scroll-margin-top:70px}
+.champyear{--cc:var(--tc,var(--accent));border:1px solid color-mix(in srgb,var(--cc) 35%,var(--line));border-radius:10px;background:var(--card);
+  margin-bottom:26px;box-shadow:var(--shadow),0 14px 44px -22px var(--cc);overflow:hidden;scroll-margin-top:70px}
 .champhead{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:18px 24px;
-  background:linear-gradient(100deg,color-mix(in srgb,var(--cc) 24%,var(--card)),var(--card) 72%);
+  position:relative;overflow:hidden;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--cc) 40%,var(--card)),color-mix(in srgb,var(--cc) 8%,var(--card)) 78%);
   border-bottom:1px solid var(--line)}
+.champhead::after{content:attr(data-y);position:absolute;right:14px;bottom:-.17em;font-family:"Oswald","Arial Narrow",sans-serif;
+  font-weight:700;font-size:8.5rem;line-height:1;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--cc) 45%,transparent);
+  pointer-events:none;z-index:0}
+.champhead>*{position:relative;z-index:1}
+.champhead:has(.champbadges)::after{right:250px}
+@media (max-width:1000px){.champhead:has(.champbadges)::after{right:14px;opacity:.5}}
+.champlogo{filter:drop-shadow(0 4px 14px color-mix(in srgb,var(--cc) 60%,transparent))}
+.reign{align-self:flex-start;font-size:.62rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;background:var(--gold);
+  color:#1a1405;border-radius:999px;padding:2px 10px}
 .champlogo{width:104px;height:104px;object-fit:contain;flex:none}
 .champtext{display:flex;flex-direction:column;gap:4px;min-width:0}
 .champyr{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:3rem;line-height:1;color:var(--gold);letter-spacing:.01em}
@@ -1412,14 +1425,16 @@ a{color:var(--accent)}
 .cscore b{font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.3rem;color:var(--ink);letter-spacing:.03em;font-variant-numeric:tabular-nums}
 .champbody{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;padding:22px 24px;align-items:start}
 .champbody.nophoto{grid-template-columns:1fr}
-.champphoto{display:block;width:100%;height:auto;border-radius:8px;box-shadow:var(--shadow)}
+.champphoto{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 10px 30px -14px #000,0 0 0 1px color-mix(in srgb,var(--cc) 40%,transparent);transition:transform .35s ease}
+.champphoto:hover{transform:scale(1.012)}
+@media (prefers-reduced-motion:reduce){.champphoto{transition:none}.champphoto:hover{transform:none}}
 .champroster h5{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .champroster ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
-.champroster li{margin:0;padding:7px 0;border-bottom:1px solid var(--line);font-size:.95rem}
-.champroster li:last-child{border-bottom:0}
+.champroster li{margin:0;padding:8px 0 8px 14px;border-left:3px solid color-mix(in srgb,var(--cc) 55%,transparent);margin-bottom:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 10%,transparent),transparent);border-radius:0 6px 6px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.champroster li:last-child{margin-bottom:0}
 .champbody.nophoto .champroster ul{flex-direction:row;flex-wrap:wrap;gap:4px 26px}
-.champbody.nophoto .champroster li{border:0;padding:3px 0}
-@media (max-width:760px){.champbody{grid-template-columns:1fr;padding:16px}.champhead{padding:14px 16px}
+.champbody.nophoto .champroster li{margin:0;padding:6px 12px}
+@media (max-width:760px){.champhead::after{font-size:5.5rem}.champbody{grid-template-columns:1fr;padding:16px}.champhead{padding:14px 16px}
   .champbadges{margin-left:0}.champlogo{width:76px;height:76px}.champyr{font-size:2.4rem}}
 .asgyear{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:14px 16px;
   margin-bottom:12px;box-shadow:var(--shadow)}
@@ -8484,8 +8499,8 @@ function champsSection(){
   const badges=Object.entries(tally).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{
     const fr = FRANCHISE_SUMMARY.find(d=>d.full===k || d.f===k);
     const lg = TEAMS[k] ? teamLogoForYear(k, 9999) : (fr && franchiseLogoForYear(fr.t, 9999));
-    const inner = `${lg?logoIcon(lg,'',''):'<span class="ctlnologo">&#9733;</span>'}<span><b>${esc(k)}</b><i>${n} ${n===1?'title':'titles'}</i></span>`;
-    return TEAMS[k] ? `<a class="ctl" href="#/t/${encodeURIComponent(k)}">${inner}</a>` : `<div class="ctl">${inner}</div>`;
+    const inner = `${lg?logoIcon(lg,'',''):'<span class="ctlnologo">&#9733;</span>'}<span><b>${esc(k)}</b><i>${'★'.repeat(n)}<em>${n}</em></i></span>`;
+    return TEAMS[k] ? `<a class="ctl${n===Math.max(...Object.values(tally))?' top':''}" href="#/t/${encodeURIComponent(k)}">${inner}</a>` : `<div class="ctl">${inner}</div>`;
   }).join('');
   const pills = `<div class="chips awpills champpills" role="group" aria-label="Jump to a year">${CHAMPS.map(c=>`<button data-cy="${c.y}">${c.y}</button>`).join('')}</div>`;
 
@@ -8512,10 +8527,10 @@ function champsSection(){
       </div>` : '';
     const acc = teamAccent(c.full, c.y);
     return `<div class="champyear" id="cy-${c.y}"${acc?` style="--cc:${acc}"`:''}>
-      <div class="champhead">
+      <div class="champhead" data-y="${c.y}">
         ${logoIcon(logo,'','champlogo')}
         <div class="champtext">
-          <span class="champyr">${c.y}</span>
+          ${c.y===CHAMPS[0].y?'<span class="reign">Reigning champions</span>':''}<span class="champyr">${c.y}</span>
           <h4>${c.tm&&TEAMS[c.tm]?histTeamLink(c.tm,c.y):esc(c.full)}</h4>
           <span class="cscore">World Series final <b>${esc(c.score)}</b></span>
         </div>
