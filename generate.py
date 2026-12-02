@@ -328,10 +328,9 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .phead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .phead h2{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.8rem,5vw,2.8rem);
   margin:0;letter-spacing:.01em}
-.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,46%),1fr));gap:6px;max-width:min(520px,calc(100vw - 32px));margin:2px 0 0}
-.apill{background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.82rem;line-height:1.2;text-align:center;padding:7px 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
+.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,46%),1fr));grid-auto-rows:1fr;gap:8px;max-width:min(660px,calc(100vw - 32px));margin:6px 0 0}
+.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.82rem;line-height:1.2;text-align:center;padding:6px 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
-.apill.wsr{text-decoration:underline;text-underline-offset:3px}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
 .pbanner{position:relative;margin:0 0 14px;border-radius:12px;overflow:hidden;box-shadow:var(--shadow);border-bottom:4px solid var(--tc,var(--accent));background:var(--line);aspect-ratio:39/20}
 .pbanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
@@ -4547,7 +4546,7 @@ function accoladePills(pl){
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
     .forEach(k=>out.push(pill(k, grp[k])));
-  if(h.rings.length) out.push(pill('World Series', h.rings.map(r=>r.year), 'wsr'));
+  if(h.rings.length) out.push(pill('World Series', h.rings.map(r=>r.year), ''));
   if(h.asg.length) out.push(pill('All-Star', h.asg.map(x=>x.year), 'asg'));
   const perf = nh.filter(x=>x.perfect);
   if(nh.length) out.push(`<span class="apill">${nh.length>1?nh.length+'× ':''}No-Hitter</span>`);
@@ -4799,8 +4798,8 @@ function detail(name){
         <h2>${esc(name)}</h2>
         ${curLogo?`<img class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
       </div>
-      ${accoladePills(pl)}
       <span class="yrs">${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}</span>
+      ${accoladePills(pl)}
       ${editBtn('Edit seasons','editSeasonsBtn')}
       ${editBtn('Edit photo','editPhotoBtn')}
     </div>
