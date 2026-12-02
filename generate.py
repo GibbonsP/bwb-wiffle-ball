@@ -328,25 +328,24 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .phead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .phead h2{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.8rem,5vw,2.8rem);
   margin:0;letter-spacing:.01em}
-.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;margin:6px 0 16px}
+.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:40px;gap:6px;margin:6px 0 16px}
 @media (max-width:900px){.apills{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:520px){.apills{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:32px;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.76rem;line-height:1.2;text-align:center;padding:4px 8px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
+.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.82rem;line-height:1.15;letter-spacing:.01em;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
 .apill{position:relative}
 .apill:hover,.apill:focus-within,.apill.open{z-index:60}
 .apill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.apop{position:absolute;left:0;top:100%;margin-top:4px;z-index:60;width:100%;min-width:100%;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:4px 0;text-align:center;font-weight:500;font-size:.78rem;line-height:1.3;cursor:auto;visibility:hidden;opacity:0;transform:translateY(-3px);transition:opacity .12s,transform .12s,visibility .12s}
+.apop{position:absolute;left:0;top:100%;margin-top:4px;z-index:60;width:100%;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:0;overflow:hidden;text-align:center;font-weight:600;font-size:.82rem;line-height:1.15;letter-spacing:.01em;cursor:auto;visibility:hidden;opacity:0;transform:translateY(-3px);transition:opacity .12s,transform .12s,visibility .12s}
 .apop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
 .apill:hover .apop,.apill:focus-within .apop,.apill.open .apop{visibility:visible;opacity:1;transform:none}
 .aph{display:block;font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:700}
 .aph i{font-style:normal;color:var(--ink)}
 .apys{display:flex;flex-direction:column}
-.apy{font-family:"IBM Plex Mono",monospace;font-size:.78rem;padding:5px 10px;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--ink);border-top:1px solid var(--line)}
+.apy,.aprings .ring,.apnh li{height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;border-top:1px solid var(--line);border-radius:0;font:inherit;font-weight:600;font-size:.82rem;color:var(--ink);background:transparent;white-space:nowrap}
 .apys .apy:first-child,.aprings .ring:first-child,.apnh li:first-child{border-top:0}
+.apop .rt{color:var(--ink);font-weight:600}
 .aprings{display:flex;flex-direction:column}
-.aprings .ring{border:0;border-top:1px solid var(--line);border-radius:0;padding:5px 8px;justify-content:center;font-size:.78rem;white-space:nowrap}
 .apnh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.apnh li{padding:5px 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 6px}
 .apop .pname{font:inherit;font-weight:600}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
@@ -4571,7 +4570,7 @@ function accoladePills(pl){
     `<div class="aprings">${h.rings.slice().sort((a,b)=>b.year-a.year).map(r=>`<span class="ring">${TROPHY} ${r.year} <span class="rt">${histNickLink(r.team, r.year)}</span></span>`).join('')}</div>`));
   if(h.asg.length) out.push(pill('All-Star', h.asg.length, 'asg',
     `<div class="apys">${h.asg.slice().sort((a,b)=>b.year-a.year).map(x=>`<span class="apy">${x.year}${x.cap?'<span class="capdot" title="Captain">C</span>':''}</span>`).join('')}</div>`));
-  const nhRow = x => `<li>${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)} vs ${histNickLink(x.opp, +x.date.slice(0,4))}${x.perfect?' <span class="estd">Perfect</span>':''}</li>`;
+  const nhRow = x => `<li>${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)} vs ${histNickLink(x.opp, +x.date.slice(0,4))}</li>`;
   const nhList = a => `<ul class="apnh">${a.slice().sort((p,q)=>String(q.date).localeCompare(String(p.date))).map(nhRow).join('')}</ul>`;
   const perf = nh.filter(x=>x.perfect);
   if(nh.length) out.push(pill('No-Hitter', nh.length, '', nhList(nh)));
