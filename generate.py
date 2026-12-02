@@ -8525,9 +8525,9 @@ function champsSection(){
     const gp = r => r.regular ? Math.max(r.regular.G_bat||0, r.regular.G_pit||0) : 0;
     let roster;
     if(season){
-      /* most regular-season games played first; ties keep the roster's own order */
-      roster = (season.roster||[]).filter(r=>gp(r)>=1).map((r,i)=>({n:r.name,g:gp(r),i}))
-        .sort((x,y)=>y.g-x.g || x.i-y.i).map(x=>x.n);
+      /* most regular-season games played first; ties go to more plate appearances, then roster order */
+      roster = (season.roster||[]).filter(r=>gp(r)>=1).map((r,i)=>({n:r.name,g:gp(r),pa:(r.regular&&r.regular.PA)||0,i}))
+        .sort((x,y)=>y.g-x.g || y.pa-x.pa || x.i-y.i).map(x=>x.n);
     } else {
       roster = (c.pl||[]).slice();
     }
