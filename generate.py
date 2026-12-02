@@ -878,6 +878,9 @@ sup.seed.x{color:var(--clay)}
 .pb-score-row{padding:2px 0;display:flex;align-items:baseline;gap:5px;white-space:nowrap}
 .pb-score .pname{color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px}
 .pb-score .pb-boxlink{display:block;text-align:left}
+.bvtl{width:32px;height:22px;object-fit:contain;flex:none;vertical-align:middle;margin-right:7px}
+.pb-row .bvtl{margin:0}
+.bvtm{display:inline-flex;align-items:center}
 .pb-row{display:flex;align-items:center;gap:9px;padding:9px 11px;font-size:.85rem;white-space:nowrap}
 .pb-row+.pb-row{border-top:1px solid var(--line)}
 .pb-row .sd{color:var(--muted);font-size:.7rem;min-width:1em;font-variant-numeric:tabular-nums}
@@ -9201,18 +9204,21 @@ function buildTicker(){
    future tournaments just add another entry) — BV_LIST is that list, and the
    flattened views below (games/roster) are what most helpers actually need. */
 const BV_LIST = DB.beavers || [];
+/* team marks: opponents from the data's oppLogos map, the Beavers' own from the tournament record */
+const bvTeamLogo = name => name==='Brookside Beavers' ? ((BV_LIST[0]||{}).logo||'') : (((BV_LIST[0]||{}).oppLogos||{})[name]||'');
+const bvLogoImg = name => { const u = bvTeamLogo(name); return u ? `<img class="bvtl" src="${u}" alt="">` : ''; };
 const BV_ALL_GAMES = BV_LIST.flatMap(t=>t.games);
 const BV_INREG = new Set(BV_LIST.flatMap(t=>t.inRegister));
 const bvName = n => BV_INREG.has(n)
   ? `<button class="pname" data-p="${esc(n)}">${esc(n)}</button>` : esc(n);
 
 function bvLineScore(g){
-  const bea = {n:'Brookside Beavers', line:g.line_bea, R:g.rf, H:g.he_bea[0], E:g.he_bea[1]};
-  const opp = {n:esc(g.opp), line:g.line_opp, R:g.ra, H:g.he_opp[0], E:g.he_opp[1]};
+  const bea = {raw:'Brookside Beavers', n:'Brookside Beavers', line:g.line_bea, R:g.rf, H:g.he_bea[0], E:g.he_bea[1]};
+  const opp = {raw:g.opp, n:esc(g.opp), line:g.line_opp, R:g.ra, H:g.he_opp[0], E:g.he_opp[1]};
   const [away, home] = g.ha==='H' ? [opp, bea] : [bea, opp];
   const n = Math.max(away.line.length, home.line.length, g.innings);
   const hd = Array.from({length:n},(_,i)=>`<th class="mono">${i+1}</th>`).join('');
-  const rw = (s,win) => `<tr><td class="lft${win?' wteam':''}">${s.n}</td>
+  const rw = (s,win) => `<tr><td class="lft${win?' wteam':''}"><span class="bvtm">${bvLogoImg(s.raw)}${s.n}</span></td>
     ${Array.from({length:n},(_,i)=>`<td class="mono">${s.line[i]!=null?s.line[i]:(i>=s.line.length?'':'')}</td>`).join('')}
     <td class="mono b">${s.R}</td><td class="mono">${s.H}</td><td class="mono">${s.E}</td></tr>`;
   return `<div class="tscroll"><table class="detail linescore"><thead><tr><th class="lft"></th>${hd}
@@ -9262,12 +9268,12 @@ function bvBox(name, batRows, pitRows, side){
   const cell = (row, html) => `<div class="${side==='away'?'bxl':'bxr'}" style="--r:${row}">${html}</div>`;
   if(batRows && batRows.length){
     const bt = sumBox(batRows,['ab','r','h','2b','3b','hr','rbi','bb','k']);
-    out += cell(1, statTable(esc(name)+' — Batting', BV_BAT, batRows, bt, 'Total', 'bxt'));
+    out += cell(1, statTable(bvLogoImg(name)+esc(name)+' — Batting', BV_BAT, batRows, bt, 'Total', 'bxt'));
     const nt = boxBatNotes(batRows, 2026, bvName); if(nt) out += cell(2, nt);
   }
   if(pitRows && pitRows.length){
     const pt = sumBox(pitRows,['ip','h','r','er','bb','k','w','l','sv']);
-    out += cell(3, statTable(esc(name)+' — Pitching', BV_PIT, pitRows, pt, 'Total', 'bxt'));
+    out += cell(3, statTable(bvLogoImg(name)+esc(name)+' — Pitching', BV_PIT, pitRows, pt, 'Total', 'bxt'));
   }
   return out;
 }
@@ -9299,8 +9305,8 @@ function bvGameCard(g){
   const beaWin = g.rf > g.ra;
   return `<div class="pb-match">
     <h5>Game ${g.g} · ${tag}</h5>
-    <div class="pb-row${beaWin?' win':''}"><span class="dot"></span>Brookside Beavers<b class="gscore">${g.rf}</b></div>
-    <div class="pb-row${!beaWin?' win':''}"><span class="dot"></span>${esc(g.opp)}<b class="gscore">${g.ra}</b></div>
+    <div class="pb-row${beaWin?' win':''}">${bvLogoImg('Brookside Beavers')||'<span class="dot"></span>'}Brookside Beavers<b class="gscore">${g.rf}</b></div>
+    <div class="pb-row${!beaWin?' win':''}">${bvLogoImg(g.opp)||'<span class="dot"></span>'}${esc(g.opp)}<b class="gscore">${g.ra}</b></div>
     <div class="pb-score">
       ${g.time?`<div class="pb-score-row">${esc(g.time)} ET</div>`:''}
       <div class="pb-score-row"><button class="pname pb-boxlink" data-bv="${esc(g.gid)}">Box score →</button></div>
