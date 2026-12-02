@@ -329,18 +329,18 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill{position:relative}
 .apill:hover,.apill:focus-within,.apill.open{z-index:60}
 .apill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.apop{position:absolute;left:0;top:100%;margin-top:4px;z-index:60;width:max-content;min-width:170px;max-width:min(320px,calc(100vw - 32px));box-sizing:border-box;
-  background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:10px 12px;
-  text-align:left;font-weight:500;font-size:.8rem;line-height:1.35;cursor:auto;visibility:hidden;opacity:0;transform:translateY(-3px);transition:opacity .12s,transform .12s,visibility .12s}
+.apop{position:absolute;left:0;top:100%;margin-top:4px;z-index:60;width:100%;min-width:100%;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:4px 0;text-align:center;font-weight:500;font-size:.78rem;line-height:1.3;cursor:auto;visibility:hidden;opacity:0;transform:translateY(-3px);transition:opacity .12s,transform .12s,visibility .12s}
 .apop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
-.apill.r .apop{left:auto;right:0}
 .apill:hover .apop,.apill:focus-within .apop,.apill.open .apop{visibility:visible;opacity:1;transform:none}
 .aph{display:block;font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:700}
 .aph i{font-style:normal;color:var(--ink)}
-.apys{display:flex;flex-wrap:wrap;gap:5px}
-.apy{font-family:"IBM Plex Mono",monospace;font-size:.78rem;border:1px solid var(--line-strong);border-radius:999px;padding:2px 9px;display:inline-flex;align-items:center;gap:4px;color:var(--ink);background:var(--card)}
-.aprings{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.apnh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.apys{display:flex;flex-direction:column}
+.apy{font-family:"IBM Plex Mono",monospace;font-size:.78rem;padding:5px 10px;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--ink);border-top:1px solid var(--line)}
+.apys .apy:first-child,.aprings .ring:first-child,.apnh li:first-child{border-top:0}
+.aprings{display:flex;flex-direction:column}
+.aprings .ring{border:0;border-top:1px solid var(--line);border-radius:0;padding:5px 8px;justify-content:center;font-size:.78rem;white-space:nowrap}
+.apnh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.apnh li{padding:5px 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 6px}
 .apop .pname{font:inherit;font-weight:600}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
@@ -4556,7 +4556,7 @@ function accoladePills(pl){
   if(hrd.length) grp['Home Run Derby Champion'] = hrd.slice();
   if(am.length) grp['All-Star Game MVP'] = am.slice();
   /* each pill opens a small card on hover (or tap) listing the years behind the count */
-  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip"><b class="aph">${esc(label)}${count>1?' <i>'+count+'×</i>':''}</b>${pop}</span></span>`;
+  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
@@ -4573,18 +4573,11 @@ function accoladePills(pl){
   return out.length ? `<div class="apills">${out.join('')}</div>` : '';
 }
 /* pills: keep the card on screen, and let a tap open and close it on touch screens */
-document.addEventListener('mouseover', e=>{ const p = e.target.closest && e.target.closest('.apill'); if(p) apillPlace(p); });
-document.addEventListener('focusin', e=>{ const p = e.target.closest && e.target.closest('.apill'); if(p) apillPlace(p); });
 document.addEventListener('click', e=>{
   const p = e.target.closest && e.target.closest('.apill');
   document.querySelectorAll('.apill.open').forEach(x=>{ if(x!==p) x.classList.remove('open'); });
-  if(p && !e.target.closest('.apop')){ p.classList.toggle('open'); apillPlace(p); }
+  if(p && !e.target.closest('.apop')){ p.classList.toggle('open'); }
 });
-function apillPlace(p){
-  const pop = p.querySelector('.apop'); if(!pop) return;
-  p.classList.remove('r'); const pr = p.getBoundingClientRect(), w = pop.offsetWidth, vw = document.documentElement.clientWidth;
-  if(pr.left + w > vw - 12) p.classList.add('r');
-}
 function accolades(pl){
   const h = pl.honors || {rings:[],awards:[],asg:[]};
   const nh = (typeof NOHIT_BY_PITCHER!=='undefined' && NOHIT_BY_PITCHER[pl.name]) || [];
