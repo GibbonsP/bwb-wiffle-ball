@@ -331,7 +331,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:40px;gap:6px;margin:6px 0 16px}
 @media (max-width:900px){.apills{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:520px){.apills{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.82rem;line-height:1.15;letter-spacing:.01em;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
+.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pg2,var(--tc,var(--accent))) 125%);color:var(--pgt,#fff);font-weight:700;font-size:.82rem;line-height:1.15;letter-spacing:.01em;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid var(--pgb,color-mix(in srgb,var(--tc,var(--accent)) 70%,#000));cursor:default}
 .apill{position:relative}
 .apill:hover,.apill:focus-within,.apill.open{z-index:60}
 .apill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -4588,7 +4588,17 @@ function accoladePills(pl){
   const PO = ['MVP','CY Young','World Series','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','No-Hitter','Perfect Game'];
   const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
   out.sort((a,b)=>rank(a)-rank(b));
-  return out.length ? `<div class="apills">${out.join('')}</div>` : '';
+  /* the tiles take a gradient from the latest club's primary colour to its secondary; the text colour is picked so it reads on both ends */
+  let gs = '';
+  { const lt = latestTeam(pl), c = lt && colorsFor(String(lt).split(' / ').pop(), latestYear(pl));
+    if(c && c.p && c.s){
+      const mix = (a,b,t) => { const x=_hx(a), y=_hx(b); return '#'+x.map((v,i)=>Math.round(v*(1-t)+y[i]*t).toString(16).padStart(2,'0')).join(''); };
+      const DARK = '#0d1b2e', ok = (t,a,b) => _cr(t,a)>=3.6 && _cr(t,b)>=3.6;
+      let p = c.p, e = c.s, t = ok('#ffffff',p,e) ? '#ffffff' : ok(DARK,p,e) ? DARK : null;
+      if(!t){ e = mix(c.s, c.p, .55); t = ok('#ffffff',p,e) ? '#ffffff' : ok(DARK,p,e) ? DARK : (_lum(mix(p,e,.5))>.3 ? DARK : '#ffffff'); }
+      gs = ` style="--pg1:${p};--pg2:${e};--pgt:${t};--pgb:${mix(p,'#000000',.35)}"`;
+    } }
+  return out.length ? `<div class="apills"${gs}>${out.join('')}</div>` : '';
 }
 /* pills: keep the card on screen, and let a tap open and close it on touch screens */
 document.addEventListener('click', e=>{
