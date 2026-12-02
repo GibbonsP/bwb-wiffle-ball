@@ -322,10 +322,33 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .phead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .phead h2{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.8rem,5vw,2.8rem);
   margin:0;letter-spacing:.01em}
-.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;margin:6px 0 16px}
+.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:40px;gap:6px;margin:6px 0 16px}
 @media (max-width:900px){.apills{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:520px){.apills{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:32px;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.76rem;line-height:1.2;text-align:center;padding:4px 8px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
+.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.82rem;line-height:1.15;letter-spacing:.01em;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
+.apill{position:relative}
+.apill:hover,.apill:focus-within,.apill.open{z-index:60}
+.apill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.apop{position:absolute;left:0;top:100%;margin-top:4px;z-index:60;width:100%;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:0;overflow:hidden;text-align:center;font-weight:600;font-size:.82rem;line-height:1.15;letter-spacing:.01em;cursor:auto;visibility:hidden;opacity:0;transform:translateY(-3px);transition:opacity .12s,transform .12s,visibility .12s}
+.apop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+.apill:hover .apop,.apill:focus-within .apop,.apill.open .apop{visibility:visible;opacity:1;transform:none}
+.aph{display:block;font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:700}
+.aph i{font-style:normal;color:var(--ink)}
+.apys{display:flex;flex-direction:column}
+.apy,.aprings .ring,.apnh li{height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;border-top:1px solid var(--line);border-radius:0;font:inherit;font-weight:600;font-size:.82rem;color:var(--ink);background:transparent;white-space:nowrap}
+.apys .apy:first-child,.aprings .ring:first-child,.apnh li:first-child{border-top:0}
+.apop .rt{color:var(--ink);font-weight:600}
+.aprings .ring,.apnh li{display:grid;justify-content:start;align-items:center;column-gap:6px;padding:0 6px 0 10px}
+.aprings .ring{grid-template-columns:1.1em 2.4em 1fr}
+.aprings .ry{text-align:left}
+.apnh li{grid-template-columns:3.7em 1.2em 1fr}
+.apnh .nd{text-align:right}.apnh .nv{text-align:center;color:var(--muted);font-weight:500}.apnh .no{text-align:left}
+.aprings .rt,.apnh .no{text-align:left}
+.apop .pname{text-align:inherit}
+.aprings{display:flex;flex-direction:column}
+.apnh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.apop .pname{font:inherit;font-weight:600}
+.apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
@@ -4539,17 +4562,34 @@ function accoladePills(pl){
   const hrd = (typeof HRD_BY_PLAYER!=='undefined' && HRD_BY_PLAYER[pl.name]) || [], am = (typeof ASGMVP_BY_PLAYER!=='undefined' && ASGMVP_BY_PLAYER[pl.name]) || [];
   if(hrd.length) grp['Home Run Derby Champion'] = hrd.slice();
   if(am.length) grp['All-Star Game MVP'] = am.slice();
-  const pill = (label, years, cls) => `<span class="apill${cls?' '+cls:''}" title="${esc(years.slice().sort((a,b)=>b-a).join(', '))}">${years.length>1?years.length+'× ':''}${esc(label)}</span>`;
+  /* each pill opens a small card on hover (or tap) listing the years behind the count */
+  const GOLD = ['MVP','CY Young','World Series'];
+  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${GOLD.includes(label)?' gold':''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
+  const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
-    .forEach(k=>out.push(k==='Home Run Derby Champion' ? pill('HR Derby Champion', grp[k], 'asg') : pill(k, grp[k])));
-  if(h.rings.length) out.push(pill('World Series', h.rings.map(r=>r.year), ''));
-  if(h.asg.length) out.push(pill('All-Star', h.asg.map(x=>x.year), 'asg'));
+    .forEach(k=>out.push(pill(k==='Home Run Derby Champion' ? 'HR Derby Champion' : k, grp[k].length, k==='Home Run Derby Champion' ? 'asg' : '', yrs(grp[k]))));
+  if(h.rings.length) out.push(pill('World Series', h.rings.length, '',
+    `<div class="aprings">${h.rings.slice().sort((a,b)=>b.year-a.year).map(r=>`<span class="ring">${TROPHY}<span class="ry">${r.year}</span><span class="rt">${histNickLink(r.team, r.year)}</span></span>`).join('')}</div>`));
+  if(h.asg.length) out.push(pill('All-Star', h.asg.length, 'asg',
+    `<div class="apys">${h.asg.slice().sort((a,b)=>b.year-a.year).map(x=>`<span class="apy">${x.year}${x.cap?'<span class="capdot" title="Captain">C</span>':''}</span>`).join('')}</div>`));
+  const nhRow = x => `<li><span class="nd">${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)}</span><span class="nv">vs</span><span class="no">${histNickLink(x.opp, +x.date.slice(0,4))}</span></li>`;
+  const nhList = a => `<ul class="apnh">${a.slice().sort((p,q)=>String(q.date).localeCompare(String(p.date))).map(nhRow).join('')}</ul>`;
   const perf = nh.filter(x=>x.perfect);
-  if(nh.length) out.push(`<span class="apill">${nh.length>1?nh.length+'× ':''}No-Hitter</span>`);
-  if(perf.length) out.push(`<span class="apill">${perf.length>1?perf.length+'× ':''}Perfect Game</span>`);
+  if(nh.length) out.push(pill('No-Hitter', nh.length, '', nhList(nh)));
+  if(perf.length) out.push(pill('Perfect Game', perf.length, '', nhList(perf)));
+  /* prestige order: the headline honors first, then the rest */
+  const PO = ['MVP','CY Young','World Series','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','No-Hitter','Perfect Game'];
+  const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
+  out.sort((a,b)=>rank(a)-rank(b));
   return out.length ? `<div class="apills">${out.join('')}</div>` : '';
 }
+/* pills: keep the card on screen, and let a tap open and close it on touch screens */
+document.addEventListener('click', e=>{
+  const p = e.target.closest && e.target.closest('.apill');
+  document.querySelectorAll('.apill.open').forEach(x=>{ if(x!==p) x.classList.remove('open'); });
+  if(p && !e.target.closest('.apop')){ p.classList.toggle('open'); }
+});
 function accolades(pl){
   const h = pl.honors || {rings:[],awards:[],asg:[]};
   const nh = (typeof NOHIT_BY_PITCHER!=='undefined' && NOHIT_BY_PITCHER[pl.name]) || [];
