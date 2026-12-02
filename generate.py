@@ -1430,7 +1430,7 @@ a{color:var(--accent)}
 .champphoto:hover{transform:scale(1.012)}
 @media (prefers-reduced-motion:reduce){.champphoto{transition:none}.champphoto:hover{transform:none}}
 .champroster h5{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.champroster ul.cptiles{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px 10px}
+.champroster ul.cptiles{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
 .cptiles li{margin:0;padding:0;border:0;background:none;display:block}
 .cptile{display:flex;flex-direction:column;align-items:center;gap:7px;width:100%;background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit;text-decoration:none}
 div.cptile{cursor:default}
@@ -1440,7 +1440,7 @@ div.cptile{cursor:default}
 .cpface img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
 .cpini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:1.5rem;letter-spacing:.04em;color:var(--ink);opacity:.8}
 .cpface .cap{position:absolute;right:6px;top:6px;font-size:.62rem;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.cpname{font-size:.76rem;font-weight:600;text-align:center;line-height:1.2;text-decoration:none}
+.cpname{overflow-wrap:anywhere;font-size:.76rem;font-weight:600;text-align:center;line-height:1.2;text-decoration:none}
 button.cptile:hover .cpface{transform:translateY(-3px)}
 button.cptile:hover .cpname{color:var(--accent)}
 button.cptile:focus-visible .cpface{outline:2px solid var(--accent);outline-offset:2px}
@@ -1449,7 +1449,7 @@ button.cptile:focus-visible .cpface{outline:2px solid var(--accent);outline-offs
 .champbody.nophoto{grid-template-columns:1fr}
 .champbody.nophoto .champroster ul.cptiles{grid-template-columns:repeat(auto-fill,minmax(84px,104px))}
 @media (max-width:520px){.champtally{grid-template-columns:1fr 1fr;gap:8px}.ctl{padding:8px 9px;gap:8px}.ctl img,.ctl .ctlnologo{width:28px;height:28px}.ctl b{font-size:.76rem;white-space:normal;line-height:1.15}}
-@media (max-width:760px){.champhead::after,.champhead:has(.champbadges)::after{display:none}.champbody{grid-template-columns:1fr;padding:16px}.champhead{padding:14px 16px}
+@media (max-width:760px){.champhead::after,.champhead:has(.champbadges)::after{display:none}.champbody.nophoto .champroster ul.cptiles{grid-template-columns:repeat(3,minmax(0,1fr))}.champbody{grid-template-columns:1fr;padding:16px}.champhead{padding:14px 16px}
   .champhead{gap:8px 16px}.champbadges{margin-left:0;gap:10px;width:100%}.pobadge,.wsbadge{height:76px;width:76px}.champlogo{width:76px;height:76px}.champyr{font-size:2.4rem}}
 .asgyear{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:14px 16px;
   margin-bottom:12px;box-shadow:var(--shadow)}
