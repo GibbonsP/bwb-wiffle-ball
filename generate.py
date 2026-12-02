@@ -1313,6 +1313,9 @@ table.h2hsub thead th{padding:7px 10px}
 .subtabs2 button[aria-pressed="true"]{border-color:var(--accent)}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 22px}
+.tchips{margin:-10px 0 18px}
+.tchips button{display:inline-flex;align-items:center;gap:6px}
+.tchips button img{width:18px;height:18px;object-fit:contain}
 .chips button{border:1px solid var(--line-strong);background:var(--card);border-radius:999px;
   padding:5px 13px;font-size:.8rem;font-variant-numeric:tabular-nums;color:var(--muted)}
 .chips button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);
@@ -6176,7 +6179,7 @@ const llist = (t, items, fmt, low) => {
     it.tm?`<span class="lt">${it.tmh||it.tm}</span>`:''}</span><b>${fmt(it.v)}</b></li>`).join('')}</ol></div>`;
 };
 
-let leadView='top10', leadMode='bat', leadSortKey='HR', leadSortDir=-1;
+let leadView='top10', leadMode='bat', leadSortKey='HR', leadSortDir=-1, leadTeam=null;
 function renderLeaders(){
   setNav('leaders');
   const yrs = ALL_YEARS.slice();
@@ -6192,14 +6195,35 @@ function renderLeaders(){
     <button data-lp="post" aria-pressed="${isPost}">Postseason</button></div>`;
 
   const seasonType = isPost ? 'Playoffs' : 'Regular';
+  /* team filter (single seasons only): the clubs that fielded anyone that year/phase. A traded player
+     appears under each club with that club's own (split) line, not his full-season total. */
+  const seasonRows = n => P[n].seasons.filter(x=>x.year===leadYear && x.type===seasonType);
+  let teamList = [];
+  if(!isCareer){
+    const seen = new Set();
+    NAMES.forEach(n=>seasonRows(n).forEach(x=>{ if(x.team && !x.tot && TEAMS[x.team]) seen.add(x.team); }));
+    teamList = [...seen].sort((a,b)=>histNick(a,leadYear).localeCompare(histNick(b,leadYear)));
+  }
+  if(isCareer || !teamList.includes(leadTeam)) leadTeam = null;
   const pool = NAMES.map(n=>{
-    const s = isCareer ? (isPost ? P[n].careerPO : P[n].careerReg)
-      : (P[n].seasons.find(x=>x.year===leadYear && x.type===seasonType && !x.split));
+    let s;
+    if(isCareer) s = isPost ? P[n].careerPO : P[n].careerReg;
+    else if(leadTeam){
+      const rs = seasonRows(n);
+      s = rs.find(x=>x.split && x.team===leadTeam) || rs.find(x=>!x.split && !x.tot && x.team===leadTeam);
+    } else s = seasonRows(n).find(x=>!x.split);
     return s ? {n, s} : null;
   }).filter(Boolean);
+  const teamChips = !isCareer && teamList.length ? `<div class="chips tchips" role="group" aria-label="Filter by team">
+    <button data-lt="" aria-pressed="${!leadTeam}">All teams</button>
+    ${teamList.map(t=>`<button data-lt="${esc(t)}" aria-pressed="${leadTeam===t}">${logoIcon(teamLogoForYear(t, leadYear),'')}${esc(histNick(t, leadYear))}</button>`).join('')}</div>` : '';
   const minAB = isPost ? 0 : 150, minPA = isPost ? 0 : 150, minG = isPost ? 0 : 9,
     minO = isCareer ? (isPost ? 0 : 180) : (isPost ? 0 : 36);
-  const teamOf = x => teamOfPlayer(x, leadYear, isCareer);
+  const teamOf = x => {
+    if(!leadTeam) return teamOfPlayer(x, leadYear, isCareer);
+    const nm = esc(histName(leadTeam, leadYear));
+    return {label:nm, html:leadTmLink(leadTeam, leadYear, nm), lt:leadTeam, ly:leadYear, logo:teamLogoForYear(leadTeam, leadYear), logo2:null};
+  };
 
   /* ---- Full Stats: every qualifying player's complete line for the current
      scope (year or career, regular or postseason) in one sortable table —
@@ -6344,6 +6368,7 @@ function renderLeaders(){
   app.innerHTML = `
     <div class="phead"><h2>League Leaders</h2></div>
     ${chips}
+    ${teamChips}
     ${phaseToggle}
     ${fullViewToggle}
     ${leadView==='full' ? fullStatsHTML() : `
@@ -6352,12 +6377,15 @@ function renderLeaders(){
     <h3 class="hsub">Fielding</h3><div class="llgrid">${fldLdrs||'<p class="lead">No fielding qualifiers.</p>'}</div>`}
     <p class="note">${leadView==='full'
       ? `Every player who ${leadMode==='bat'?'batted':'pitched'} in this scope, no minimum — click a header to sort.`
-      : `Top 10 per category, ${isPost?'postseason':'regular season'}.${isPost
+      : `Top 10 per category, ${isPost?'postseason':'regular season'}${leadTeam?`, ${esc(histName(leadTeam, leadYear))} only`:''}.${isPost
         ? ' No minimum AB/PA/IP — small postseason samples all qualify.'
         : ` Rate stats need ${isCareer?'150+ AB/PA and 60+ IP (fielding % needs 45+ innings fielded)':'9+ games played and 12+ IP (fielding % needs 20+ innings fielded)'};`}
     ERA, WHIP, opponent AVG/OBP, walks and hits per 3 IP and strikeout % list the lowest. Win % needs ${isPost?(isCareer?'3+':'1+'):(isCareer?'20+':'4+')} decisions. Opponent AVG and OBP estimate at-bats against as outs recorded plus hits allowed, since batters faced aren't recorded.`} Career covers ${RANGE}. Names link to player pages.</p>`;
-  app.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{
+  app.querySelectorAll('.chips button[data-ly]').forEach(b=>b.addEventListener('click',()=>{
     leadYear = b.dataset.ly==='career' ? 'career' : +b.dataset.ly; renderLeaders();
+  }));
+  app.querySelectorAll('.tchips button').forEach(b=>b.addEventListener('click',()=>{
+    leadTeam = b.dataset.lt || null; renderLeaders();
   }));
   app.querySelectorAll('[data-lp]').forEach(b=>b.addEventListener('click',()=>{
     leadPhase = b.dataset.lp; renderLeaders();
@@ -14807,7 +14835,7 @@ function dispatch(h){
   if(h === '#/standings') return renderStandings();
   if((m = h.match(/^#\/div\/(.+)$/))) return renderDivision(decodeURIComponent(m[1]));
   if((m = h.match(/^#\/series\/(\d+)\/(\w+)$/))) return renderSeries(+m[1], m[2]);
-  if(h === '#/leaders'){ leadYear = null; return renderLeaders(); }
+  if(h === '#/leaders'){ leadYear = null; leadTeam = null; return renderLeaders(); }
   if(h === '#/records') return renderRecords();
   if(h === '#/champs') return renderChampsPage();
   if(h === '#/awards') return renderAwards();
