@@ -8526,7 +8526,7 @@ function champsSection(){
         <div class="champtext">
           ${c.y===CHAMPS[0].y?'<span class="reign">Reigning champions</span>':''}<span class="champyr">${c.y}</span>
           <h4>${c.tm&&TEAMS[c.tm]?histTeamLink(c.tm,c.y):esc(c.full)}</h4>
-          <span class="cscore">World Series final <b>${esc(c.score)}</b></span>
+          <span class="cscore">Final record <b>${esc(c.score)}</b></span>
         </div>
         ${badges}
       </div>
@@ -8692,7 +8692,7 @@ function renderChampsPage(){
     <p class="note">Compiled from the league's championship page
       (<a href="${CHAMP_SRC}" target="_blank" rel="noopener">bwbwiffleball.blogspot.com</a>).
       Seasons before 2016 predate the stat database; franchise links use the current franchise name where a
-      team has been renamed (e.g. Brookside Eagles → Brookside Kraken). Scores are the title-game results as recorded.</p>`;
+      team has been renamed (e.g. Brookside Eagles → Brookside Kraken). Records are each champion's final record, regular season and postseason combined.</p>`;
   wireHonors();
   app.querySelectorAll('[data-cy]').forEach(b=>b.addEventListener('click',()=>{
     const el=document.getElementById('cy-'+b.dataset.cy);
