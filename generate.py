@@ -328,8 +328,8 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .phead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .phead h2{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.8rem,5vw,2.8rem);
   margin:0;letter-spacing:.01em}
-.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,46%),1fr));grid-auto-rows:1fr;gap:8px;max-width:min(660px,calc(100vw - 32px));margin:6px 0 0}
-.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.82rem;line-height:1.2;text-align:center;padding:6px 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
+.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,46%),1fr));grid-auto-rows:1fr;gap:6px;max-width:min(560px,calc(100vw - 32px));margin:6px 0 0}
+.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:32px;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.76rem;line-height:1.2;text-align:center;padding:4px 8px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
 .pbanner{position:relative;margin:0 0 14px;border-radius:12px;overflow:hidden;box-shadow:var(--shadow);border-bottom:4px solid var(--tc,var(--accent));background:var(--line);aspect-ratio:39/20}
@@ -4545,7 +4545,7 @@ function accoladePills(pl){
   const pill = (label, years, cls) => `<span class="apill${cls?' '+cls:''}" title="${esc(years.slice().sort((a,b)=>b-a).join(', '))}">${years.length>1?years.length+'× ':''}${esc(label)}</span>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
-    .forEach(k=>out.push(pill(k, grp[k])));
+    .forEach(k=>out.push(k==='Home Run Derby Champion' ? pill('HR Derby Champion', grp[k], 'asg') : pill(k, grp[k])));
   if(h.rings.length) out.push(pill('World Series', h.rings.map(r=>r.year), ''));
   if(h.asg.length) out.push(pill('All-Star', h.asg.map(x=>x.year), 'asg'));
   const perf = nh.filter(x=>x.perfect);
