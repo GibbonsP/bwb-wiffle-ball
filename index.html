@@ -1442,8 +1442,9 @@ button.cptile:focus-visible .cpface{outline:2px solid var(--accent);outline-offs
 .champbody{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 .champbody.nophoto{grid-template-columns:1fr}
 .champbody.nophoto .champroster ul.cptiles{grid-template-columns:repeat(auto-fill,minmax(84px,104px))}
+@media (max-width:520px){.champtally{grid-template-columns:1fr 1fr;gap:8px}.ctl{padding:8px 9px;gap:8px}.ctl img,.ctl .ctlnologo{width:28px;height:28px}.ctl b{font-size:.76rem;white-space:normal;line-height:1.15}}
 @media (max-width:760px){.champhead::after,.champhead:has(.champbadges)::after{display:none}.champbody{grid-template-columns:1fr;padding:16px}.champhead{padding:14px 16px}
-  .champbadges{margin-left:0}.champlogo{width:76px;height:76px}.champyr{font-size:2.4rem}}
+  .champhead{gap:8px 16px}.champbadges{margin-left:0;gap:10px;width:100%}.pobadge,.wsbadge{height:76px;width:76px}.champlogo{width:76px;height:76px}.champyr{font-size:2.4rem}}
 .asgyear{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:14px 16px;
   margin-bottom:12px;box-shadow:var(--shadow)}
 .asgyear h4{margin:0 0 10px;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem}
