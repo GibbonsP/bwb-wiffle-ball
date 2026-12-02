@@ -878,10 +878,10 @@ sup.seed.x{color:var(--clay)}
 .pb-score-row{padding:2px 0;display:flex;align-items:baseline;gap:5px;white-space:nowrap}
 .pb-score .pname{color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px}
 .pb-score .pb-boxlink{display:block;text-align:left}
-.bvtl{width:32px;height:22px;object-fit:contain;flex:none;vertical-align:middle;margin-right:7px}
+.bvtl{width:40px;height:28px;object-fit:contain;flex:none;vertical-align:middle;margin-right:8px}
 .pb-row .bvtl{margin:0}
 .bvtm{display:inline-flex;align-items:center}
-.bvh2 .bvtl{width:1.7em;height:1.1em;margin:0 .3em 0 0;vertical-align:-.12em}
+.bvh2 .bvtl{width:auto;max-width:3.2em;height:1.6em;margin:0 .3em 0 0;vertical-align:-.3em}
 .bvh2 .bvtl:not(:first-child){margin-left:.1em}
 .pb-row{display:flex;align-items:center;gap:9px;padding:9px 11px;font-size:.85rem;white-space:nowrap}
 .pb-row+.pb-row{border-top:1px solid var(--line)}
