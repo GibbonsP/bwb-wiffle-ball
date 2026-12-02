@@ -8525,7 +8525,7 @@ function champsSection(){
       <div class="champhead" data-y="${c.y}">
         ${logoIcon(logo,'','champlogo')}
         <div class="champtext">
-          ${c.y===CHAMPS[0].y?'<span class="reign">Reigning champions</span>':''}<span class="champyr">${c.y}</span>
+          <span class="champyr">${c.y}</span>
           <h4>${c.tm&&TEAMS[c.tm]?histTeamLink(c.tm,c.y):esc(c.full)}</h4>
           <span class="cscore">Final record <b>${esc(c.score)}</b></span>
         </div>
