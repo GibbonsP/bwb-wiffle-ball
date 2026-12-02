@@ -338,6 +338,13 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apy,.aprings .ring,.apnh li{height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;border-top:1px solid var(--line);border-radius:0;font:inherit;font-weight:600;font-size:.82rem;color:var(--ink);background:transparent;white-space:nowrap}
 .apys .apy:first-child,.aprings .ring:first-child,.apnh li:first-child{border-top:0}
 .apop .rt{color:var(--ink);font-weight:600}
+.aprings .ring,.apnh li{display:grid;justify-content:start;align-items:center;column-gap:6px;padding:0 6px 0 10px}
+.aprings .ring{grid-template-columns:1.1em 2.4em 1fr}
+.aprings .ry{text-align:left}
+.apnh li{grid-template-columns:3.7em 1.2em 1fr}
+.apnh .nd{text-align:right}.apnh .nv{text-align:center;color:var(--muted);font-weight:500}.apnh .no{text-align:left}
+.aprings .rt,.apnh .no{text-align:left}
+.apop .pname{text-align:inherit}
 .aprings{display:flex;flex-direction:column}
 .apnh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .apop .pname{font:inherit;font-weight:600}
@@ -4561,10 +4568,10 @@ function accoladePills(pl){
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
     .forEach(k=>out.push(pill(k==='Home Run Derby Champion' ? 'HR Derby Champion' : k, grp[k].length, k==='Home Run Derby Champion' ? 'asg' : '', yrs(grp[k]))));
   if(h.rings.length) out.push(pill('World Series', h.rings.length, '',
-    `<div class="aprings">${h.rings.slice().sort((a,b)=>b.year-a.year).map(r=>`<span class="ring">${TROPHY} ${r.year} <span class="rt">${histNickLink(r.team, r.year)}</span></span>`).join('')}</div>`));
+    `<div class="aprings">${h.rings.slice().sort((a,b)=>b.year-a.year).map(r=>`<span class="ring">${TROPHY}<span class="ry">${r.year}</span><span class="rt">${histNickLink(r.team, r.year)}</span></span>`).join('')}</div>`));
   if(h.asg.length) out.push(pill('All-Star', h.asg.length, 'asg',
     `<div class="apys">${h.asg.slice().sort((a,b)=>b.year-a.year).map(x=>`<span class="apy">${x.year}${x.cap?'<span class="capdot" title="Captain">C</span>':''}</span>`).join('')}</div>`));
-  const nhRow = x => `<li>${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)} vs ${histNickLink(x.opp, +x.date.slice(0,4))}</li>`;
+  const nhRow = x => `<li><span class="nd">${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)}</span><span class="nv">vs</span><span class="no">${histNickLink(x.opp, +x.date.slice(0,4))}</span></li>`;
   const nhList = a => `<ul class="apnh">${a.slice().sort((p,q)=>String(q.date).localeCompare(String(p.date))).map(nhRow).join('')}</ul>`;
   const perf = nh.filter(x=>x.perfect);
   if(nh.length) out.push(pill('No-Hitter', nh.length, '', nhList(nh)));
