@@ -328,7 +328,9 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .phead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .phead h2{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.8rem,5vw,2.8rem);
   margin:0;letter-spacing:.01em}
-.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,46%),1fr));grid-auto-rows:1fr;gap:6px;max-width:min(700px,calc(100vw - 32px));margin:6px 0 16px}
+.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;margin:6px 0 16px}
+@media (max-width:900px){.apills{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.apills{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:32px;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.76rem;line-height:1.2;text-align:center;padding:4px 8px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
