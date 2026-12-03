@@ -5278,7 +5278,7 @@ const FRANCHISE_SUMMARY = [
   {t:'The Process',     f:'Glenwood Process',             w:70, l:33, pct:.680, yr:'2017–2021', ws:1,wsa:2, dv:2, po:5, wsz:5, as:4,  por:'5–5'},
   {t:'Kings',           f:'Harris Kings',                 w:30, l:63, pct:.323, yr:'2018–2021, 2026–Pres', ws:2,wsa:2, dv:0, po:2, wsz:2, as:5, por:'6–1'},
   {t:'Shock',           f:'Shelton Shock',               w:34, l:26, pct:.567, yr:'2022–2024, 2026–Pres', ws:1,wsa:2, dv:1, po:3, wsz:3, as:7, por:'5–3'},
-  {t:'Sox',             f:null, full:'Davenport Sox',      w:12, l:3,  pct:.800, yr:'2012',      ws:1,wsa:1, dv:1, po:1, wsz:1, as:1,  por:'2–0'},
+  {t:'Sox',             f:null, full:'Davenport Sox',      w:12, l:3,  pct:.800, yr:'2012',      dvPre:1, ws:1,wsa:1, dv:1, po:1, wsz:1, as:1,  por:'2–0'},
   {t:'Lavahogs',        f:'Beaver Brook Lavahogs',        w:128,l:130,pct:.496, yr:'2012–2020', ws:0,wsa:2, dv:2, po:4, wsz:5, as:11, por:'2–6'},
   {t:'Braves',          f:'Brentwood Braves',             w:42, l:47, pct:.472, yr:'2016–2017, 2023–2024', ws:0,wsa:2, dv:1, po:4, wsz:3, as:8, por:'3–7'},
   {t:'Bananas',         f:'Brentwood Bananas',            w:12, l:33, pct:.267, yr:'2022–2024', ws:0,wsa:1, dv:1, po:1, wsz:1, as:7, por:'2–2'},
@@ -15163,5 +15163,36 @@ upgradeAppRender();
 (function(){ const rc = CHAMPS[0] && colorsFor(CHAMPS[0].tm, CHAMPS[0].y); const el = document.querySelector('.perf i');
   if(rc && el){ el.style.setProperty('--pa', rc.p); el.style.setProperty('--pb', rc.s); } })();
 buildTicker();
+/* Titles, Finals, Div Titles, Playoffs and All-Stars in the Franchise Summary are counted straight from the
+   playoff brackets, the division standings and the All-Star rosters, so they can't drift from those pages.
+   (W–L, Winning Seasons, Postseason record and Years stay hand-kept: they reach back to 2012–2015, before
+   per-game data exists. dvPre is a division title from a season the standings table doesn't cover.) */
+(function deriveFranchiseSummary(){
+  const key = d => d.f || d.full;
+  const keys = new Set(FRANCHISE_SUMMARY.map(key));
+  const ws = {}, wsa = {}, po = {}, dv = {}, as = {};
+  const add = (o, k) => { if(k && keys.has(k)) o[k] = (o[k]||0) + 1; };
+  Object.keys(PLAYOFFS).forEach(y=>{
+    const v = PLAYOFFS[y];
+    ['brookside','brentwood'].forEach(side=>{
+      const sd = v[side]; if(!sd) return;
+      const full = {}; (sd.seeds||[]).forEach(s=>{ full[s.nick] = s.full; add(po, s.full); });
+      if(sd.winner) add(wsa, full[sd.winner]);
+    });
+    add(ws, v.championFull);
+  });
+  Object.keys(DB.divisions||{}).forEach(y=>{
+    Object.values(DB.divisions[y]).forEach(rows=>rows.forEach(r=>{ if(String(r[1]).includes('^')) add(dv, r[0]); }));
+  });
+  Object.keys(ASG).forEach(y=>ASG[y].squads.forEach(sq=>sq.players.forEach(raw=>{
+    const n = raw.replace(/\s*\(c\)\s*/i,'').trim();
+    playerTeamsForYear(n, +y).forEach(t=>add(as, t));
+  })));
+  FRANCHISE_SUMMARY.forEach(d=>{
+    const k = key(d);
+    d.ws = ws[k]||0; d.wsa = wsa[k]||0; d.po = po[k]||0; d.dv = (dv[k]||0) + (d.dvPre||0); d.as = as[k]||0;
+  });
+})();
+
 route();
 </script>
