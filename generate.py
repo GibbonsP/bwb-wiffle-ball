@@ -1702,6 +1702,10 @@ details .tscroll{border:0;box-shadow:none;border-radius:0}
 .llogo-bg{display:inline-block;background-size:contain;background-repeat:no-repeat;background-position:center}
 .llogo-bg.wide,img.llogo.wide{width:auto;aspect-ratio:2.1/1;object-fit:contain}
 .tmcell{display:inline-flex;align-items:center;gap:6px}
+.oppcell{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.oppcell .oha{flex:none;width:1.6em;text-align:right;color:var(--muted);font-size:.85em}
+.oppcell .olg{flex:none;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center}
+.oppcell .olg .llogo{width:26px;height:26px;object-fit:contain;margin:0}
 .llogo-sm{width:24px;height:24px;object-fit:contain;flex:none;border-radius:5px}
 .llogo-lg{width:38px;height:38px;object-fit:contain;flex:none;border-radius:7px;vertical-align:middle}
 .muteam{display:inline-flex;align-items:center;gap:10px}
@@ -6655,7 +6659,7 @@ function gameLog(games, yr){
   if(!games || !games.length) return '';
   const rows=games.map(g=>`<tr>
     <td class="lft">${g.gid&&GAMES[g.gid]?`<button class="pname" data-g="${g.gid}">${g.date}</button>`:g.date}</td>
-    <td class="lft">${g.ha==='H'?'vs':'@'} <span class="tmcell">${oppLogo(g.opp, +g.date.slice(0,4))}${esc(histName(g.opp, +g.date.slice(0,4)))}</span>${g.phase!=='Regular'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>
+    <td class="lft"><span class="oppcell"><span class="oha">${g.ha==='H'?'vs':'@'}</span><span class="olg">${oppLogo(g.opp, +g.date.slice(0,4))}</span><span class="onm">${esc(histName(g.opp, +g.date.slice(0,4)))}</span></span>${g.phase!=='Regular'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>
     <td class="mono">${g.rf}–${g.ra}</td>
     <td class="res-${g.res}">${g.res}</td></tr>`).join('');
   return `<section class="stat"><h4>Game Log${yr?' · '+yr:''}</h4><div class="tscroll">
@@ -8369,7 +8373,7 @@ function playerGameLog(pl, type, selYear){
   const y = yrs.includes(String(selYear)) ? String(selYear) : yrs[yrs.length-1];
   const rows = byYr[y];
   const oppCell = (g,side,opp) => `<td class="lft"><button class="pname" data-g="${g.gid}">${g.date.slice(5)}</button></td>
-    <td class="lft">${side==='away'?'@':'vs'} <span class="tmcell">${oppLogo(opp, +g.date.slice(0,4))}${histTeamLink(opp, +g.date.slice(0,4))}</span>${type==='Playoffs'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>`;
+    <td class="lft"><span class="oppcell"><span class="oha">${side==='away'?'@':'vs'}</span><span class="olg">${oppLogo(opp, +g.date.slice(0,4))}</span><span class="onm">${histTeamLink(opp, +g.date.slice(0,4))}</span></span>${type==='Playoffs'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>`;
   const noHbp = +y > 2020;   // hit-by-pitch was dropped after 2020
   const batRows = rows.filter(r=>r.bat).map(r=>r.bat);
   const pitRows = rows.filter(r=>r.pit).map(r=>r.pit);
