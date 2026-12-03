@@ -416,21 +416,30 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .tlogo-mini{width:18px;height:18px;object-fit:contain;margin-right:6px;vertical-align:middle;border-radius:3px}
 .fdotlogo{width:26px;height:26px;object-fit:contain;margin-right:8px;vertical-align:middle}
 .tl-wrap{margin:34px 0}
-.tmcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:6px 0 8px}
-.tmdiv{margin-bottom:18px}
-.tmdivh{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase}
+.tmdivs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start;margin-bottom:8px}
+@media (max-width:900px){.tmdivs{grid-template-columns:minmax(0,1fr)}}
+.tmcards{display:flex;flex-direction:column;gap:12px;margin:6px 0 8px}
+.tmdiv{margin-bottom:6px}
+.tmdivh{display:flex;align-items:center;gap:10px;margin:6px 0 10px;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase}
 .tmdivlogo{width:34px;height:34px;object-fit:contain}
-@media (max-width:520px){.tmcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
-.tmcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:22px 10px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer;font:inherit;text-align:center}
+.tmcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer;font:inherit;text-align:left;width:100%}
 .tmcard,.tmcard *{text-decoration:none}
-.tmcard-sub .trophy{color:#c99a2e}
 .tmcard:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.14)}
-.tmcard-logo{width:96px;height:96px;object-fit:contain;margin-bottom:8px}
+.tmcard-logo{width:96px;height:96px;object-fit:contain}
+.tmcard-body{display:flex;flex-direction:column;gap:3px;min-width:0}
 .tmcard-name{font-weight:700;font-size:1.1rem}
 .tmcard-rec{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
-.tmcard-sub{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px}
-.tmcard-ws{display:inline-flex;align-items:center;gap:4px;font-weight:600}
-.tmcard-sub .trophy{width:1.15em;height:1.15em}
+.tmcard-rec small{font-size:.8rem;font-weight:600;color:var(--muted);margin-left:4px}
+.tmcard-yrs{font-size:.78rem;color:var(--muted)}
+.tmcard-cur{font-size:.82rem;font-variant-numeric:tabular-nums}
+.tmcard-cur b{color:var(--muted);font-weight:600;margin-right:4px}
+.tmstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-top:8px}
+.tmst{display:flex;flex-direction:column}
+.tmst b{font-size:1rem;font-variant-numeric:tabular-nums}
+.tmst span{font-size:.66rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.tmcard-ty{margin-top:8px;font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.tmcard-ty .trophy{width:1.15em;height:1.15em;color:#c99a2e}
+@media (max-width:520px){.tmcard{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:14px}.tmcard-logo{width:64px;height:64px}}
 .tmsub{margin:18px 0 6px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tlg-scroll{cursor:grab;overflow-x:auto;border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow)}
 .tlg-grid{display:grid;grid-template-columns:238px repeat(15,minmax(76px,1fr));grid-auto-rows:32px;
@@ -5439,10 +5448,20 @@ function renderTeams(){
   const activeF = FRANCHISE_SUMMARY.filter(isActive), formerF = FRANCHISE_SUMMARY.filter(d=>!isActive(d));
   const tcardOf = d=>{
     const key = d.f || d.full, logo = (d.f && TEAMS[d.f] && TEAMS[d.f].logo) || franchiseLogoDefault(d.t);
+    const tyrs = CHAMPS.filter(c=>(c.tm||c.full)===key).map(c=>c.y).sort((a,b)=>b-a);
+    const cur = TEAMS[key] && (TEAMS[key].seasons||{})[LATEST_YEAR];
+    const cr = cur && cur.record && cur.record.Regular, cp = cur && cur.record && cur.record.Playoffs;
+    const curLine = cr ? `<div class="tmcard-cur"><b>${LATEST_YEAR}</b> ${cr.W}–${cr.L}${cr.T?'–'+cr.T:''}${cp?` · playoffs ${cp.W}–${cp.L}`:''}</div>` : '';
+    const st = (v,l)=>`<div class="tmst"><b>${v}</b><span>${l}</span></div>`;
     return `<button class="tmcard" data-t="${esc(key)}">${logoIcon(logo,'','tmcard-logo')}
-      <span class="tmcard-name">${esc(d.t)}</span>
-      <span class="tmcard-rec">${d.w}–${d.l}</span>
-      <span class="tmcard-sub"><span class="tmcard-ws">${d.ws?`${TROPHY} ${d.ws} title${d.ws>1?'s':''}`:'No titles'}</span><span>${esc(d.yr)}</span></span></button>`;
+      <span class="tmcard-body">
+        <span class="tmcard-name">${esc(d.f||d.full||d.t)}</span>
+        <span class="tmcard-rec">${d.w}–${d.l} <small>${rate(d.pct)}</small></span>
+        <span class="tmcard-yrs">${esc(d.yr)}</span>
+        ${curLine}
+        <span class="tmstats">${st(d.ws,'Titles')}${st(d.wsa,'WS apps')}${st(d.dv,'Div titles')}${st(d.po,'Playoffs')}${st(d.as,'All-Stars')}${st(esc(d.por),'Postseason')}</span>
+        ${tyrs.length?`<span class="tmcard-ty">${TROPHY} ${tyrs.join(', ')}</span>`:''}
+      </span></button>`;
   };
   const divOfF = d => divisionOf(d.f || d.full, LATEST_YEAR) || 'Other';
   const divNames = [...new Set(activeF.map(divOfF))].sort((a,b)=>b.localeCompare(a));   // Brookside first, as everywhere else
@@ -5451,12 +5470,13 @@ function renderTeams(){
     return `<div class="tmdiv"><h4 class="tmdivh">${dl?logoIcon(dl,'','tmdivlogo'):''}${esc(dn.replace(/ Division$/,''))} Division</h4>
       <div class="tmcards">${activeF.filter(d=>divOfF(d)===dn).map(tcardOf).join('')}</div></div>`;
   }).join('');
+  const tcardsWrap = `<div class="tmdivs">${tcards}</div>`;
 
   const statRows = TEAMNAMES.map(teamRowVals).sort((a,b)=>b.W-a.W);
 
   app.innerHTML = `
     <div class="phead"><h2>Teams</h2></div>
-    ${tcards}
+    ${tcardsWrap}
     <h3 class="hsub">Franchise Summary</h3>
     <h4 class="tmsub">Active franchises</h4>
     ${summaryTable(sumRowsFor(activeF))}
