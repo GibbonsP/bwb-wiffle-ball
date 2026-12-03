@@ -327,6 +327,8 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 @media (max-width:520px){.apills{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pg2,var(--tc,var(--accent))) 125%);color:var(--pgt,#fff);font-weight:600;font-size:.72rem;line-height:1.05;letter-spacing:.01em;text-align:center;padding:2px 6px;border-radius:5px;border:1px solid var(--pgb,color-mix(in srgb,var(--tc,var(--accent)) 70%,#000));cursor:default}
 .apill{position:relative}
+.accolades .apills{flex:none;margin:0}
+.apgroups .acc-block{margin:0 0 18px}
 .apill:hover,.apill:focus-within,.apill.open{z-index:60}
 .apill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .apop{position:absolute;left:0;top:100%;margin-top:4px;z-index:60;width:100%;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:0;overflow:hidden;text-align:center;font-weight:600;font-size:.82rem;line-height:1.15;letter-spacing:.01em;cursor:auto;visibility:hidden;opacity:0;transform:translateY(-3px);transition:opacity .12s,transform .12s,visibility .12s}
@@ -4570,7 +4572,7 @@ function accoladePills(pl){
   const PRIMARY = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Postseason MVP'];
   const GREY = ['All-Star','All-Star Game MVP','HR Derby Champion','Home Run Derby Champion'], GRAD = ['Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
   const kind = label => GOLD.includes(label) ? 'gold' : GREY.includes(label) ? 'asg' : GRAD.includes(label) ? 'grad' : PRIMARY.includes(label) ? '' : 'sec';
-  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${kind(label)?' '+kind(label):''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
+  const pill = (label, count, cls, pop) => `<span data-n="${count}" class="apill${cls?' '+cls:''}${kind(label)?' '+kind(label):''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
@@ -4623,7 +4625,19 @@ function accoladePills(pl){
       const st = _cr('#ffffff', sc) >= _cr('#0d1b2e', sc) ? '#ffffff' : '#0d1b2e';
       gs = ` style="--pg1:${c.p};--pg2:${c.p};--pgt:${t};--pgb:${mix(c.p,'#000000',.35)};--ps1:${sc};--pst:${st};--psb:${mix(sc,'#000000',.3)};--pge:${ge};--pgg:${gt}"`;
     } }
-  return out.length ? `<div class="apills"${gs}>${out.join('')}</div>` : '';
+  /* split into the Accolades blocks: championships, awards (incl. All-Star, no-hitters, perfect games),
+     NWLA honors, then series & weekly awards */
+  const lab = h => { const m = /data-k="([^"]*)"/.exec(h); return m ? m[1].replace(/&amp;/g,'&') : ''; };
+  const cnt = h => { const m = /data-n="(\d+)"/.exec(h); return m ? +m[1] : 1; };
+  const catOf = h => { const l = lab(h); return l==='World Series' ? 'ch' : /^(NWLA|National)/.test(l) ? 'nw' : (l==='Player of the Series'||l==='Player of the Week') ? 'wk' : 'aw'; };
+  const GROUPS = [['ch','Championships'],['aw','Awards'],['nw','NWLA Awards'],['wk','Series & Weekly Awards']];
+  const blocks = GROUPS.map(([k,title])=>{
+    const items = out.filter(h=>catOf(h)===k); if(!items.length) return '';
+    const total = items.reduce((t,h)=>t+cnt(h),0);
+    const head = k==='ch' ? `${total}× World Series` : k==='aw' ? `${total} Award${total>1?'s':''}` : k==='nw' ? `${total} NWLA Award${total>1?'s':''}` : title;
+    return `<div class="acc-block"><h4>${head.replace(/&/g,'&amp;')}</h4><div class="apills">${items.join('')}</div></div>`;
+  }).join('');
+  return blocks ? `<div class="apgroups"${gs}>${blocks}</div>` : '';
 }
 /* pills: keep the card on screen, and let a tap open and close it on touch screens */
 document.addEventListener('click', e=>{
@@ -4642,54 +4656,7 @@ function accolades(pl){
   const visibleAwards = h.awards.filter(a=>!HIDDEN_AWARD_YEARS.has(a.year));
   if(!(h.rings.length || visibleAwards.length || h.asg.length || nh.length || hrdYears.length || asgMvpYears.length
     || nwHonors.length || seriesHonors.length || weeklyHonors.length)) return '';
-  const rings = h.rings.length ? `<div class="acc-block">
-    <h4>${h.rings.length}× World Series</h4>
-    <div class="rings">${h.rings.map(r=>`<span class="ring">${TROPHY} ${r.year} <span class="rt">${histNickLink(r.team, r.year)}</span></span>`).join('')}</div>
-  </div>` : '';
-  const grp = {};
-  visibleAwards.forEach(a=>{ (grp[a.award] = grp[a.award] || []).push(a.year); });
-  if(hrdYears.length) grp['Home Run Derby Champion'] = hrdYears.slice();
-  if(asgMvpYears.length) grp['All-Star Game MVP'] = asgMvpYears.slice();
-  const gkeys = Object.keys(grp).sort((a,b)=>{
-    const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b);
-    return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b);
-  });
-  const totAw = Object.values(grp).reduce((s,arr)=>s+arr.length, 0);
-  const aw = totAw ? `<div class="acc-block">
-    <h4>${totAw} Award${totAw>1?'s':''}</h4>
-    <dl class="awroll">${gkeys.map(k=>`<div><dt>${esc(k)}${grp[k].length>1?` <b>×${grp[k].length}</b>`:''}</dt>
-      <dd>${grp[k].slice().sort((x,y)=>y-x).join(', ')}</dd></div>`).join('')}</dl>
-  </div>` : '';
-  const nwGrp = {};
-  nwHonors.forEach(e=>{ (nwGrp[e.label] = nwGrp[e.label] || []).push(e); });
-  const nw = nwHonors.length ? `<div class="acc-block">
-    <h4>${nwHonors.length} NWLA Award${nwHonors.length>1?'s':''}</h4>
-    <dl class="awroll">${Object.keys(nwGrp).map(k=>{
-      const items = nwGrp[k].slice().sort((a,b)=>b.year-a.year)
-        .map(e=> e.tier ? `${e.year} (${NWLA_TIER_LABEL[e.tier]})` : `${e.year}`).join(', ');
-      return `<div><dt>${esc(k)}${nwGrp[k].length>1?` <b>×${nwGrp[k].length}</b>`:''}</dt><dd>${items}</dd></div>`;
-    }).join('')}</dl>
-  </div>` : '';
-  const caps = h.asg.filter(s=>s.cap).length;
-  const asg = h.asg.length ? `<div class="acc-block">
-    <h4>${h.asg.length}× All-Star${caps?` · ${caps}× captain`:''}</h4>
-    <p class="acc-years">${h.asg.map(s=>`${s.year}${s.cap?'<span class="capdot">C</span>':''}`).join('&nbsp; ')}</p>
-  </div>` : '';
-  const wkSort = (a,b) => b.year-a.year || b.week-a.week;
-  const potsRow = seriesHonors.length ? `<div><dt>Player of the Series${seriesHonors.length>1?` <b>×${seriesHonors.length}</b>`:''}</dt>
-    <dd>${seriesHonors.slice().sort(wkSort).map(e=>`${e.year} Wk${e.week}`).join(', ')}</dd></div>` : '';
-  const potwRow = weeklyHonors.length ? `<div><dt>Player of the Week${weeklyHonors.length>1?` <b>×${weeklyHonors.length}</b>`:''}</dt>
-    <dd>${weeklyHonors.slice().sort(wkSort).map(e=>`${e.year} Wk${e.week}`).join(', ')}</dd></div>` : '';
-  const weekly = (seriesHonors.length || weeklyHonors.length) ? `<div class="acc-block">
-    <h4>Series &amp; Weekly Awards</h4>
-    <dl class="awroll">${potsRow}${potwRow}</dl>
-  </div>` : '';
-  const nhPerf = nh.filter(x=>x.perfect).length;
-  const noHit = nh.length ? `<div class="acc-block">
-    <h4>${nh.length} No-Hitter${nh.length>1?'s':''}${nhPerf?` · ${nhPerf} Perfect Game${nhPerf>1?'s':''}`:''}</h4>
-    <p class="acc-years">${nh.map(x=>`${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)} vs ${histNickLink(x.opp, +x.date.slice(0,4))}${x.perfect?' <span class="estd">Perfect Game</span>':''}`).join('<br>')}</p>
-  </div>` : '';
-  return `<section class="stat accolades"><h3>Accolades</h3>${rings}${aw}${nw}${asg}${weekly}${noHit}
+  return `<section class="stat accolades"><h3>Accolades</h3>${accoladePills(pl)}
     <p class="acc-leg">In the season tables below, the <b>Awards</b> column marks that year:
     WS champion · MVP · CYA Cy Young · RoY Rookie of the Year · SS Silver Slugger · GH Golden Hands ·
     BT Batting Title · HRK Home Run King · RoR Reliever · CPoY Comeback · MgrY Manager · PoMVP Postseason MVP. Hitting awards appear in the Batting table, pitching awards in Pitching, and Golden Hands in Fielding; MVP, Rookie and Comeback show in both Batting and Pitching.
@@ -4877,7 +4844,6 @@ function detail(name){
         ${curLogo?`<img class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
       </div>
       <span class="yrs">${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}</span>
-      ${accoladePills(pl)}
       ${editBtn('Edit seasons','editSeasonsBtn')}
       ${editBtn('Edit photo','editPhotoBtn')}
     </div>
