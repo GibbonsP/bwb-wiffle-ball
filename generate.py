@@ -328,10 +328,10 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .phead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .phead h2{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.8rem,5vw,2.8rem);
   margin:0;letter-spacing:.01em}
-.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:40px;gap:6px;margin:6px 0 16px}
+.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:32px;gap:5px;margin:4px 0 14px}
 @media (max-width:900px){.apills{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:520px){.apills{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:var(--tc,var(--accent));color:#fff;font-weight:700;font-size:.82rem;line-height:1.15;letter-spacing:.01em;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 70%,#000);cursor:default}
+.apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pg2,var(--tc,var(--accent))) 125%);color:var(--pgt,#fff);font-weight:600;font-size:.72rem;line-height:1.05;letter-spacing:.01em;text-align:center;padding:2px 6px;border-radius:5px;border:1px solid var(--pgb,color-mix(in srgb,var(--tc,var(--accent)) 70%,#000));cursor:default}
 .apill{position:relative}
 .apill:hover,.apill:focus-within,.apill.open{z-index:60}
 .apill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -354,7 +354,9 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .aprings{display:flex;flex-direction:column}
 .apnh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .apop .pname{font:inherit;font-weight:600}
-.apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a}
+.apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
+.apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
@@ -4569,26 +4571,65 @@ function accoladePills(pl){
   if(hrd.length) grp['Home Run Derby Champion'] = hrd.slice();
   if(am.length) grp['All-Star Game MVP'] = am.slice();
   /* each pill opens a small card on hover (or tap) listing the years behind the count */
-  const GOLD = ['MVP','CY Young','World Series'];
-  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${GOLD.includes(label)?' gold':''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
+  const GOLD = ['MVP','CY Young','World Series','Postseason MVP','Hitting Triple Crown','Pitching Triple Crown'];
+  /* the league's annual awards take the club's primary colour; every other honor takes its secondary */
+  const PRIMARY = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Postseason MVP'];
+  const GREY = ['All-Star','All-Star Game MVP','HR Derby Champion','Home Run Derby Champion'], GRAD = ['Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
+  const kind = label => GOLD.includes(label) ? 'gold' : GREY.includes(label) ? 'asg' : GRAD.includes(label) ? 'grad' : PRIMARY.includes(label) ? '' : 'sec';
+  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${kind(label)?' '+kind(label):''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
-    .forEach(k=>out.push(pill(k==='Home Run Derby Champion' ? 'HR Derby Champion' : k, grp[k].length, k==='Home Run Derby Champion' ? 'asg' : '', yrs(grp[k]))));
+    .forEach(k=>out.push(pill(k==='Home Run Derby Champion' ? 'HR Derby Champion' : k, grp[k].length, '', yrs(grp[k]))));
   if(h.rings.length) out.push(pill('World Series', h.rings.length, '',
     `<div class="aprings">${h.rings.slice().sort((a,b)=>b.year-a.year).map(r=>`<span class="ring">${TROPHY}<span class="ry">${r.year}</span><span class="rt">${histNickLink(r.team, r.year)}</span></span>`).join('')}</div>`));
-  if(h.asg.length) out.push(pill('All-Star', h.asg.length, 'asg',
+  if(h.asg.length) out.push(pill('All-Star', h.asg.length, '',
     `<div class="apys">${h.asg.slice().sort((a,b)=>b.year-a.year).map(x=>`<span class="apy">${x.year}${x.cap?'<span class="capdot" title="Captain">C</span>':''}</span>`).join('')}</div>`));
   const nhRow = x => `<li><span class="nd">${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)}</span><span class="nv">vs</span><span class="no">${histNickLink(x.opp, +x.date.slice(0,4))}</span></li>`;
   const nhList = a => `<ul class="apnh">${a.slice().sort((p,q)=>String(q.date).localeCompare(String(p.date))).map(nhRow).join('')}</ul>`;
   const perf = nh.filter(x=>x.perfect);
   if(nh.length) out.push(pill('No-Hitter', nh.length, '', nhList(nh)));
   if(perf.length) out.push(pill('Perfect Game', perf.length, '', nhList(perf)));
+  /* Triple Crowns: led the whole league in all three categories in one regular season (ties share the lead) */
+  const tcYears = tcLabel => { const hit = tcLabel==='Hitting Triple Crown', sec = hit?'bat':'pit', labs = hit?['AVG','HR','RBI']:['W','ERA','K'], ys = new Set();
+    pl.seasons.forEach(d=>{ if(d.type==='Regular' && !d.split && d.year!=null && labs.every(l=>isLeagueLeader(d, sec, l, 'Regular'))) ys.add(d.year); });
+    return [...ys]; };
+  ['Hitting Triple Crown','Pitching Triple Crown'].forEach(k=>{ const y = tcYears(k); if(y.length) out.push(pill(k, y.length, '', yrs(y))); });
+  /* NWLA tournament honors, then Player of the Series / Week */
+  const nwG = {};
+  ((typeof NWLA_BY_PLAYER!=='undefined' && NWLA_BY_PLAYER[pl.name]) || []).forEach(e=>{ (nwG[e.label] = nwG[e.label] || []).push(e); });
+  Object.keys(nwG).forEach(k=>{
+    const label = /^(National|NWLA)/.test(k) ? k : 'NWLA '+k;
+    out.push(pill(label, nwG[k].length, '', `<div class="apys">${nwG[k].slice().sort((a,b)=>b.year-a.year).map(e=>`<span class="apy">${e.year}${e.tier?' · '+NWLA_TIER_LABEL[e.tier]:''}</span>`).join('')}</div>`));
+  });
+  const wkRows = a => `<div class="apys">${a.slice().sort((x,y)=>y.year-x.year || y.week-x.week).map(e=>`<span class="apy">${e.year} · Wk ${e.week}</span>`).join('')}</div>`;
+  const sH = (typeof SERIES_BY_PLAYER!=='undefined' && SERIES_BY_PLAYER[pl.name]) || [], wH = (typeof WEEKLY_BY_PLAYER!=='undefined' && WEEKLY_BY_PLAYER[pl.name]) || [];
+  if(sH.length) out.push(pill('Player of the Series', sH.length, '', wkRows(sH)));
+  if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkRows(wH)));
   /* prestige order: the headline honors first, then the rest */
-  const PO = ['MVP','CY Young','World Series','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','No-Hitter','Perfect Game'];
+  const PO = ['MVP','CY Young','Hitting Triple Crown','Pitching Triple Crown','World Series','Postseason MVP',
+    'All-Star','All-Star Game MVP','HR Derby Champion',
+    'Rookie of the Year','Batting Title','Home Run King','Golden Hands','Silver Slugger','Reliever of the Year','Comeback Player of the Year','Manager of the Year','Game Of The Year','Sox Trophy',
+    'National Batting Champion','National Home Run King','NWLA All-Hitting Team','NWLA All-Pitching Team','NWLA All-Fielding Team','NWLA All-Rookie Team',
+    'Perfect Game','No-Hitter','Player of the Week','Player of the Series'];
   const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
-  out.sort((a,b)=>rank(a)-rank(b));
-  return out.length ? `<div class="apills">${out.join('')}</div>` : '';
+  /* grouped by colour: gold, the grey All-Star family, club primary, club secondary, gradient; prestige order inside each group */
+  const GR = ['gold','asg','','sec','grad'], grp0 = h => { const m = /class="apill([^"]*)"/.exec(h)||[,''], c = m[1].trim().split(/\s+/).filter(Boolean); const k = ['gold','asg','grad','sec'].find(x=>c.includes(x)) || ''; return GR.indexOf(k); };
+  out.sort((a,b)=>grp0(a)-grp0(b) || rank(a)-rank(b));
+  /* the tiles use the latest club's primary colour; white or dark text is picked for contrast */
+  let gs = '';
+  { const lt = latestTeam(pl), c = lt && colorsFor(String(lt).split(' / ').pop(), latestYear(pl));
+    if(c && c.p){
+      const mix = (a,b,t) => { const x=_hx(a), y=_hx(b); return '#'+x.map((v,i)=>Math.round(v*(1-t)+y[i]*t).toString(16).padStart(2,'0')).join(''); };
+      const t = _cr('#ffffff', c.p) >= _cr('#0d1b2e', c.p) ? '#ffffff' : '#0d1b2e';
+      const sc = c.s || c.p;
+      const okT = (tt,a,b) => _cr(tt,a)>=3.6 && _cr(tt,b)>=3.6;
+      let ge = sc, gt = okT('#ffffff',c.p,ge) ? '#ffffff' : okT('#0d1b2e',c.p,ge) ? '#0d1b2e' : null;
+      if(!gt){ ge = mix(sc, c.p, .55); gt = okT('#ffffff',c.p,ge) ? '#ffffff' : okT('#0d1b2e',c.p,ge) ? '#0d1b2e' : (_lum(mix(c.p,ge,.5))>.3 ? '#0d1b2e' : '#ffffff'); }
+      const st = _cr('#ffffff', sc) >= _cr('#0d1b2e', sc) ? '#ffffff' : '#0d1b2e';
+      gs = ` style="--pg1:${c.p};--pg2:${c.p};--pgt:${t};--pgb:${mix(c.p,'#000000',.35)};--ps1:${sc};--pst:${st};--psb:${mix(sc,'#000000',.3)};--pge:${ge};--pgg:${gt}"`;
+    } }
+  return out.length ? `<div class="apills"${gs}>${out.join('')}</div>` : '';
 }
 /* pills: keep the card on screen, and let a tap open and close it on touch screens */
 document.addEventListener('click', e=>{
