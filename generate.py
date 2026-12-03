@@ -2108,7 +2108,7 @@ function gsDestinations(){
   add('Compare Players','Page','head to head versus','#/compare');
   [['compare','Savant Compare','Savant · compare players'],['trends','Savant Trends','Savant · trends over time'],
    ['pizza','Pizza Charts','Savant · percentile pizza'],['form','Savant Form','Savant · hot cold recent form'],['gains','Gains & Losses','Savant · hot cold streaks gains losses net OPS'],
-   ['gamescore','Game Score','Savant · game score'],['parks','Park Factors','Savant · parks hitter pitcher friendly'],['expectancy','Run Expectancy','Savant · run expectancy base out states modeled runs'],['clutch','Clutch','Savant · clutch leverage close games hitters pitchers'],
+   ['gamescore','Game Score','Savant · game score'],['war','WAR','Savant · wins above replacement war'],['parks','Park Factors','Savant · parks hitter pitcher friendly'],['expectancy','Run Expectancy','Savant · run expectancy base out states modeled runs'],['clutch','Clutch','Savant · clutch leverage close games hitters pitchers'],
    ['scatter','Scatter Plot','Savant · scatter chart'],['search','Stat Search','Savant · find players by stat filters'],
    ['rankings','Percentile Rankings','Savant · player rankings percentiles'],['teams','Team Savant','Savant · team ratings'],
    ['teams/h2h','Team Head-to-Head','Savant · team h2h matchups'],['teams/offense','Team Offense','Savant · team offense'],
@@ -3916,7 +3916,13 @@ function savantInner(pl){
     return `<div class="svpzgrid">${one(batOK||batShow,'bat',SV_BAT,'Batting')}${one(pitOK||pitShow,'pit',SV_PIT,'Pitching')}</div>
       <p class="smeta"><button class="pname" data-go="savant-pizza" type="button">Compare two players on the Savant page →</button></p>`;
   };
-  return `${chips}${viewChips}
+  const warLine = (()=>{
+    const mine = warRows().filter(r=>r.n===pl.name), cur = mine.find(r=>r.y===svYear);
+    if(!cur) return '';
+    const car = mine.reduce((t,r)=>t+r.war,0);
+    return `<p class="smeta svwar"><b>WAR</b> ${svYear}: <b>${warNum(cur.war)}</b> (hitting ${warSigned(cur.hit)}, pitching ${warSigned(cur.pit)}${cur.fld?`, fielding ${warSigned(cur.fld)}`:''}) · career ${warNum(car)} · <a class="pname" href="#/savant/war?v=log&amp;p=${encodeURIComponent(pl.name)}">All seasons →</a></p>`;
+  })();
+  return `${chips}${viewChips}${warLine}
     <p class="smeta">${svYear} regular season, percentile vs qualified players (${SV_MING}+ G batting,
       ${SV_MINOUTS/3}+ IP pitching) · <span style="color:${svColor(100)}">red</span> = league-best,
       <span style="color:${svColor(0)}">blue</span> = trailing.
@@ -10948,7 +10954,7 @@ function svpShell(tab, inner){
     <div class="phead"><div class="hero-row">${savantLogoSVG(64)}<h2>Savant</h2></div></div>
     <p class="pmeta">The league's advanced statistics. Percentile rankings, wOBA and wRC+, how scoring has changed over the years,
       matched seasons, a scatter plot and search across every player season, and team graphs of playstyle, luck and the season race.</p>
-    <div class="chips svptabs">${t('home','Home')}${t('pct','Percentile Rankings')}${t('pizza','Pizza Chart')}${t('trends','League Trends')}${t('compare','Season Comparison')}${t('scatter','Scatter')}${t('form','Rolling Form')}${t('gains','Gains &amp; Losses')}${t('gamescore','Game Score')}${t('search','Search')}${t('parks','Park Factors')}${t('expectancy','Run Expectancy')}${t('clutch','Clutch')}${t('teams','Teams')}</div>
+    <div class="chips svptabs">${t('home','Home')}${t('pct','Percentile Rankings')}${t('pizza','Pizza Chart')}${t('trends','League Trends')}${t('compare','Season Comparison')}${t('scatter','Scatter')}${t('form','Rolling Form')}${t('gains','Gains &amp; Losses')}${t('gamescore','Game Score')}${t('war','WAR')}${t('search','Search')}${t('parks','Park Factors')}${t('expectancy','Run Expectancy')}${t('clutch','Clutch')}${t('teams','Teams')}</div>
     ${inner}`;
   app.querySelectorAll('.svptabs button').forEach(b=>b.addEventListener('click',()=>{
     location.hash = b.dataset.svpt==='home' ? '#/savant' : b.dataset.svpt==='pct' ? '#/savant/rankings' : '#/savant/'+b.dataset.svpt;
@@ -12401,6 +12407,8 @@ function svpHubPreviews(){
   const top = qual.map(e=>({e, v:wrcPlusFor(e.row, y, false)})).filter(x=>isFinite(x.v)).sort((a,b)=>b.v-a.v);
   try{
     const gr = svpGSRows().filter(r=>!r.post && r.y===y).sort((a,b)=>b.v-a.v).slice(0,3);
+    { const wr = warRows().slice().sort((a,b)=>b.war-a.war).slice(0,3);
+      if(wr.length) out.war = `<div class="svhrank">${wr.map(r=>`<div><span>${esc(r.n)} ${r.y}</span><b>${warNum(r.war)}</b></div>`).join('')}</div>`; }
     if(gr.length) out.gs = `<div class="svhrank">${gr.map(r=>`<div><span>${esc(r.n)}</span><b>${gsNum(r.v)}</b></div>`).join('')}</div>`;
   }catch(e){}
   try{
@@ -12757,6 +12765,7 @@ function renderSavantHub(){
       + card('#/savant/gains','Gains &amp; Losses','How far a player’s OPS, ERA, wOBA or another stat climbs in each hot streak and falls in each cold one, game after game through a season.',glIcon)
       + card('#/savant/expectancy','Run Expectancy','The runs a team can expect to score from every base and out situation in a 3-inning, 9-out game. Modeled from box-score rates.',reIcon)
       + card('#/savant/clutch','Clutch','Who plays better when the game is tight. Every game is rated low, medium or high leverage, for hitters and pitchers.',clIcon)
+      + card('#/savant/war','WAR','Wins above replacement: hitting, pitching and fielding in one number, for every season and career.',pv.war)
       + card('#/savant/gamescore','Game Score','One number for how good a player’s game was, hitting, pitching and fielding together. The best games ever and a game-by-game log.',pv.gs))}
     ${group('League', 'How the whole league has changed.',
       card('#/savant/trends','League Trends','Scoring, strikeouts and home runs by season, plus a heatmap of every stat.',pv.trend)
@@ -13651,6 +13660,113 @@ function renderSavantGS(){
   const pl = document.getElementById('gsPlayer'); if(pl) pl.addEventListener('change', e=>{ svpGS.player = e.target.value; renderSavantGS(); });
   app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{ location.hash = '#/g/'+b.dataset.g; }));
 }
+/* ---- WAR (Savant): wins above replacement, one number for a player's whole season: hitting + pitching + fielding ----
+   Savant only: it is not shown in box scores, game logs, season tables or Records.
+   Every piece is runs, then runs become wins with THAT YEAR's own exchange rate, because scoring swung from about 10 runs
+   a team-game (2017) to about 4.5 (2022).
+   Hitting: the Game Score hitting weights (fit to this league's own results) on the season line, compared with what a
+     league-average hitter makes in the same plate appearances that year. Pitching: runs allowed per out against the league's
+     runs allowed per out that year (a pitcher's own runs, so a season with no hits or walks recorded still counts).
+     Fielding: the Game Score fielding credits (putouts, assists, double plays, errors), only for seasons that recorded fielding (2022 on); there is
+     no position adjustment because positions aren't recorded.
+   Runs to wins: runs per win = 4 x R / x, where R is runs per team-game and x = (2R)^0.287 (the Pythagenpat exponent).
+   Replacement level: a team of replacement players would win about 29% of its games, the same as a replacement-level club in MLB. So all the
+     WAR handed out in a season adds up to about 41% of that season's games (MLB's rate too). That amount is split half to
+     hitting (per plate appearance) and half to pitching (per out). Fielding has no replacement level, only a league-average
+     baseline per inning played. */
+const WAR_SHARE = 0.41, WAR_BAT_SPLIT = 0.5;
+const _warEnv = {};
+function warEnv(y){
+  if(y in _warEnv) return _warEnv[y];
+  const lg = LEAGUE_BY_YEAR[y];
+  if(!lg || !lg.IPouts || !lg.PA || !lg.pR) return (_warEnv[y] = null);
+  const games = lg.IPouts/18, rpg = lg.pR*9/lg.IPouts, x = Math.pow(2*rpg, 0.287), rpw = 4*rpg/x;
+  const repl = WAR_SHARE*games*rpw;
+  /* fielding is centred the same way: a fielder is compared with the league's average fielding runs for the innings they played */
+  let fr = 0, fi = 0;
+  NAMES.forEach(n=>P[n].seasons.forEach(r=>{ if(r.type==='Regular' && !r.tot && r.year===y && r.INN){
+    fr += gameScoreParts(null, null, {po:r.PO||0, a:r.A||0, e:r.E||0, dp:r.DP||0}, y, false).fld; fi += r.INN; } }));
+  return (_warEnv[y] = {fldPerInn: fi ? fr/fi : 0, rpw, rpg, batRepl: repl*WAR_BAT_SPLIT/lg.PA, pitRepl: repl*(1-WAR_BAT_SPLIT)/lg.IPouts, raPerOut: lg.pR/lg.IPouts});
+}
+function warOfRow(s){
+  const y = s.year, env = warEnv(y); if(!env) return null;
+  const bat = (s.PA||s.AB) ? {h:s.H||0, '2b':s['2B']||0, '3b':s['3B']||0, hr:s.HR||0, bb:s.BB||0, hbp:s.HBP||0, ab:s.AB||0, sb:s.SB||0, rbi:s.RBI||0, r:s.R||0} : null;
+  const hitRAA = bat ? gameScoreParts(bat, null, null, y, false).hit : 0;
+  const pa = bat ? bat.ab + bat.bb + bat.hbp : 0;
+  const hit = (hitRAA + env.batRepl*pa)/env.rpw;
+  const outs = s.IPouts||0;
+  const pit = outs ? (env.raPerOut*outs - (s.pR||0) + env.pitRepl*outs)/env.rpw : 0;
+  const fl = (s.INN && (s.PO||s.A||s.E||s.DP)) ? gameScoreParts(null, null, {po:s.PO||0, a:s.A||0, e:s.E||0, dp:s.DP||0}, y, false).fld - env.fldPerInn*s.INN : 0;
+  const fld = fl/env.rpw;
+  return {hit, pit, fld, war:hit+pit+fld, pa, outs};
+}
+let _warRows = null;
+function warRows(){
+  if(_warRows) return _warRows;
+  const rows = [];
+  NAMES.forEach(n=>P[n].seasons.forEach(s=>{
+    if(s.type!=='Regular' || s.split) return;
+    const w = warOfRow(s); if(!w) return;
+    rows.push(Object.assign({n, y:s.year, team:s.team, row:s, est:!!s.est}, w));
+  }));
+  return (_warRows = rows);
+}
+const warNum = v => { const r = Math.round(v*10)/10; return (r<0?'−':'')+Math.abs(r).toFixed(1); };
+const warSigned = v => { const r = Math.round(v*10)/10; return r===0 ? '0.0' : (r>0?'+':'−')+Math.abs(r).toFixed(1); };
+const svpWAR = {view:'best', year:'all', type:'total', player:''};
+function renderSavantWAR(){
+  const all = warRows();
+  const years = [...new Set(all.map(r=>r.y))].sort((a,b)=>b-a);
+  if(/^e[0-9]+$/.test(svpWAR.year)){ if(!SVP_ERAS[+svpWAR.year.slice(1)]) svpWAR.year = 'all'; }
+  else if(svpWAR.year!=='all' && !years.includes(+svpWAR.year)) svpWAR.year = 'all';
+  const eraOf = /^e[0-9]+$/.test(svpWAR.year) ? SVP_ERAS[+svpWAR.year.slice(1)] : null;
+  const yearOk = r => svpWAR.year==='all' || (eraOf ? r.y>=eraOf.from && r.y<=eraOf.to : String(r.y)===String(svpWAR.year));
+  const chip = (attr, val, lab, on) => `<button ${attr}="${val}" aria-pressed="${on}">${lab}</button>`;
+  const key = {total:'war', hit:'hit', pit:'pit'}[svpWAR.type] || 'war';
+  const typeChips = `<div class="chips svpmodes">${chip('data-wrt','total','Combined',svpWAR.type==='total')}${chip('data-wrt','hit','Hitting',svpWAR.type==='hit')}${chip('data-wrt','pit','Pitching',svpWAR.type==='pit')}</div>`;
+  const eraOpts = SVP_ERAS.map((e,i)=>`<option value="e${i}"${svpWAR.year==='e'+i?' selected':''}>${e.from}–${e.to}</option>`).join('');
+  const yearSel = `<label>Season <select id="wrYear"><option value="all"${svpWAR.year==='all'?' selected':''}>${svpWAR.view==='career'?'Careers':'All seasons'}</option>${eraOpts}${years.map(y=>`<option value="${y}"${String(svpWAR.year)===String(y)?' selected':''}>${y}</option>`).join('')}</select></label>`;
+  const cellHdr = '<th class="gsx" title="Wins from hitting, above a replacement-level hitter">Hit</th><th class="gsx" title="Wins from pitching, above a replacement-level pitcher">Pit</th><th class="gsx" title="Wins from fielding (2022 on)">Fld</th>';
+  let body = '';
+  if(svpWAR.view==='best' || svpWAR.view==='career'){
+    let list;
+    if(svpWAR.view==='career'){
+      const by = new Map();
+      all.filter(yearOk).forEach(r=>{ const o = by.get(r.n) || {n:r.n, hit:0, pit:0, fld:0, war:0, pa:0, outs:0, ys:[], last:r}; o.hit+=r.hit; o.pit+=r.pit; o.fld+=r.fld; o.war+=r.war; o.pa+=r.pa; o.outs+=r.outs; o.ys.push(r.y); if(r.y>=o.last.y) o.last = r; by.set(r.n, o); });
+      list = [...by.values()].map(o=>Object.assign(o, {y:null, team:o.last.team, ty:o.last.y, row:o.last.row}));
+    } else list = all.filter(yearOk).map(r=>Object.assign({}, r, {ty:r.y}));
+    list = list.filter(r=>svpWAR.type==='total' || (svpWAR.type==='hit' ? r.pa : r.outs)).sort((a,b)=>b[key]-a[key]).slice(0,50);
+    const span = o => { const lo = Math.min(...o.ys), hi = Math.max(...o.ys); return lo===hi ? String(lo) : lo+'–'+hi; };
+    body = `${typeChips}<div class="tscroll"><table class="detail svptable svgs"><thead><tr><th>#</th><th class="lft">Player</th><th class="lft svptm gsx">Team</th><th>${svpWAR.view==='career'?'Seasons':'Season'}</th>${cellHdr}<th title="Wins above replacement">WAR</th></tr></thead><tbody>
+      ${list.map((r,i)=>`<tr><td class="mono">${i+1}</td><td class="lft"><span class="plcell">${llHead(r.n)}<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></span></td>
+        <td class="lft svptm gsx">${svpTeamCell(Object.assign({}, r.row, {teamPartial:false}))}</td><td class="mono" data-v="${r.y||Math.max(...r.ys)}">${svpWAR.view==='career'?span(r):r.y}${r.est?'<span class="pt" title="2016 has no box scores: parts of the line are estimated">*</span>':''}</td>
+        <td class="mono gsx">${warSigned(r.hit)}</td><td class="mono gsx">${warSigned(r.pit)}</td><td class="mono gsx">${r.fld?warSigned(r.fld):'—'}</td><td class="mono b" data-v="${r.war.toFixed(3)}">${warNum(r.war)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  } else {
+    const names = [...new Set(all.map(r=>r.n))].sort((a,b)=>nameLast(a).localeCompare(nameLast(b)));
+    if(!svpWAR.player || !names.includes(svpWAR.player)) svpWAR.player = (all.slice().sort((a,b)=>b.war-a.war)[0]||{}).n || names[0] || '';
+    const mine = all.filter(r=>r.n===svpWAR.player).sort((a,b)=>b.y-a.y);
+    const sum = k => mine.reduce((t,r)=>t+r[k],0);
+    body = `<div class="svpform"><label>Player <select id="wrPlayer">${names.map(n=>`<option value="${esc(n)}"${n===svpWAR.player?' selected':''}>${esc(nameLF(n))}</option>`).join('')}</select></label></div>
+      <div class="gsplhead">${llHead(svpWAR.player)}<div><button class="pname" data-p="${esc(svpWAR.player)}">${esc(svpWAR.player)}</button><span>${mine.length} season${mine.length===1?'':'s'} · career ${warNum(sum('war'))} WAR</span></div></div>
+      ${mine.length ? `<div class="tscroll"><table class="detail svptable svgs"><thead><tr><th>Season</th><th class="lft svptm gsx">Team</th>${cellHdr}<th title="Wins above replacement">WAR</th></tr></thead><tbody>
+      ${mine.map(r=>`<tr><td class="mono">${r.y}${r.est?'<span class="pt">*</span>':''}</td><td class="lft svptm gsx">${svpTeamCell(Object.assign({}, r.row, {teamPartial:false}))}</td>
+        <td class="mono gsx">${warSigned(r.hit)}</td><td class="mono gsx">${warSigned(r.pit)}</td><td class="mono gsx">${r.fld?warSigned(r.fld):'—'}</td><td class="mono b">${warNum(r.war)}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td class="lft">Career</td><td class="gsx"></td><td class="mono gsx">${warSigned(sum('hit'))}</td><td class="mono gsx">${warSigned(sum('pit'))}</td><td class="mono gsx">${warSigned(sum('fld'))}</td><td class="mono b">${warNum(sum('war'))}</td></tr></tfoot></table></div>`
+        : '<p class="empty">No regular-season data for that player.</p>'}`;
+  }
+  svpShell('war', `
+    <p class="gsdef"><b>WAR</b> (wins above replacement) is one number for how many wins a player added over a replacement-level player, hitting, pitching and fielding together. Zero is a player any team could have picked up for free, and every season is measured against its own league, so a 2017 and a 2022 season can be compared.</p>
+    <div class="chips svpmodes">${chip('data-wrv','best','Best seasons',svpWAR.view==='best')}${chip('data-wrv','career','Career',svpWAR.view==='career')}${chip('data-wrv','log','Player log',svpWAR.view==='log')}</div>
+    <div class="svpform">${svpWAR.view==='log' ? '' : yearSel}</div>
+    ${body}
+    <p class="smeta">Regular season only. Hitting is each player's batting line against a league-average hitter in the same plate appearances, pitching is runs allowed per out against the league's rate, and fielding is credited only from 2022, when fielding was recorded, with no adjustment for position. Runs are turned into wins at each season's own rate, and replacement level is set so that a season's WAR adds up to about 41% of its games. ${all.some(r=>r.est)?'* 2016 has no box scores, so part of that line is estimated. ':''}WAR counts what a player did, so a few games of great play is worth less than a full year of good play.</p>`);
+  app.querySelectorAll('table.svgs').forEach(t=>{ const h0 = t.tHead.rows[0].cells[0]; if(h0.textContent.trim()==='#') h0.setAttribute('data-nosort',''); makeSortable(t); });
+  app.querySelectorAll('[data-wrv]').forEach(b=>b.addEventListener('click',()=>{ svpWAR.view = b.dataset.wrv; if(svpWAR.view==='log') svpWAR.year = 'all'; renderSavantWAR(); }));
+  app.querySelectorAll('[data-wrt]').forEach(b=>b.addEventListener('click',()=>{ svpWAR.type = b.dataset.wrt; renderSavantWAR(); }));
+  const ys = document.getElementById('wrYear'); if(ys) ys.addEventListener('change', e=>{ svpWAR.year = e.target.value; renderSavantWAR(); });
+  const pl = document.getElementById('wrPlayer'); if(pl) pl.addEventListener('change', e=>{ svpWAR.player = e.target.value; renderSavantWAR(); });
+}
 /* ---- Park Factors (Savant): how much each field changes scoring against the league that season, over every season it has been used ---- */
 function renderSavantParks(){
   const rows = computeParkFactors();
@@ -14355,6 +14471,12 @@ const SVQ = {
     ['pp', ()=>svpRE.pp, v=>{ if(v==='season'||v==='career') svpRE.pp = v; }],
     ['pl', ()=>svpRE.pl, v=>{ if(v==='best'||v==='worst') svpRE.pl = v; }],
   ],
+  '#/savant/war': [
+    ['v', ()=>svpWAR.view, v=>{ if(v==='best'||v==='career'||v==='log') svpWAR.view = v; }],
+    ['y', ()=>svpWAR.year, v=>{ if(v==='all'||/^[0-9]{4}$/.test(v)||(/^e[0-9]+$/.test(v) && SVP_ERAS[+v.slice(1)])) svpWAR.year = v; }],
+    ['t', ()=>svpWAR.type, v=>{ if(v==='total'||v==='hit'||v==='pit') svpWAR.type = v; }],
+    ['p', ()=>svpWAR.player, v=>{ if(P[v]) svpWAR.player = v; }],
+  ],
   '#/savant/gamescore': [
     ['v', ()=>svpGS.view, v=>{ if(v==='best'||v==='log'||v==='avg'||v==='tot') svpGS.view = v; }],
     ['ph', ()=>svpGS.phase, v=>{ if(v==='Regular'||v==='Playoffs') svpGS.phase = v; }],
@@ -14380,12 +14502,13 @@ const SVQ = {
 /* a view's untouched state is left out of the link, so a plain link stays plain */
 Object.values(SVQ).forEach(list=>list.forEach(d=>{ d.def = String(d[1]() ?? ''); }));
 /* a link with a query defines the whole view: anything it doesn't mention goes back to the default, not to whatever was open before */
-const SVQ0 = {CL:{...svpCL}, RE:{...svpRE}, GS:{...svpGS}, Tm:{...svpTm}, TO:{...svpTO}, TL:{...svpTL}, TOS:{...svpTOS}, TPS:{...svpTPS}, TR:{...svpTR}, H2H:{...svpH2H}, Sc:{...svpSc}, Pz:{...svpPz}, Form:{...svpForm},
+const SVQ0 = {WAR:{...svpWAR}, CL:{...svpCL}, RE:{...svpRE}, GS:{...svpGS}, Tm:{...svpTm}, TO:{...svpTO}, TL:{...svpTL}, TOS:{...svpTOS}, TPS:{...svpTPS}, TR:{...svpTR}, H2H:{...svpH2H}, Sc:{...svpSc}, Pz:{...svpPz}, Form:{...svpForm},
   post:svpPost, mode:svpMode, year:svpYear, sort:{...svpSort}};
 const SVQ_RESET = {
   '#/savant/rankings': ()=>{ svpMode = SVQ0.mode; svpYear = SVQ0.year; Object.assign(svpSort, SVQ0.sort); },
   '#/savant/pizza': ()=>Object.assign(svpPz, SVQ0.Pz),
   '#/savant/gamescore': ()=>Object.assign(svpGS, SVQ0.GS),
+  '#/savant/war': ()=>Object.assign(svpWAR, SVQ0.WAR),
   '#/savant/expectancy': ()=>Object.assign(svpRE, SVQ0.RE),
   '#/savant/clutch': ()=>Object.assign(svpCL, SVQ0.CL),
   '#/savant/compare': ()=>{ svpYear = SVQ0.year; },
@@ -14427,6 +14550,7 @@ function renderSavant(h0){
   if(h === '#/savant/form') return renderSavantForm();
   if(h === '#/savant/gains') return renderSavantGains();
   if(h === '#/savant/gamescore') return renderSavantGS();
+  if(h === '#/savant/war') return renderSavantWAR();
   if(h === '#/savant/parks') return renderSavantParks();
   if(h === '#/savant/expectancy') return renderSavantRE();
   if(h === '#/savant/clutch') return renderSavantClutch();
