@@ -4609,8 +4609,8 @@ function accoladePills(pl){
   /* prestige order: the headline honors first, then the rest */
   const PO = ['MVP','CY Young','World Series','Hitting Triple Crown','Pitching Triple Crown','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','National Batting Champion','National Home Run King','NWLA All-Hitting Team','NWLA All-Pitching Team','NWLA All-Fielding Team','NWLA All-Rookie Team','Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
   const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
-  /* grouped by colour: gold, club primary, club secondary, gradient, then the grey All-Star family; prestige order inside each group */
-  const GR = ['gold','','sec','grad','asg'], grp0 = h => { const m = /class="apill([^"]*)"/.exec(h)||[,''], c = m[1].trim().split(/\s+/).filter(Boolean); const k = ['gold','asg','grad','sec'].find(x=>c.includes(x)) || ''; return GR.indexOf(k); };
+  /* grouped by colour: gold, the grey All-Star family, club primary, club secondary, gradient; prestige order inside each group */
+  const GR = ['gold','asg','','sec','grad'], grp0 = h => { const m = /class="apill([^"]*)"/.exec(h)||[,''], c = m[1].trim().split(/\s+/).filter(Boolean); const k = ['gold','asg','grad','sec'].find(x=>c.includes(x)) || ''; return GR.indexOf(k); };
   out.sort((a,b)=>grp0(a)-grp0(b) || rank(a)-rank(b));
   /* the tiles use the latest club's primary colour; white or dark text is picked for contrast */
   let gs = '';
