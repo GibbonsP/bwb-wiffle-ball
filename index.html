@@ -415,7 +415,19 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .stlogo{width:44px;height:44px;object-fit:contain;margin-right:9px;vertical-align:middle}
 .tlogo-mini{width:18px;height:18px;object-fit:contain;margin-right:6px;vertical-align:middle;border-radius:3px}
 .fdotlogo{width:26px;height:26px;object-fit:contain;margin-right:8px;vertical-align:middle}
-.tl-wrap{margin-bottom:34px}
+.tl-wrap{margin:34px 0}
+.tmcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 8px}
+.tmcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer;font:inherit;text-align:center}
+.tmcard,.tmcard *{text-decoration:none}
+.tmcard-sub .trophy{color:#c99a2e}
+.tmcard:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.tmcard-logo{width:56px;height:56px;object-fit:contain;margin-bottom:4px}
+.tmcard-name{font-weight:700;font-size:.95rem}
+.tmcard-rec{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.tmcard-sub{font-size:.72rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px}
+.tmcard-ws{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.tmcard-sub .trophy{width:1.15em;height:1.15em}
+.tmsub{margin:18px 0 6px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tlg-scroll{cursor:grab;overflow-x:auto;border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow)}
 .tlg-grid{display:grid;grid-template-columns:238px repeat(15,minmax(76px,1fr));grid-auto-rows:32px;
   min-width:1378px;background:var(--card)}
@@ -5396,9 +5408,11 @@ function teamStatTable(cols, rows){
   }).join('')+'</tr>').join('');
   return `<div class="tscroll"><table class="dir sortable"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
+let teamsStat = 'bat';
 function renderTeams(){
   setNav('teams');
-  const sumRows = FRANCHISE_SUMMARY.map(d=>{
+  const isActive = d => /Pres/.test(d.yr);
+  const sumRowsFor = list => list.map(d=>{
     const dispName = d.f || d.full || d.t;
     const key = d.f || d.full;
     const link = key
@@ -5411,31 +5425,47 @@ function renderTeams(){
       <td>${d.ws}</td><td>${d.wsa}</td><td>${d.dv}</td><td>${d.po}</td><td>${d.wsz}</td><td>${d.as}</td>
       <td class="mono">${esc(d.por)}</td></tr>`;
   }).join('');
-  const summaryTable = `<div class="tscroll"><table class="dir sortable"><thead><tr>
+  const summaryTable = rows => `<div class="tscroll"><table class="dir sortable"><thead><tr>
     <th class="lft">Team</th><th>W</th><th>L</th><th class="mono">PCT</th><th class="lft">Years</th>
     <th title="World Series titles">WS</th><th title="World Series appearances">WS App</th>
     <th title="Division titles">Div</th><th title="Postseason appearances">PO</th>
     <th title="Winning seasons">Win Sz</th><th title="All-Star selections">AS</th>
     <th class="mono" title="All-time postseason record">PO Rec</th>
-  </tr></thead><tbody>${sumRows}</tbody></table></div>`;
+  </tr></thead><tbody>${rows}</tbody></table></div>`;
+  const activeF = FRANCHISE_SUMMARY.filter(isActive), formerF = FRANCHISE_SUMMARY.filter(d=>!isActive(d));
+  const tcards = activeF.map(d=>{
+    const key = d.f || d.full, logo = (d.f && TEAMS[d.f] && TEAMS[d.f].logo) || franchiseLogoDefault(d.t);
+    return `<button class="tmcard" data-t="${esc(key)}">${logoIcon(logo,'','tmcard-logo')}
+      <span class="tmcard-name">${esc(d.t)}</span>
+      <span class="tmcard-rec">${d.w}–${d.l}</span>
+      <span class="tmcard-sub"><span class="tmcard-ws">${d.ws?`${TROPHY} ${d.ws} title${d.ws>1?'s':''}`:'No titles'}</span><span>${esc(d.yr)}</span></span></button>`;
+  }).join('');
 
   const statRows = TEAMNAMES.map(teamRowVals).sort((a,b)=>b.W-a.W);
 
   app.innerHTML = `
     <div class="phead"><h2>Teams</h2></div>
-    ${franchiseTimeline()}
+    <div class="tmcards">${tcards}</div>
     <h3 class="hsub">Franchise Summary</h3>
-    ${summaryTable}
+    <h4 class="tmsub">Active franchises</h4>
+    ${summaryTable(sumRowsFor(activeF))}
+    <h4 class="tmsub">Former franchises</h4>
+    ${summaryTable(sumRowsFor(formerF))}
     <p class="note">Full franchise history (2012–present). WS = World Series titles; WS App = finals appearances; Div = division titles;
     PO = postseason appearances; Win Sz = winning seasons; AS = All-Star selections; PO Rec = all-time
     postseason game record. Click a header to sort; names link to the current franchise page.</p>
-    <h3 class="hsub">All-Time Team Batting</h3>
-    ${teamStatTable(T_BAT_COLS, statRows)}
-    <h3 class="hsub">All-Time Team Pitching</h3>
-    ${teamStatTable(T_PIT_COLS, statRows)}
+    <h3 class="hsub">All-Time Team ${teamsStat==='pit'?'Pitching':'Batting'}</h3>
+    <div class="segs" role="group" aria-label="Team stat group">
+      <button data-ts="bat" aria-pressed="${teamsStat==='bat'}">Batting</button>
+      <button data-ts="pit" aria-pressed="${teamsStat==='pit'}">Pitching</button></div>
+    ${teamStatTable(teamsStat==='pit'?T_PIT_COLS:T_BAT_COLS, statRows)}
     <p class="note">Batting and pitching are the sum of every season's roster lines, regular season,
     ${RANGE} — so the totals cover 2016 onward only and won't match the earlier win totals above.
-    Open a team for year-by-year detail.</p>`;
+    Open a team for year-by-year detail.</p>
+    ${franchiseTimeline()}`;
+  app.querySelectorAll('[data-ts]').forEach(b=>b.addEventListener('click',()=>{ teamsStat=b.dataset.ts; renderTeams(); }));
+  app.querySelectorAll('.tmcard[data-t]').forEach(b=>b.addEventListener('click',()=>{
+    teamYear=null; location.hash='#/t/'+encodeURIComponent(b.dataset.t); }));
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{
     teamYear=null; location.hash='#/t/'+encodeURIComponent(b.dataset.t);
   }));
