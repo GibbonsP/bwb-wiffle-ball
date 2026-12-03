@@ -4593,15 +4593,19 @@ function teamHistoryCircles(pl){
        circle, labelled with the seasons this player actually wore them (e.g. a 2021 Kraken keeps the current colours, with the 2021 jerseys on hover) */
     const eraSet = eraList(st.team);
     const played = eraSet.map((e,k)=>({...e, current:k===0, played:yearRanges(st.years.filter(y=>y>=e.from && y<=e.to))})).filter(e=>e.played);
-    const oldEras = eraSet.length && eraKey(st.team, st.to) < 0 ? played.filter(e=>!e.current) : [];
-    const curEra = played.find(e=>e.current);
+    /* the main circle wears the colours of the LAST era this player was with the club; any earlier eras he also played through
+       open on hover (a Kraken who played 2018–2021 and left shows the 2021 look, with 2018 on hover) */
+    const lastEra = played.slice().sort((a,b)=>b.from-a.from)[0];
+    const oldEras = eraSet.length && eraKey(st.team, st.to) < 0 ? played.filter(e=>e!==lastEra) : [];
+    const curEra = lastEra;
+    const mainEra = (eraSet.length && eraKey(st.team, st.to) < 0 && !pan && lastEra) ? lastEra : null;
     const nameIn = e => { const y = st.years.find(yy=>yy>=e.from && yy<=e.to); return y!=null ? histName(st.team, y) : label; };
     const eraCircle = e => `<span class="numring${e.cls?' '+e.cls:''}"${e.cls?'':` style="--rc-p:${e.colors.p};--rc-s:${e.colors.s}"`} title="${e.played} · ${esc(label)}"><b data-n="${esc(String(st.num))}">${esc(String(st.num))}</b><i>${e.played}</i></span>`;
     const krAlt = oldEras.length ? `<span class="altrow">${oldEras.map(eraCircle).join('')}</span>` : '';
-    const eraCls = eraSet.length && eraSet[0].cls && eraKey(st.team, st.to) < 0 ? ' '+eraSet[0].cls : '';
+    const eraCls = mainEra ? (mainEra.cls ? ' '+mainEra.cls : '') : (eraSet.length && eraSet[0].cls && eraKey(st.team, st.to) < 0 ? ' '+eraSet[0].cls : '');
     const splitE = eraKey(st.team, st.to);
-    const bvCls = splitE < 0 ? (BADGE_CLS[st.team]||'') : (ERA_COLORS[st.team][splitE].cls ? ' '+ERA_COLORS[st.team][splitE].cls : '');
-    const ringVars = (eraCls||bvCls) ? '' : `--rc-p:${pan?'#fff':rcP};--rc-s:${rcS}`;
+    const bvCls = mainEra ? '' : (splitE < 0 ? (BADGE_CLS[st.team]||'') : (ERA_COLORS[st.team][splitE].cls ? ' '+ERA_COLORS[st.team][splitE].cls : ''));
+    const ringVars = mainEra ? (mainEra.cls ? '' : `--rc-p:${mainEra.colors.p};--rc-s:${mainEra.colors.s}`) : ((eraCls||bvCls) ? '' : `--rc-p:${pan?'#fff':rcP};--rc-s:${rcS}`);
     const krMain = krAlt && curEra ? curEra : null;
     /* the tooltip above the row follows the pointer: on the headline circle it names the current team and the seasons it covers; on each
        hover circle it switches to that era's team name and its seasons (e.g. "Beaver Brook Sea Thieves · 2018") */
