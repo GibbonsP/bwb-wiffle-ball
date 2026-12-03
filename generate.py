@@ -355,6 +355,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apnh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .apop .pname{font:inherit;font-weight:600}
 .apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
@@ -4570,14 +4571,16 @@ function accoladePills(pl){
   if(am.length) grp['All-Star Game MVP'] = am.slice();
   /* each pill opens a small card on hover (or tap) listing the years behind the count */
   const GOLD = ['MVP','CY Young','World Series'];
-  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${GOLD.includes(label)?' gold':''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
+  /* the league's annual awards take the club's primary colour; every other honor takes its secondary */
+  const PRIMARY = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Postseason MVP'];
+  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${GOLD.includes(label)?' gold':PRIMARY.includes(label)?'':' sec'}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
-    .forEach(k=>out.push(pill(k==='Home Run Derby Champion' ? 'HR Derby Champion' : k, grp[k].length, k==='Home Run Derby Champion' ? 'asg' : '', yrs(grp[k]))));
+    .forEach(k=>out.push(pill(k==='Home Run Derby Champion' ? 'HR Derby Champion' : k, grp[k].length, '', yrs(grp[k]))));
   if(h.rings.length) out.push(pill('World Series', h.rings.length, '',
     `<div class="aprings">${h.rings.slice().sort((a,b)=>b.year-a.year).map(r=>`<span class="ring">${TROPHY}<span class="ry">${r.year}</span><span class="rt">${histNickLink(r.team, r.year)}</span></span>`).join('')}</div>`));
-  if(h.asg.length) out.push(pill('All-Star', h.asg.length, 'asg',
+  if(h.asg.length) out.push(pill('All-Star', h.asg.length, '',
     `<div class="apys">${h.asg.slice().sort((a,b)=>b.year-a.year).map(x=>`<span class="apy">${x.year}${x.cap?'<span class="capdot" title="Captain">C</span>':''}</span>`).join('')}</div>`));
   const nhRow = x => `<li><span class="nd">${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)}</span><span class="nv">vs</span><span class="no">${histNickLink(x.opp, +x.date.slice(0,4))}</span></li>`;
   const nhList = a => `<ul class="apnh">${a.slice().sort((p,q)=>String(q.date).localeCompare(String(p.date))).map(nhRow).join('')}</ul>`;
@@ -4605,7 +4608,8 @@ function accoladePills(pl){
     if(c && c.p){
       const mix = (a,b,t) => { const x=_hx(a), y=_hx(b); return '#'+x.map((v,i)=>Math.round(v*(1-t)+y[i]*t).toString(16).padStart(2,'0')).join(''); };
       const t = _cr('#ffffff', c.p) >= _cr('#0d1b2e', c.p) ? '#ffffff' : '#0d1b2e';
-      gs = ` style="--pg1:${c.p};--pg2:${c.p};--pgt:${t};--pgb:${mix(c.p,'#000000',.35)}"`;
+      const sc = c.s || c.p, st = _cr('#ffffff', sc) >= _cr('#0d1b2e', sc) ? '#ffffff' : '#0d1b2e';
+      gs = ` style="--pg1:${c.p};--pg2:${c.p};--pgt:${t};--pgb:${mix(c.p,'#000000',.35)};--ps1:${sc};--pst:${st};--psb:${mix(sc,'#000000',.3)}"`;
     } }
   return out.length ? `<div class="apills"${gs}>${out.join('')}</div>` : '';
 }
