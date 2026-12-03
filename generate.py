@@ -333,6 +333,8 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 @media (max-width:520px){.apills{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pg2,var(--tc,var(--accent))) 125%);color:var(--pgt,#fff);font-weight:600;font-size:.72rem;line-height:1.05;letter-spacing:.01em;text-align:center;padding:2px 6px;border-radius:5px;border:1px solid var(--pgb,color-mix(in srgb,var(--tc,var(--accent)) 70%,#000));cursor:default}
 .apill{position:relative}
+.apill .trophy{width:1.05em;height:1.05em;flex:none;margin-right:2px}
+.apill .apst{font-size:1.05em;line-height:1}
 .accolades .apills{flex:none;margin:0}
 .apgroups .acc-block{margin:0 0 18px}
 .apill:hover,.apill:focus-within,.apill.open{z-index:60}
@@ -3613,6 +3615,32 @@ function leagueLeaders(){
   });
   return LEAD_CACHE;
 }
+/* Triple Crown winners by year. Hitting: AVG (12+ G to qualify), HR and RBI all led the league;
+   pitching: W, ERA and K all led the league. Ties share. */
+let TC_CACHE = null;
+function tripleCrowns(){
+  if(TC_CACHE) return TC_CACHE;
+  TC_CACHE = [];
+  const TCMING = 12;
+  const lead = (rows, sec, lab) => { const spec = LEAD_SPEC[sec].find(x=>x[0]===lab), fn = spec[1], rl = spec[2]==='rl';
+    let best; rows.forEach(r=>{ const v = fn(r); if(!isFinite(v) || (spec[2]==='c' && v<=0)) return; if(best===undefined || (rl?v<best:v>best)) best = v; });
+    return rows.filter(r=>{ const v = fn(r); return isFinite(v) && best!==undefined && Math.abs(v-best)<1e-9; }); };
+  const years = [...new Set(NAMES.flatMap(n=>P[n].seasons.filter(x=>x.type==='Regular' && x.year!=null).map(x=>x.year)))];
+  years.forEach(y=>{
+    const rows = [];
+    NAMES.forEach(n=>P[n].seasons.forEach(x=>{ if(x.type==='Regular' && x.year===y && !x.split) rows.push({n, x}); }));
+    const spec = [['Hitting Triple Crown','bat',['AVG','HR','RBI'], r=>r.x.G_bat>=TCMING, r=>r.x.G_bat>=1],
+                  ['Pitching Triple Crown','pit',['W','ERA','K'], r=>r.x.IPouts>=SV_MINOUTS, r=>r.x.IPouts>0]];
+    spec.forEach(([award, sec, labs, qual, any])=>{
+      const sets = labs.map(l=>{ const isRate = LEAD_SPEC[sec].find(z=>z[0]===l)[2]!=='c';
+        const pool = rows.filter(isRate?qual:any).map(r=>({...r.x, _n:r.n}));
+        return new Set(lead(pool, sec, l).map(r=>r._n)); });
+      const names = [...sets[0]].filter(n=>sets.every(st=>st.has(n)));
+      if(names.length) TC_CACHE.push({year:y, award, names, sec});
+    });
+  });
+  return TC_CACHE;
+}
 function isLeagueLeader(d, sec, lab, type){
   if(d.year==null || d.split || d.type!==type) return false;
   const spec = LEAD_SPEC[sec].find(x=>x[0]===lab);
@@ -4579,7 +4607,7 @@ function accoladePills(pl){
   const PRIMARY = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Postseason MVP'];
   const GREY = ['All-Star','All-Star Game MVP','HR Derby Champion','Home Run Derby Champion'], GRAD = ['Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
   const kind = label => GOLD.includes(label) ? 'gold' : GREY.includes(label) ? 'asg' : GRAD.includes(label) ? 'grad' : PRIMARY.includes(label) ? '' : 'sec';
-  const pill = (label, count, cls, pop) => `<span data-n="${count}" class="apill${cls?' '+cls:''}${kind(label)?' '+kind(label):''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
+  const pill = (label, count, cls, pop) => `<span data-n="${count}" class="apill${cls?' '+cls:''}${kind(label)?' '+kind(label):''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${label==='World Series'?TROPHY+'&nbsp;':/^All-Star/.test(label)?'<span class="apst">★</span>&nbsp;':''}${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
@@ -4594,9 +4622,7 @@ function accoladePills(pl){
   if(nh.length) out.push(pill('No-Hitter', nh.length, '', nhList(nh)));
   if(perf.length) out.push(pill('Perfect Game', perf.length, '', nhList(perf)));
   /* Triple Crowns: led the whole league in all three categories in one regular season (ties share the lead) */
-  const tcYears = tcLabel => { const hit = tcLabel==='Hitting Triple Crown', sec = hit?'bat':'pit', labs = hit?['AVG','HR','RBI']:['W','ERA','K'], ys = new Set();
-    pl.seasons.forEach(d=>{ if(d.type==='Regular' && !d.split && d.year!=null && labs.every(l=>isLeagueLeader(d, sec, l, 'Regular'))) ys.add(d.year); });
-    return [...ys]; };
+  const tcYears = tcLabel => [...new Set(tripleCrowns().filter(t=>t.award===tcLabel && t.names.includes(pl.name)).map(t=>t.year))];
   ['Hitting Triple Crown','Pitching Triple Crown'].forEach(k=>{ const y = tcYears(k); if(y.length) out.push(pill(k, y.length, '', yrs(y))); });
   /* NWLA tournament honors, then Player of the Series / Week */
   const nwG = {};
@@ -8774,7 +8800,12 @@ function awardsSection(){
       <td class="lft">${tnick(r.team, y)}</td>
       <td class="lft am">${esc(r.note||'')}</td></tr>`).join('')}</tbody></table></div>`;
   const blocks=yrs.map(y=>{
-    const list=AWARDS[y], divs=[...new Set(list.map(r=>r.div).filter(Boolean))];
+    const tcRows = tripleCrowns().filter(t=>t.year===y).map(t=>{
+      const n = t.names[0], sr = P[n].seasons.find(x=>x.type==='Regular' && x.year===y && !x.split && !x.tot) || {}; const s0 = P[n].seasons.find(x=>x.type==='Regular' && x.year===y && !x.split && x.tot) || sr;
+      const note = t.sec==='bat' ? `${rate(avg(s0))} AVG, ${s0.HR} HR, ${s0.RBI} RBI` : `${s0.W} W, ${two(era(s0))} ERA, ${s0.pK} K`;
+      return {award:t.award, winner:t.names.join('/'), team:sr.team ? histNick(sr.team, y) : '', note, div:null, _tc:1};
+    });
+    const list=AWARDS[y].concat(tcRows), divs=[...new Set(list.map(r=>r.div).filter(Boolean))];
     let inner;
     if(divs.length){
       inner=divs.map(dv=>`<h5>${dv} Division</h5>${tbl(list.filter(r=>r.div===dv), y)}`).join('');
