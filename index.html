@@ -339,6 +339,8 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill:focus-visible .apop,.apill.open .apop{visibility:visible;opacity:1;transform:none}
 @media (hover:hover){.apill:hover .apop{visibility:visible;opacity:1;transform:none}}
 .apop{max-height:min(55vh,340px);overflow-y:auto}
+.apop{width:max-content;min-width:100%;max-width:min(300px,calc(100vw - 32px))}
+.apill.ar .apop{left:auto;right:0}
 .aph{display:block;font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:700}
 .aph i{font-style:normal;color:var(--ink)}
 .apys{display:flex;flex-direction:column}
@@ -4723,6 +4725,13 @@ document.addEventListener('click', e=>{
   document.querySelectorAll('.apill.open').forEach(x=>{ if(x!==p) x.classList.remove('open'); });
   if(p && !e.target.closest('.apop')){ p.classList.toggle('open'); if(!p.classList.contains('open')) p.blur(); }
 });
+/* a card wider than its pill keeps inside the screen: pills near the right edge open it leftward */
+['mouseover','focusin','click'].forEach(ev=>document.addEventListener(ev, e=>{
+  const p = e.target.closest && e.target.closest('.apill'); if(!p) return;
+  const pop = p.querySelector('.apop'); if(!pop) return;
+  const r = p.getBoundingClientRect();
+  p.classList.toggle('ar', r.left + Math.max(pop.offsetWidth, r.width) > innerWidth - 12);
+}));
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.apill.open').forEach(x=>{ x.classList.remove('open'); x.blur(); }); });
 function accolades(pl){
   const h = pl.honors || {rings:[],awards:[],asg:[]};
