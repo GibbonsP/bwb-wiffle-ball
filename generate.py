@@ -12707,7 +12707,9 @@ function svpRankPanelInner(){
   svrk.year = SVP_YEARS[SVP_YEARS.length-1];     // always the current season, so the other tabs are where you go for history
   const y = svrk.year, mode = svrk.mode, list = svrkStats(mode);
   const m = list.find(x=>x.lab===svrk.stat[mode]) || list[0];
-  const pool = svpEntries(y), qual = pool.filter(e=>svpQual(mode, e.row));
+  const pool = svpEntries(y);
+  /* WAR counts what a player did, so it has no games minimum here: anyone with a batting (or pitching) line is ranked */
+  const qual = m.lab==='WAR' ? pool.filter(e=>mode==='bat' ? e.row.PA>0 : e.row.IPouts>0) : pool.filter(e=>svpQual(mode, e.row));
   const field = qual.map(e=>m.fn(e.row, e.name)).filter(isFinite);
   const rows = qual.map(e=>({e, v:m.fn(e.row, e.name)})).filter(x=>isFinite(x.v))
     .sort((a,b)=>(m.low ? a.v-b.v : b.v-a.v) || nameLast(a.e.name).localeCompare(nameLast(b.e.name))).slice(0,10);
