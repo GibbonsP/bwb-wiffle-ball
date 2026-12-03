@@ -438,6 +438,11 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .tmcard-rec small{font-size:.8rem;font-weight:600;color:var(--muted);margin-left:4px}
 .tmcard-yrs{font-size:.78rem;color:var(--muted)}
 .tmcard-cur{font-size:.82rem;font-variant-numeric:tabular-nums}
+.tmcard-ld{font-size:.76rem;margin-top:2px;line-height:1.25}
+.tmcard-ld b{color:var(--muted);font-weight:600;font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;margin-right:3px}
+.tmcard-ld>span{display:inline-block;white-space:nowrap}
+@media (max-width:520px){.tmcard-ld i{display:none}.tmcard-ld>span{display:block}}
+.tmcard-ld i{font-style:normal;color:var(--muted);margin:0 3px}
 .tmcard-cur b{color:var(--muted);font-weight:600;margin-right:4px}
 .tmstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;margin-top:4px}
 .tmst{display:flex;flex-direction:column}
@@ -5463,12 +5468,16 @@ function renderTeams(){
     const curLine = cr ? `<div class="tmcard-cur"><b>${LATEST_YEAR}</b> ${cr.W}–${cr.L}${cr.T?'–'+cr.T:''}${cp?` · Playoffs ${cp.W}–${cp.L}`:''}</div>` : '';
     const CARD_COLOR = {'Harris Kings':'#ff5a52','Brookside Panthers':'#a50f16'};
     const cc = CARD_COLOR[key] || teamAccent(key, LATEST_YEAR) || 'var(--line-strong)';
+    const ld = LEADERSHIP[key], isCur = c => !c.years || /Present|2026/.test(c.years);
+    const coNow = ld ? (ld.coCaptains||[]).filter(isCur).map(c=>c.name) : [];
+    const ldLine = ld ? `<span class="tmcard-ld"><span><b>Captain</b> ${esc(ld.captain)}</span>${coNow.length?` <i>·</i> <span><b>Co-Captain${coNow.length>1?'s':''}</b> ${coNow.map(esc).join(', ')}</span>`:''}</span>` : '';
     const st = (v,l)=>`<div class="tmst"><b>${v}</b><span>${l}</span></div>`;
     return `<button class="tmcard" data-t="${esc(key)}" style="--cc:${cc}">${logoIcon(logo,'','tmcard-logo')}
       <span class="tmcard-body">
         <span class="tmcard-name">${esc(d.f||d.full||d.t)}</span>
         <span class="tmcard-rec">${d.w}–${d.l} <small>${rate(d.pct)} · ${esc(d.yr)}</small></span>
         ${curLine}
+        ${ldLine}
         <span class="tmstats">${st(d.ws,'Titles')}${st(d.wsa,'Finals')}${st(d.dv,'Div Titles')}${st(d.po,'Playoffs')}${st(d.as,'All-Stars')}${st(esc(d.por),'Postseason')}</span>
         ${tyrs.length?`<span class="tmcard-ty">${TROPHY} ${tyrs.join(', ')}</span>`:''}
       </span></button>`;
