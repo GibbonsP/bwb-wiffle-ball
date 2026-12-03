@@ -4571,7 +4571,7 @@ function accoladePills(pl){
   if(hrd.length) grp['Home Run Derby Champion'] = hrd.slice();
   if(am.length) grp['All-Star Game MVP'] = am.slice();
   /* each pill opens a small card on hover (or tap) listing the years behind the count */
-  const GOLD = ['MVP','CY Young','World Series'];
+  const GOLD = ['MVP','CY Young','World Series','Hitting Triple Crown','Pitching Triple Crown'];
   /* the league's annual awards take the club's primary colour; every other honor takes its secondary */
   const PRIMARY = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Postseason MVP'];
   const GREY = ['All-Star','All-Star Game MVP','HR Derby Champion','Home Run Derby Champion'], GRAD = ['Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
@@ -4590,6 +4590,11 @@ function accoladePills(pl){
   const perf = nh.filter(x=>x.perfect);
   if(nh.length) out.push(pill('No-Hitter', nh.length, '', nhList(nh)));
   if(perf.length) out.push(pill('Perfect Game', perf.length, '', nhList(perf)));
+  /* Triple Crowns: led the whole league in all three categories in one regular season (ties share the lead) */
+  const tcYears = tcLabel => { const hit = tcLabel==='Hitting Triple Crown', sec = hit?'bat':'pit', labs = hit?['AVG','HR','RBI']:['W','ERA','K'], ys = new Set();
+    pl.seasons.forEach(d=>{ if(d.type==='Regular' && !d.split && d.year!=null && labs.every(l=>isLeagueLeader(d, sec, l, 'Regular'))) ys.add(d.year); });
+    return [...ys]; };
+  ['Hitting Triple Crown','Pitching Triple Crown'].forEach(k=>{ const y = tcYears(k); if(y.length) out.push(pill(k, y.length, '', yrs(y))); });
   /* NWLA tournament honors, then Player of the Series / Week */
   const nwG = {};
   ((typeof NWLA_BY_PLAYER!=='undefined' && NWLA_BY_PLAYER[pl.name]) || []).forEach(e=>{ (nwG[e.label] = nwG[e.label] || []).push(e); });
@@ -4602,7 +4607,7 @@ function accoladePills(pl){
   if(sH.length) out.push(pill('Player of the Series', sH.length, '', wkRows(sH)));
   if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkRows(wH)));
   /* prestige order: the headline honors first, then the rest */
-  const PO = ['MVP','CY Young','World Series','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','National Batting Champion','National Home Run King','NWLA All-Hitting Team','NWLA All-Pitching Team','NWLA All-Fielding Team','NWLA All-Rookie Team','Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
+  const PO = ['MVP','CY Young','World Series','Hitting Triple Crown','Pitching Triple Crown','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','National Batting Champion','National Home Run King','NWLA All-Hitting Team','NWLA All-Pitching Team','NWLA All-Fielding Team','NWLA All-Rookie Team','Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
   const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
   /* grouped by colour: gold, club primary, club secondary, gradient, then the grey All-Star family; prestige order inside each group */
   const GR = ['gold','','sec','grad','asg'], grp0 = h => { const m = /class="apill([^"]*)"/.exec(h)||[,''], c = m[1].trim().split(/\s+/).filter(Boolean); const k = ['gold','asg','grad','sec'].find(x=>c.includes(x)) || ''; return GR.indexOf(k); };
