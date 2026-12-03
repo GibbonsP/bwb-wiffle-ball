@@ -4574,7 +4574,7 @@ function accoladePills(pl){
   const GOLD = ['MVP','CY Young','World Series'];
   /* the league's annual awards take the club's primary colour; every other honor takes its secondary */
   const PRIMARY = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Postseason MVP'];
-  const GREY = ['All-Star','All-Star Game MVP','HR Derby Champion','Home Run Derby Champion'], GRAD = ['Player of the Series','Player of the Week'];
+  const GREY = ['All-Star','All-Star Game MVP','HR Derby Champion','Home Run Derby Champion'], GRAD = ['Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
   const kind = label => GOLD.includes(label) ? 'gold' : GREY.includes(label) ? 'asg' : GRAD.includes(label) ? 'grad' : PRIMARY.includes(label) ? '' : 'sec';
   const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${kind(label)?' '+kind(label):''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
