@@ -6453,7 +6453,7 @@ function renderLeaders(){
       return leadSortDir*(x-y);
     });
     const fullCell = (r,k,t) => {
-      if(k==='team') return `<span class="tmcell">${logoIcon(r.logo2 || r.logo, '')}${r.teamHTML||r.teamLabel||''}</span>`;
+      if(k==='team') return `<span class="tmcell">${r.logo2 && r.logo && r.logo2!==r.logo ? logoIcon(r.logo,'')+logoIcon(r.logo2,'') : logoIcon(r.logo2 || r.logo, '')}${r.teamHTML||r.teamLabel||''}</span>`;
       const v = r[k];
       if(t==='r') return (k==='ERA'||k==='WHIP'||k==='K9') ? two(v) : rate(v);
       if(k==='IP') return ipStr(Math.round(v*3));
@@ -8535,7 +8535,7 @@ function playerSplits(pl, type, selYear){
   const homeAway = splitGroup(games, r=>r.side, k=>k==='home'?'Home':'Away')
     .sort((a,b)=> a.label==='Home' ? -1 : 1);
   const byField = splitGroup(games, r=>r.g.loc||'TBA', k=>esc(k)).sort(splitByUsage);
-  const vsTeam = splitGroup(games, r=>r.opp||'Unknown', k=>teamLink(k)).sort(splitByUsage);
+  const vsTeam = splitGroup(games, r=>r.opp||'Unknown', k=>`<span class="tmcell">${oppLogo(k, y==='all' ? LATEST_YEAR : +y)}${teamLink(k)}</span>`).sort(splitByUsage);
   /* one year picked → that year's own baseline (weight value is irrelevant
      with a single entry); "All" pooled → each year's actual share of this
      player's own PA across the games behind these splits, same PA-weighting
@@ -8580,7 +8580,7 @@ function playerNWLASplits(pl, selYear){
   const games = y==='all' ? allGames : allGames.filter(r=>(r.g.date||'').slice(0,4)===y);
   const homeAway = splitGroup(games, r=>r.side, k=>k==='home'?'Home':'Away')
     .sort((a,b)=> a.label==='Home' ? -1 : 1);
-  const vsTeam = splitGroup(games, r=>r.opp||'Unknown', k=>esc(k)).sort(splitByUsage);
+  const vsTeam = splitGroup(games, r=>r.opp||'Unknown', k=>`<span class="tmcell">${bvLogoImg(k)}${esc(k)}</span>`).sort(splitByUsage);
   const blocks = [splitDim('Home vs Away', homeAway), splitDim('vs Each Team', vsTeam)].join('');
   return blocks ? `<section class="splits"><h3 class="viewhead">Splits</h3>
     ${splitYearChips(yrs, y)}
