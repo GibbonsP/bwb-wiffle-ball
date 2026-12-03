@@ -432,7 +432,8 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .tmcard-rec small{font-size:.8rem;font-weight:600;color:var(--muted);margin-left:4px}
 .tmcard-yrs{font-size:.78rem;color:var(--muted)}
 .tmcard-cur{font-size:.82rem;font-variant-numeric:tabular-nums}
-.tmcard-ld{font-size:.76rem;margin-top:2px;line-height:1.25}
+.tmcard-ld{font-size:.76rem;margin-top:2px;line-height:1.25;min-height:2.5em}
+@media (min-width:521px){.tmcard-ld{min-height:1.25em}}
 .tmcard-ld b{color:var(--muted);font-weight:600;font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;margin-right:3px}
 .tmcard-ld>span{display:inline-block;white-space:nowrap}
 @media (max-width:520px){.tmcard-ld i{display:none}.tmcard-ld>span{display:block}}
@@ -442,7 +443,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .tmst{display:flex;flex-direction:column}
 .tmst b{font-size:.88rem;font-variant-numeric:tabular-nums}
 .tmst span{font-size:.58rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.tmcard-ty{margin-top:3px;font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.tmcard-ty{min-height:1.2em;margin-top:3px;font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .tmcard-ty .trophy{width:1.15em;height:1.15em;color:#c99a2e}
 @media (max-width:520px){.tmcard{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 10px}.tmcard-logo{width:64px;height:64px}}
 .fsum th{white-space:normal;line-height:1.15;vertical-align:bottom}
@@ -5473,7 +5474,7 @@ function renderTeams(){
         ${curLine}
         ${ldLine}
         <span class="tmstats">${st(d.ws,'Titles')}${st(d.wsa,'Finals')}${st(d.dv,'Div Titles')}${st(d.po,'Playoffs')}${st(d.as,'All-Stars')}${st(esc(d.por),'Postseason')}</span>
-        ${tyrs.length?`<span class="tmcard-ty">${TROPHY} ${tyrs.join(', ')}</span>`:''}
+        <span class="tmcard-ty">${tyrs.length?`${TROPHY} ${tyrs.join(', ')}`:'No titles yet'}</span>
       </span></button>`;
   };
   const divOfF = d => divisionOf(d.f || d.full, LATEST_YEAR) || 'Other';
