@@ -3720,7 +3720,10 @@ function phaseBlock(pl, type){
     <h3>${meta.head}</h3>
     <p class="pmeta">${yrs.length} ${meta.unit}${yrs.length>1?'s':''} · ${span}${evNote}</p>
     ${bat}${pit}${fldT}${nLead ? `<p class="pmeta ldrnote"><b class="ldr">Bold</b> = led the league that ${type==='Playoffs'?'postseason':'season'}.
-      Rate stats count qualified players only (${type==='Playoffs' ? `${SV_MIN_SHOW_G}+ G batting, ${SV_MIN_SHOW_OUTS/3}+ IP pitching` : `${SV_MING}+ G batting, ${SV_MINOUTS/3}+ IP pitching, 20+ innings fielded`}).</p>` : ''}</div>`;
+      Rate stats count qualified players only (${type==='Playoffs' ? `${SV_MIN_SHOW_G}+ G batting, ${SV_MIN_SHOW_OUTS/3}+ IP pitching` : `${SV_MING}+ G batting, ${SV_MINOUTS/3}+ IP pitching, 20+ innings fielded`}).</p>` : ''}${(type==='Regular'||type==='Playoffs') && pl.honors && (pl.honors.rings.length||pl.honors.awards.length||pl.honors.asg.length) ? `<p class="acc-leg">The <b>Awards</b> column marks that year:
+    WS champion · MVP · CYA Cy Young · RoY Rookie of the Year · SS Silver Slugger · GH Golden Hands ·
+    BT Batting Title · HRK Home Run King · RoR Reliever · CPoY Comeback · MgrY Manager · PoMVP Postseason MVP. Hitting awards appear in the Batting table, pitching awards in Pitching, and Golden Hands in Fielding; MVP, Rookie and Comeback show in both Batting and Pitching.
+    A <span class="asgstar">★</span> next to the year marks an All-Star season.</p>` : ''}</div>`;
 }
 
 /* ---- Baseball-Savant-style percentile rankings (per regular season) ---- */
@@ -4636,70 +4639,6 @@ document.addEventListener('click', e=>{
   document.querySelectorAll('.apill.open').forEach(x=>{ if(x!==p) x.classList.remove('open'); });
   if(p && !e.target.closest('.apop')){ p.classList.toggle('open'); }
 });
-function accolades(pl){
-  const h = pl.honors || {rings:[],awards:[],asg:[]};
-  const nh = (typeof NOHIT_BY_PITCHER!=='undefined' && NOHIT_BY_PITCHER[pl.name]) || [];
-  const hrdYears = (typeof HRD_BY_PLAYER!=='undefined' && HRD_BY_PLAYER[pl.name]) || [];
-  const asgMvpYears = (typeof ASGMVP_BY_PLAYER!=='undefined' && ASGMVP_BY_PLAYER[pl.name]) || [];
-  const nwHonors = (typeof NWLA_BY_PLAYER!=='undefined' && NWLA_BY_PLAYER[pl.name]) || [];
-  const seriesHonors = (typeof SERIES_BY_PLAYER!=='undefined' && SERIES_BY_PLAYER[pl.name]) || [];
-  const weeklyHonors = (typeof WEEKLY_BY_PLAYER!=='undefined' && WEEKLY_BY_PLAYER[pl.name]) || [];
-  const visibleAwards = h.awards.filter(a=>!HIDDEN_AWARD_YEARS.has(a.year));
-  if(!(h.rings.length || visibleAwards.length || h.asg.length || nh.length || hrdYears.length || asgMvpYears.length
-    || nwHonors.length || seriesHonors.length || weeklyHonors.length)) return '';
-  const rings = h.rings.length ? `<div class="acc-block">
-    <h4>${h.rings.length}× World Series</h4>
-    <div class="rings">${h.rings.map(r=>`<span class="ring">${TROPHY} ${r.year} <span class="rt">${histNickLink(r.team, r.year)}</span></span>`).join('')}</div>
-  </div>` : '';
-  const grp = {};
-  visibleAwards.forEach(a=>{ (grp[a.award] = grp[a.award] || []).push(a.year); });
-  if(hrdYears.length) grp['Home Run Derby Champion'] = hrdYears.slice();
-  if(asgMvpYears.length) grp['All-Star Game MVP'] = asgMvpYears.slice();
-  const gkeys = Object.keys(grp).sort((a,b)=>{
-    const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b);
-    return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b);
-  });
-  const totAw = Object.values(grp).reduce((s,arr)=>s+arr.length, 0);
-  const aw = totAw ? `<div class="acc-block">
-    <h4>${totAw} Award${totAw>1?'s':''}</h4>
-    <dl class="awroll">${gkeys.map(k=>`<div><dt>${esc(k)}${grp[k].length>1?` <b>×${grp[k].length}</b>`:''}</dt>
-      <dd>${grp[k].slice().sort((x,y)=>y-x).join(', ')}</dd></div>`).join('')}</dl>
-  </div>` : '';
-  const nwGrp = {};
-  nwHonors.forEach(e=>{ (nwGrp[e.label] = nwGrp[e.label] || []).push(e); });
-  const nw = nwHonors.length ? `<div class="acc-block">
-    <h4>${nwHonors.length} NWLA Award${nwHonors.length>1?'s':''}</h4>
-    <dl class="awroll">${Object.keys(nwGrp).map(k=>{
-      const items = nwGrp[k].slice().sort((a,b)=>b.year-a.year)
-        .map(e=> e.tier ? `${e.year} (${NWLA_TIER_LABEL[e.tier]})` : `${e.year}`).join(', ');
-      return `<div><dt>${esc(k)}${nwGrp[k].length>1?` <b>×${nwGrp[k].length}</b>`:''}</dt><dd>${items}</dd></div>`;
-    }).join('')}</dl>
-  </div>` : '';
-  const caps = h.asg.filter(s=>s.cap).length;
-  const asg = h.asg.length ? `<div class="acc-block">
-    <h4>${h.asg.length}× All-Star${caps?` · ${caps}× captain`:''}</h4>
-    <p class="acc-years">${h.asg.map(s=>`${s.year}${s.cap?'<span class="capdot">C</span>':''}`).join('&nbsp; ')}</p>
-  </div>` : '';
-  const wkSort = (a,b) => b.year-a.year || b.week-a.week;
-  const potsRow = seriesHonors.length ? `<div><dt>Player of the Series${seriesHonors.length>1?` <b>×${seriesHonors.length}</b>`:''}</dt>
-    <dd>${seriesHonors.slice().sort(wkSort).map(e=>`${e.year} Wk${e.week}`).join(', ')}</dd></div>` : '';
-  const potwRow = weeklyHonors.length ? `<div><dt>Player of the Week${weeklyHonors.length>1?` <b>×${weeklyHonors.length}</b>`:''}</dt>
-    <dd>${weeklyHonors.slice().sort(wkSort).map(e=>`${e.year} Wk${e.week}`).join(', ')}</dd></div>` : '';
-  const weekly = (seriesHonors.length || weeklyHonors.length) ? `<div class="acc-block">
-    <h4>Series &amp; Weekly Awards</h4>
-    <dl class="awroll">${potsRow}${potwRow}</dl>
-  </div>` : '';
-  const nhPerf = nh.filter(x=>x.perfect).length;
-  const noHit = nh.length ? `<div class="acc-block">
-    <h4>${nh.length} No-Hitter${nh.length>1?'s':''}${nhPerf?` · ${nhPerf} Perfect Game${nhPerf>1?'s':''}`:''}</h4>
-    <p class="acc-years">${nh.map(x=>`${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)} vs ${histNickLink(x.opp, +x.date.slice(0,4))}${x.perfect?' <span class="estd">Perfect Game</span>':''}`).join('<br>')}</p>
-  </div>` : '';
-  return `<section class="stat accolades"><h3>Accolades</h3>${rings}${aw}${nw}${asg}${weekly}${noHit}
-    <p class="acc-leg">In the season tables below, the <b>Awards</b> column marks that year:
-    WS champion · MVP · CYA Cy Young · RoY Rookie of the Year · SS Silver Slugger · GH Golden Hands ·
-    BT Batting Title · HRK Home Run King · RoR Reliever · CPoY Comeback · MgrY Manager · PoMVP Postseason MVP. Hitting awards appear in the Batting table, pitching awards in Pitching, and Golden Hands in Fielding; MVP, Rookie and Comeback show in both Batting and Pitching.
-    A <span class="asgstar">★</span> next to the year marks an All-Star season.${nh.length?' No-hitters and perfect games are from the league\'s own record — see the Records page.':''}</p></section>`;
-}
 
 /* ---- Milestones on a player page: every multiple of 50 a player has reached in a handful of career
    (regular-season) totals, linked to the game it happened in, plus the ones he's closing in on.
@@ -4804,7 +4743,6 @@ function detail(name){
       ${hitCard}
       ${pitCard}
     </div>
-    ${accolades(pl)}
     ${milestonesCard(pl)}
     ${savantCard(pl)}`;
 
