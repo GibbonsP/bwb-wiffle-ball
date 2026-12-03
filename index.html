@@ -2446,6 +2446,7 @@ function teamLink(nm){
   return (typeof TEAMS!=='undefined' && TEAMS[nm])
     ? `<button class="pname" data-t="${esc(nm)}">${esc(nm)}</button>` : esc(nm);
 }
+const oppLogo = (full, y) => { const lg = teamLogoForYear(full, y); return lg ? logoIcon(lg, '') : ''; };
 /* name a franchise went by in a given season (with its location prefix kept) */
 /* a franchise that folded before 2017 has no TEAMS[] entry (no roster/game
    data survives for it), but it still has a page (renderHistoricalTeam, via
@@ -5705,7 +5706,7 @@ function renderSeries(year, roundKey){
   const pitWeights = [{year, outs:1, post:true}];
   const statsFor = (teamFull, label) => {
     const roster = seriesRoster(teamFull);
-    return rosterBatting(roster, 'series', label, weights) + rosterPitching(roster, 'series', label, pitWeights);
+    return rosterBatting(roster, 'series', label, weights, true) + rosterPitching(roster, 'series', label, pitWeights, true);
   };
 
   const winnerName = winnerFull ? histName(winnerFull, year) : null;
@@ -6271,31 +6272,34 @@ function renderLeaders(){
   /* team filter (single seasons only): the clubs that fielded anyone that year/phase. A traded player
      appears under each club with that club's own (split) line, not his full-season total. */
   const seasonRows = n => P[n].seasons.filter(x=>x.year===leadYear && x.type===seasonType);
-  let teamList = [];
-  if(!isCareer){
-    const seen = new Set();
-    NAMES.forEach(n=>seasonRows(n).forEach(x=>{ if(x.team && !x.tot && TEAMS[x.team]) seen.add(x.team); }));
-    teamList = [...seen].sort((a,b)=>histNick(a,leadYear).localeCompare(histNick(b,leadYear)));
-  }
-  if(isCareer || !teamList.includes(leadTeam)) leadTeam = null;
+  const tmYear = isCareer ? ALL_YEARS[ALL_YEARS.length-1] : leadYear;
+  const careerTeamRows = (n,t) => P[n].seasons.filter(x=>x.type===seasonType && x.team===t && !x.tot);
+  const seen = new Set();
+  if(isCareer) NAMES.forEach(n=>P[n].seasons.forEach(x=>{ if(x.type===seasonType && x.team && !x.tot && TEAMS[x.team]) seen.add(x.team); }));
+  else NAMES.forEach(n=>seasonRows(n).forEach(x=>{ if(x.team && !x.tot && TEAMS[x.team]) seen.add(x.team); }));
+  const teamList = [...seen].sort((a,b)=>histNick(a,tmYear).localeCompare(histNick(b,tmYear)));
+  if(!teamList.includes(leadTeam)) leadTeam = null;
   const pool = NAMES.map(n=>{
     let s;
-    if(isCareer) s = isPost ? P[n].careerPO : P[n].careerReg;
+    if(isCareer && leadTeam){ const rs = careerTeamRows(n, leadTeam); s = rs.length ? sumRows(rs) : null; }
+    else if(isCareer) s = isPost ? P[n].careerPO : P[n].careerReg;
     else if(leadTeam){
       const rs = seasonRows(n);
       s = rs.find(x=>x.split && x.team===leadTeam) || rs.find(x=>!x.split && !x.tot && x.team===leadTeam);
     } else s = seasonRows(n).find(x=>!x.split);
     return s ? {n, s} : null;
   }).filter(Boolean);
-  const teamChips = !isCareer && teamList.length ? `<div class="chips tchips" role="group" aria-label="Filter by team">
+  const teamChips = teamList.length ? `<div class="chips tchips" role="group" aria-label="Filter by team">
     <button data-lt="" aria-pressed="${!leadTeam}">All teams</button>
-    ${teamList.map(t=>`<button data-lt="${esc(t)}" aria-pressed="${leadTeam===t}">${logoIcon(teamLogoForYear(t, leadYear),'')}${esc(histNick(t, leadYear))}</button>`).join('')}</div>` : '';
+    ${teamList.map(t=>`<button data-lt="${esc(t)}" aria-pressed="${leadTeam===t}">${logoIcon(teamLogoForYear(t, tmYear),'')}${esc(histNick(t, tmYear))}</button>`).join('')}</div>` : '';
   const minAB = isPost ? 0 : 150, minPA = isPost ? 0 : 150, minG = isPost ? 0 : 9,
     minO = isCareer ? (isPost ? 0 : 180) : (isPost ? 0 : 36);
+  const cW = n => leadTeam ? careerTeamRows(n,leadTeam).map(r=>({year:r.year, pa:r.PA, post:isPost})) : careerWeights(P[n], isPost);
+  const cWp = n => leadTeam ? careerTeamRows(n,leadTeam).map(r=>({year:r.year, outs:r.IPouts, post:isPost})) : careerWeightsPit(P[n], isPost);
   const teamOf = x => {
     if(!leadTeam) return teamOfPlayer(x, leadYear, isCareer);
-    const nm = esc(histName(leadTeam, leadYear));
-    return {label:nm, html:leadTmLink(leadTeam, leadYear, nm), lt:leadTeam, ly:leadYear, logo:teamLogoForYear(leadTeam, leadYear), logo2:null};
+    const nm = esc(histName(leadTeam, tmYear));
+    return {label:nm, html:leadTmLink(leadTeam, tmYear, nm), lt:leadTeam, ly:tmYear, logo:teamLogoForYear(leadTeam, tmYear), logo2:null};
   };
 
   /* ---- Full Stats: every qualifying player's complete line for the current
@@ -6317,10 +6321,10 @@ function renderLeaders(){
         G: leadMode==='bat'? s.G_bat : leadMode==='pit' ? s.G_pit : (s.G_fld || !s.INN ? s.G_fld : NaN), GS: s.GS_pit,
         PA:s.PA, AB:s.AB, R:s.R, H:s.H, HR:s.HR, RBI:s.RBI, BB:s.BB, K:s.K,
         AVG:avg(s), OBP:obp(s), SLG:slg(s), OPS:ops(s),
-        'OPS+': opsPlusFor(s, isCareer ? careerWeights(P[x.n], isPost) : [{year:leadYear, pa:s.PA, post:isPost}]),
+        'OPS+': opsPlusFor(s, isCareer ? cW(x.n) : [{year:leadYear, pa:s.PA, post:isPost}]),
         IP:s.IPouts/3, W:s.W, L:s.L, SV:s.SV, pH:s.pH, ER:s.ER, pBB:s.pBB, pK:s.pK,
         ERA:era(s), WHIP:whip(s), K9:k9(s),
-        'ERA+': eraPlusFor(s, isCareer ? careerWeightsPit(P[x.n], isPost) : [{year:leadYear, outs:s.IPouts, post:isPost}]),
+        'ERA+': eraPlusFor(s, isCareer ? cWp(x.n) : [{year:leadYear, outs:s.IPouts, post:isPost}]),
         INN:s.INN, TC:s.TC, PO:s.PO, A:s.A, E:s.E, DP:s.DP, 'FLD%':fld(s),
         _ipouts:s.IPouts, _bat:s.G_bat, _tc:s.TC,
       };
@@ -6379,9 +6383,9 @@ function renderLeaders(){
      referenced elsewhere this render) so OPS+ can still look up the right
      season(s) to normalize against without changing cat()'s signature. */
   const opsPlusWeights = new Map(pool.map(x=>
-    [x.s, isCareer ? careerWeights(P[x.n], isPost) : [{year:leadYear, pa:x.s.PA, post:isPost}]]));
+    [x.s, isCareer ? cW(x.n) : [{year:leadYear, pa:x.s.PA, post:isPost}]]));
   const eraPlusWeights = new Map(pool.map(x=>
-    [x.s, isCareer ? careerWeightsPit(P[x.n], isPost) : [{year:leadYear, outs:x.s.IPouts, post:isPost}]]));
+    [x.s, isCareer ? cWp(x.n) : [{year:leadYear, outs:x.s.IPouts, post:isPost}]]));
 
   const bat = [
     cat('Batting Average', s=>avg(s), rate, {min:'ab'}),
@@ -6450,7 +6454,7 @@ function renderLeaders(){
     <h3 class="hsub">Fielding</h3><div class="llgrid">${fldLdrs||'<p class="lead">No fielding qualifiers.</p>'}</div>`}
     <p class="note">${leadView==='full'
       ? `Every player who ${leadMode==='bat'?'batted':'pitched'} in this scope, no minimum — click a header to sort.`
-      : `Top 10 per category, ${isPost?'postseason':'regular season'}${leadTeam?`, ${esc(histName(leadTeam, leadYear))} only`:''}.${isPost
+      : `Top 10 per category, ${isPost?'postseason':'regular season'}${leadTeam?`, ${esc(histName(leadTeam, tmYear))} only`:''}.${isPost
         ? ' No minimum AB/PA/IP — small postseason samples all qualify.'
         : ` Rate stats need ${isCareer?'150+ AB/PA and 60+ IP (fielding % needs 45+ innings fielded)':'9+ games played and 12+ IP (fielding % needs 20+ innings fielded)'};`}
     ERA, WHIP, opponent AVG/OBP, walks and hits per 3 IP and strikeout % list the lowest. Win % needs ${isPost?(isCareer?'3+':'1+'):(isCareer?'20+':'4+')} decisions. Opponent AVG and OBP estimate at-bats against as outs recorded plus hits allowed, since batters faced aren't recorded.`} Career covers ${RANGE}. Names link to player pages.</p>`;
@@ -6540,7 +6544,7 @@ function gameLog(games, yr){
   if(!games || !games.length) return '';
   const rows=games.map(g=>`<tr>
     <td class="lft">${g.gid&&GAMES[g.gid]?`<button class="pname" data-g="${g.gid}">${g.date}</button>`:g.date}</td>
-    <td class="lft">${g.ha==='H'?'vs':'@'} ${esc(histName(g.opp, +g.date.slice(0,4)))}${g.phase!=='Regular'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>
+    <td class="lft">${g.ha==='H'?'vs':'@'} <span class="tmcell">${oppLogo(g.opp, +g.date.slice(0,4))}${esc(histName(g.opp, +g.date.slice(0,4)))}</span>${g.phase!=='Regular'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>
     <td class="mono">${g.rf}–${g.ra}</td>
     <td class="res-${g.res}">${g.res}</td></tr>`).join('');
   return `<section class="stat"><h4>Game Log${yr?' · '+yr:''}</h4><div class="tscroll">
@@ -6873,7 +6877,7 @@ function teamH2H(t){
         <td class="mono">${diffStr(ydf)}</td></tr>`;
     }).join('');
     return `<tr class="h2hrow">
-      <td class="lft"><button class="h2htoggle" data-idx="${i}" aria-expanded="false">▸</button> ${teamLink(r.opp)}</td>
+      <td class="lft"><button class="h2htoggle" data-idx="${i}" aria-expanded="false">▸</button> <span class="tmcell">${oppLogo(r.opp, r.last)}${teamLink(r.opp)}</span></td>
       <td class="mono">${recWL(r)}</td>
       <td class="mono">${gp?rate(r.W/gp):'—'}</td>
       <td>${r.RF}</td><td>${r.RA}</td>
@@ -8254,7 +8258,7 @@ function playerGameLog(pl, type, selYear){
   const y = yrs.includes(String(selYear)) ? String(selYear) : yrs[yrs.length-1];
   const rows = byYr[y];
   const oppCell = (g,side,opp) => `<td class="lft"><button class="pname" data-g="${g.gid}">${g.date.slice(5)}</button></td>
-    <td class="lft">${side==='away'?'@':'vs'} ${histTeamLink(opp, +g.date.slice(0,4))}${type==='Playoffs'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>`;
+    <td class="lft">${side==='away'?'@':'vs'} <span class="tmcell">${oppLogo(opp, +g.date.slice(0,4))}${histTeamLink(opp, +g.date.slice(0,4))}</span>${type==='Playoffs'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>`;
   const noHbp = +y > 2020;   // hit-by-pitch was dropped after 2020
   const batRows = rows.filter(r=>r.bat).map(r=>r.bat);
   const pitRows = rows.filter(r=>r.pit).map(r=>r.pit);
@@ -9427,14 +9431,14 @@ const BV_PIT_KEYS = ['G','GS','IPouts','pH','pR','ER','pBB','pK','W','L','SV'];
    no OPS+ here — the Beavers' NWLA tournament games have no BWB league-year
    context to normalize against, so every row would just show '—' */
 const bvBatCols = () => [
-  {l:'Player',lft:1,f:d=>bvName(d.name)},
+  {l:'Player',lft:1,f:d=>`<span class="plcell">${llHead(d.name)}${bvName(d.name)}</span>`},
   {l:'G',f:d=>d.G},{l:'PA',f:d=>d.PA},{l:'AB',f:d=>d.AB},{l:'R',f:d=>d.R},{l:'H',f:d=>d.H},
   {l:'2B',f:d=>d['2B']},{l:'3B',f:d=>d['3B']},{l:'HR',f:d=>d.HR},{l:'RBI',f:d=>d.RBI},
   {l:'BB',f:d=>d.BB},{l:'K',f:d=>d.K},
   {l:'AVG',m:1,f:d=>rate(avg(d))},{l:'OBP',m:1,f:d=>rate(obp(d))},
   {l:'SLG',m:1,f:d=>rate(slg(d))},{l:'OPS',m:1,f:d=>rate(ops(d))}];
 const bvPitCols = () => [
-  {l:'Player',lft:1,f:d=>bvName(d.name)},
+  {l:'Player',lft:1,f:d=>`<span class="plcell">${llHead(d.name)}${bvName(d.name)}</span>`},
   {l:'G',f:d=>d.G},{l:'GS',f:d=>d.GS},{l:'IP',m:1,f:d=>ipStr(d.IPouts)},{l:'W',f:d=>d.W},{l:'L',f:d=>d.L},
   {l:'SV',f:d=>d.SV},{l:'H',f:d=>d.pH},{l:'R',f:d=>d.pR},{l:'ER',f:d=>d.ER},
   {l:'BB',f:d=>d.pBB},{l:'K',f:d=>d.pK},
@@ -11763,7 +11767,7 @@ function renderSavantLuck(){
     pts => {
       const list = pts.slice().sort((a,b)=>b.luck-a.luck);
       if(list.length<4) return '';
-      const row = p => `<li><span class="pa-yr">${spanOf(p)}</span> <button class="pname" data-t="${esc(p.team)}">${esc(histName(p.team,p.year))}</button>
+      const row = p => `<li><span class="pa-yr">${spanOf(p)}</span> <span class="tmcell">${oppLogo(p.team,p.year)}<button class="pname" data-t="${esc(p.team)}">${esc(histName(p.team,p.year))}</button></span>
         <span class="azm">${p.W}–${p.L}${p.T?'–'+p.T:''} · ${p.luck>=0?'+':'−'}${Math.abs(p.luck).toFixed(1)} wins</span></li>`;
       return `<div class="pa-grid"><div class="pa-block"><h4>Luckiest</h4><ul class="pa-list">${list.slice(0,5).map(row).join('')}</ul></div>
         <div class="pa-block"><h4>Unluckiest</h4><ul class="pa-list">${list.slice(-5).reverse().map(row).join('')}</ul></div></div>`;
