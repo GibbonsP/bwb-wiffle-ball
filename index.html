@@ -418,28 +418,31 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .tl-wrap{margin:34px 0}
 .tmdivs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start;margin-bottom:8px}
 @media (max-width:900px){.tmdivs{grid-template-columns:minmax(0,1fr)}}
-.tmcards{display:flex;flex-direction:column;gap:8px;margin:6px 0 8px}
+.tmcards{display:flex;flex-direction:column;gap:6px;margin:6px 0 8px}
 .tmdiv{margin-bottom:6px}
 .tmdivh{display:flex;align-items:center;gap:10px;margin:6px 0 10px;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase}
 .tmdivlogo{width:34px;height:34px;object-fit:contain}
-.tmcard{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer;font:inherit;text-align:left;width:100%}
+.tmcard{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center;padding:8px 12px;background:linear-gradient(120deg,color-mix(in srgb,var(--cc,var(--card)) 30%,var(--card)) 0%,color-mix(in srgb,var(--cc,var(--card)) 8%,var(--card)) 75%);border:1px solid color-mix(in srgb,var(--cc,var(--line)) 55%,var(--line));border-radius:10px;color:var(--ink);cursor:pointer;font:inherit;text-align:left;width:100%}
 .tmcard,.tmcard *{text-decoration:none}
-.tmcard:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.14)}
-.tmcard-logo{width:64px;height:64px;object-fit:contain}
-.tmcard-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tmcard:hover{border-color:var(--cc,var(--accent));box-shadow:0 2px 10px color-mix(in srgb,var(--cc,#000) 35%,transparent)}
+.tmcard-logo{width:88px;height:88px;object-fit:contain}
+.tmcard-body{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.2}
 .tmcard-name{font-weight:700;font-size:.95rem}
-.tmcard-rec{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.tmcard-rec{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--cc,var(--accent)) 55%,var(--ink))}
 .tmcard-rec small{font-size:.8rem;font-weight:600;color:var(--muted);margin-left:4px}
 .tmcard-yrs{font-size:.78rem;color:var(--muted)}
 .tmcard-cur{font-size:.82rem;font-variant-numeric:tabular-nums}
 .tmcard-cur b{color:var(--muted);font-weight:600;margin-right:4px}
-.tmstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;margin-top:5px}
+.tmstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;margin-top:4px}
 .tmst{display:flex;flex-direction:column}
 .tmst b{font-size:.88rem;font-variant-numeric:tabular-nums}
 .tmst span{font-size:.58rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.tmcard-ty{margin-top:5px;font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.tmcard-ty{margin-top:3px;font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .tmcard-ty .trophy{width:1.15em;height:1.15em;color:#c99a2e}
-@media (max-width:520px){.tmcard{grid-template-columns:52px minmax(0,1fr);gap:10px;padding:10px}.tmcard-logo{width:52px;height:52px}}
+@media (max-width:520px){.tmcard{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 10px}.tmcard-logo{width:64px;height:64px}}
+.fsum th{white-space:normal;line-height:1.15;vertical-align:bottom}
+.fsum th.lft{white-space:nowrap}
+.fsum th{letter-spacing:0;padding-left:6px;padding-right:6px}
 .tmsub{margin:18px 0 6px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tlg-scroll{cursor:grab;overflow-x:auto;border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow)}
 .tlg-grid{display:grid;grid-template-columns:238px repeat(15,minmax(76px,1fr));grid-auto-rows:32px;
@@ -5438,12 +5441,12 @@ function renderTeams(){
       <td>${d.ws}</td><td>${d.wsa}</td><td>${d.dv}</td><td>${d.po}</td><td>${d.wsz}</td><td>${d.as}</td>
       <td class="mono">${esc(d.por)}</td></tr>`;
   }).join('');
-  const summaryTable = rows => `<div class="tscroll"><table class="dir sortable"><thead><tr>
+  const summaryTable = rows => `<div class="tscroll"><table class="dir sortable fsum"><thead><tr>
     <th class="lft">Team</th><th>W</th><th>L</th><th class="mono">PCT</th><th class="lft">Years</th>
-    <th title="World Series titles">WS</th><th title="World Series appearances">WS App</th>
-    <th title="Division titles">Div</th><th title="Postseason appearances">PO</th>
-    <th title="Winning seasons">Win Sz</th><th title="All-Star selections">AS</th>
-    <th class="mono" title="All-time postseason record">PO Rec</th>
+    <th title="World Series titles">Titles</th><th title="World Series appearances">Finals</th>
+    <th title="Division titles">Div Titles</th><th title="Postseason appearances">Playoffs</th>
+    <th title="Winning seasons">Winning Seasons</th><th title="All-Star selections">All-Stars</th>
+    <th class="mono" title="All-time postseason record">Postseason</th>
   </tr></thead><tbody>${rows}</tbody></table></div>`;
   const activeF = FRANCHISE_SUMMARY.filter(isActive), formerF = FRANCHISE_SUMMARY.filter(d=>!isActive(d));
   const tcardOf = d=>{
@@ -5451,15 +5454,16 @@ function renderTeams(){
     const tyrs = CHAMPS.filter(c=>(c.tm||c.full)===key).map(c=>c.y).sort((a,b)=>b-a);
     const cur = TEAMS[key] && (TEAMS[key].seasons||{})[LATEST_YEAR];
     const cr = cur && cur.record && cur.record.Regular, cp = cur && cur.record && cur.record.Playoffs;
-    const curLine = cr ? `<div class="tmcard-cur"><b>${LATEST_YEAR}</b> ${cr.W}–${cr.L}${cr.T?'–'+cr.T:''}${cp?` · playoffs ${cp.W}–${cp.L}`:''}</div>` : '';
+    const curLine = cr ? `<div class="tmcard-cur"><b>${LATEST_YEAR}</b> ${cr.W}–${cr.L}${cr.T?'–'+cr.T:''}${cp?` · Playoffs ${cp.W}–${cp.L}`:''}</div>` : '';
+    const CARD_COLOR = {'Harris Kings':'#ff5a52','Brookside Panthers':'#a50f16'};
+    const cc = CARD_COLOR[key] || teamAccent(key, LATEST_YEAR) || 'var(--line-strong)';
     const st = (v,l)=>`<div class="tmst"><b>${v}</b><span>${l}</span></div>`;
-    return `<button class="tmcard" data-t="${esc(key)}">${logoIcon(logo,'','tmcard-logo')}
+    return `<button class="tmcard" data-t="${esc(key)}" style="--cc:${cc}">${logoIcon(logo,'','tmcard-logo')}
       <span class="tmcard-body">
         <span class="tmcard-name">${esc(d.f||d.full||d.t)}</span>
-        <span class="tmcard-rec">${d.w}–${d.l} <small>${rate(d.pct)}</small></span>
-        <span class="tmcard-yrs">${esc(d.yr)}</span>
+        <span class="tmcard-rec">${d.w}–${d.l} <small>${rate(d.pct)} · ${esc(d.yr)}</small></span>
         ${curLine}
-        <span class="tmstats">${st(d.ws,'Titles')}${st(d.wsa,'WS apps')}${st(d.dv,'Div titles')}${st(d.po,'Playoffs')}${st(d.as,'All-Stars')}${st(esc(d.por),'Postseason')}</span>
+        <span class="tmstats">${st(d.ws,'Titles')}${st(d.wsa,'Finals')}${st(d.dv,'Div Titles')}${st(d.po,'Playoffs')}${st(d.as,'All-Stars')}${st(esc(d.por),'Postseason')}</span>
         ${tyrs.length?`<span class="tmcard-ty">${TROPHY} ${tyrs.join(', ')}</span>`:''}
       </span></button>`;
   };
@@ -5482,9 +5486,9 @@ function renderTeams(){
     ${summaryTable(sumRowsFor(activeF))}
     <h4 class="tmsub">Former franchises</h4>
     ${summaryTable(sumRowsFor(formerF))}
-    <p class="note">Full franchise history (2012–present). WS = World Series titles; WS App = finals appearances; Div = division titles;
-    PO = postseason appearances; Win Sz = winning seasons; AS = All-Star selections; PO Rec = all-time
-    postseason game record. Click a header to sort; names link to the current franchise page.</p>
+    <p class="note">Full franchise history (2012–present). Titles = World Series titles; Finals = World Series appearances; Div Titles = division titles;
+    Playoffs = postseason appearances; Winning Seasons = seasons above .500; All-Stars = All-Star selections;
+    Postseason = all-time postseason game record. Click a header to sort; names link to the current franchise page.</p>
     <h3 class="hsub">All-Time Team ${teamsStat==='pit'?'Pitching':'Batting'}</h3>
     <div class="segs" role="group" aria-label="Team stat group">
       <button data-ts="bat" aria-pressed="${teamsStat==='bat'}">Batting</button>
