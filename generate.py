@@ -2737,7 +2737,7 @@ function nwlaHomeCard(){
       <b class="mono">${g.rf}–${g.ra}</b> <button class="pname" data-bv="${esc(g.gid)}">Box score →</button></li>`).join('');
   return `<h3 class="hsub">${esc(bvTournamentLabel(t))}</h3>
     <div class="nwlacard">
-      <div class="nwlalogos">${bvLogo ? `<img class="nwlalogo nwlabv" src="${bvLogo}" alt="Brookside Beavers">` : ''}${logo ? `<img class="nwlalogo" src="${logo}" alt="">` : ''}</div>
+      <div class="nwlalogos">${bvLogo ? `<img loading="lazy" decoding="async" class="nwlalogo nwlabv" src="${bvLogo}" alt="Brookside Beavers">` : ''}${logo ? `<img loading="lazy" decoding="async" class="nwlalogo" src="${logo}" alt="">` : ''}</div>
       <div class="nwlabody">
         <p class="nwlameta"><button class="pname" data-beavers>Brookside Beavers</button> · <b>${m.record.W}–${m.record.L}</b>
           · ${esc(m.event||'Tournament')}${m.location?` · ${esc(m.location)}`:''}${m.dateLabel?` · ${esc(m.dateLabel)}`:''}${m.mvp?` · ${TROPHY} MVP: ${bvName(m.mvp)}`:''}</p>
@@ -2825,8 +2825,8 @@ function initHomePhotoShow(){
 /* one slide of the home-page news ticker: its photo(s) and caption */
 function tickerSlideHTML(s){
   return `${s.art==='savant' ? `<div class="heroart">${savantLogoSVG(280)}<div class="heroart-txt"><b>BWB Savant</b><span>The league’s home for advanced statistics</span><i></i></div></div>`
-      :s.photos&&s.photos.length?`<div class="herophotos">${s.photos.map((p,i)=>`<img src="${p}" alt="${esc(s.title||'')} — photo ${i+1}">`).join('')}</div>`
-      :s.photo?`<img class="herophoto${s.fit==='contain'?' sq':''}" src="${s.photo}" alt="${esc(s.title||'')}">`:''}
+      :s.photos&&s.photos.length?`<div class="herophotos">${s.photos.map((p,i)=>`<img loading="lazy" decoding="async" src="${p}" alt="${esc(s.title||'')} — photo ${i+1}">`).join('')}</div>`
+      :s.photo?`<img loading="lazy" decoding="async" class="herophoto${s.fit==='contain'?' sq':''}" src="${s.photo}" alt="${esc(s.title||'')}">`:''}
     <div class="herocap">
       ${s.tag?`<span class="herotag">${esc(s.tag)}</span>`:''}
       ${s.title?`<h2>${esc(s.title)}</h2>`:''}
@@ -2954,7 +2954,7 @@ function renderHome(){
     champbar = '';
   } else if(rc.photo){
     champbar = `<div class="herofeature">
-      <img class="herophoto" src="${rc.photo}" alt="${esc(rc.full)} — ${rc.y} champions">
+      <img loading="lazy" decoding="async" class="herophoto" src="${rc.photo}" alt="${esc(rc.full)} — ${rc.y} champions">
       <div class="herocap">
         <span class="herotag">${rc.y} World Series</span>
         <h2>The ${esc(rc.tm)} are ${rc.y} BWB Champions!</h2>
@@ -2980,7 +2980,7 @@ function renderHome(){
         .sort((a,b)=>b.PCT-a.PCT || b.DIFF-a.DIFF).slice(0,3);
       const items = rows.map(r=>{
         const logo = teamLogoForYear(r.name, snapY);
-        return `<li>${logo?`<img class="snaplogo" src="${logo}" alt="">`:'<span class="snaplogo" style="background:var(--line)"></span>'}
+        return `<li>${logo?`<img loading="lazy" decoding="async" class="snaplogo" src="${logo}" alt="">`:'<span class="snaplogo" style="background:var(--line)"></span>'}
           <button class="pname" data-t="${esc(r.name)}">${esc(histName(r.name,snapY))}</button>
           <b>${recWL(r)}</b></li>`;
       }).join('');
@@ -3005,7 +3005,7 @@ function renderHome(){
   const nwlaCard = nwlaHomeCard();
   const savantHome = savantPromoCard() + arcadePromoCard();
   app.innerHTML = `
-    ${DB.banner?`<img class="banner" src="${DB.banner}" alt="">`:''}
+    ${DB.banner?`<img loading="lazy" decoding="async" class="banner" src="${DB.banner}" alt="">`:''}
     ${editBtn('Edit banner','editBannerBtn')}
     ${champbar}
     ${bracketSnap}
@@ -3482,7 +3482,7 @@ function resizeImageFile(file, maxDim, quality){
 function openImageEditor(title, currentUrl, maxDim, onSave){
   let pending = currentUrl || null;
   const body = `<div class="imgedit">
-    <div class="imgpreview" id="imgPreview">${pending?`<img src="${pending}">`:'<span class="imgph">No image yet</span>'}</div>
+    <div class="imgpreview" id="imgPreview">${pending?`<img loading="lazy" decoding="async" src="${pending}">`:'<span class="imgph">No image yet</span>'}</div>
     <input type="file" accept="image/*" id="imgPick">
     <p class="pmeta">Resized and recompressed in your browser before saving, so it stays small — the whole
     page (all stats, every image) has to fit under one size limit.</p>
@@ -3496,7 +3496,7 @@ function openImageEditor(title, currentUrl, maxDim, onSave){
     const f = e.target.files[0]; if(!f) return;
     try{
       pending = await resizeImageFile(f, maxDim, 0.75);
-      document.getElementById('imgPreview').innerHTML = `<img src="${pending}">`;
+      document.getElementById('imgPreview').innerHTML = `<img loading="lazy" decoding="async" src="${pending}">`;
     }catch(err){ alert("Couldn't use that image: " + err.message); }
   });
   document.getElementById('imgSaveBtn').addEventListener('click', async ()=>{
@@ -4914,9 +4914,9 @@ function detail(name){
     ${playerBannerHTML(pl, name)}
     <div class="phead phead-team">
       <div class="hero-row">
-        ${pl.photo?`<img class="pphoto" src="${pl.photo}" alt="">`:''}
+        ${pl.photo?`<img loading="lazy" decoding="async" class="pphoto" src="${pl.photo}" alt="">`:''}
         <h2>${esc(name)}</h2>
-        ${curLogo?`<img class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
+        ${curLogo?`<img loading="lazy" decoding="async" class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
       </div>
       <span class="yrs">${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}</span>
       ${editBtn('Edit seasons','editSeasonsBtn')}
@@ -4992,7 +4992,7 @@ function cmpHead(pl){
   const yrs = pl.years;
   const lt = latestTeam(pl);
   return `<div class="cmpplayer">
-    ${pl.photo?`<img class="pphoto" src="${pl.photo}" alt="">`:''}
+    ${pl.photo?`<img loading="lazy" decoding="async" class="pphoto" src="${pl.photo}" alt="">`:''}
     <button class="pname cmpname" data-p="${esc(pl.name)}">${esc(pl.name)}</button>
     <span class="azm">${yrs.length} season${yrs.length>1?'s':''} · ${yrs[0]}–${yrs[yrs.length-1]}${lt&&TEAMS[lt]?` · ${esc(TEAMS[lt].nick)}`:''}</span>
   </div>`;
@@ -5181,7 +5181,7 @@ const LOGO_CLASS = new Map();
     document.head.appendChild(style);
   }
 })();
-/* drop-in replacement for `<img class="${cls}" src="${uri}">` wherever a
+/* drop-in replacement for `<img loading="lazy" decoding="async" class="${cls}" src="${uri}">` wherever a
    logo might repeat many times on one page; identical markup/behavior
    (same class list, same alt text via aria-label) for anything that reads
    the class off the element, just backed by CSS instead of a raw src. */
@@ -5193,7 +5193,7 @@ function logoIcon(uri, alt, cls){
   cls = (cls || 'llogo') + (WIDE_LOGOS.has(uri) ? ' wide' : '');
   const lc = LOGO_CLASS.get(uri);
   return lc ? `<span class="${cls} llogo-bg ${lc}" role="img" aria-label="${esc(alt||'')}"></span>`
-    : `<img class="${cls}" src="${uri}" alt="${esc(alt||'')}">`;
+    : `<img loading="lazy" decoding="async" class="${cls}" src="${uri}" alt="${esc(alt||'')}">`;
 }
 
 const recWL = r => r ? `${r.W}–${r.L}${r.T?'–'+r.T:''}` : '0–0';
@@ -5595,7 +5595,7 @@ function pbTeam(seedNo, t, isWin, year){
   const col = full ? teamAccent(full, year) : 'var(--line-strong)';
   const nm = full ? histName(full, year) : t.nick;
   const logo = full ? teamLogoForYear(full, year) : null;
-  const mark = logo ? `<img class="pblogo" src="${logo}" alt="">` : `<span class="dot"></span>`;
+  const mark = logo ? `<img loading="lazy" decoding="async" class="pblogo" src="${logo}" alt="">` : `<span class="dot"></span>`;
   const label = full
     ? `<button class="pname" data-t="${esc(full)}">${esc(nm)}</button>`
     : `<span class="nm">${esc(nm)}</span>`;
@@ -5665,7 +5665,7 @@ function playoffBracket(year){
   const champLogo = champFull ? teamLogoForYear(champFull, year) : null;
   return `<div class="pbwrap"><div class="pbracket">
       <div class="pb-lanehead" style="grid-column:1">
-        ${poLogo?`<img class="pbicon" src="${poLogo}" alt="">`:''}
+        ${poLogo?`<img loading="lazy" decoding="async" class="pbicon" src="${poLogo}" alt="">`:''}
         <h4 class="pbround">${esc(round1)}</h4>
       </div>
       <div class="pb-col" style="grid-column:1">
@@ -5674,14 +5674,14 @@ function playoffBracket(year){
       </div>
       <div class="pb-conn merge" style="grid-column:2"></div>
       <div class="pb-lanehead" style="grid-column:3">
-        ${wsLogo?`<img class="pbicon" src="${wsLogo}" alt="">`:''}
+        ${wsLogo?`<img loading="lazy" decoding="async" class="pbicon" src="${wsLogo}" alt="">`:''}
         <h4 class="pbround">World Series</h4>
       </div>
       <div class="pb-col" style="grid-column:3">${pbMatch('', finalRows, pbScore(p.finalSeries, finalGids, year, 'final'))}</div>
       <div class="pb-conn line" style="grid-column:4"></div>
       <div class="pb-col" style="grid-column:5"><div class="pb-trophy"${champCol.p?` style="--tp:${champCol.p};--ts:${champCol.s}"`:''}>
         <span class="tl">${TROPHY} Champion</span>
-        <div class="pb-champrow">${champLogo?`<img class="pbtrophylogo" src="${champLogo}" alt="">`:''}<span class="tn">${champLabel}</span></div>
+        <div class="pb-champrow">${champLogo?`<img loading="lazy" decoding="async" class="pbtrophylogo" src="${champLogo}" alt="">`:''}<span class="tn">${champLabel}</span></div>
       </div></div>
     </div></div>`;
 }
@@ -5775,7 +5775,7 @@ function renderSeries(year, roundKey){
   const gameRowHTML = (full, runs, win) => {
     const logo = franchiseIsLinkable(full) ? teamLogoForYear(full, year) : null;
     return `<div class="pb-row${win?' win':''}" style="--cd:${teamAccent(full, year)||'var(--line-strong)'}">
-      ${logo?`<img class="pblogo" src="${logo}" alt="">`:'<span class="dot"></span>'}
+      ${logo?`<img loading="lazy" decoding="async" class="pblogo" src="${logo}" alt="">`:'<span class="dot"></span>'}
       ${histTeamLink(full, year)}<b class="gscore">${runs}</b></div>`;
   };
   const gamesHTML = `<div class="game-cards">${gameRows.map(r=>{
@@ -5858,7 +5858,7 @@ function renderOldStandings(chips){
                      '*':'<sup class="seed x" title="clinched postseason berth">x</sup>' };
   const pct = r => (r.W+r.L) ? r.W/(r.W+r.L) : 0;
   const stMark = n => { const lg=teamLogoForYear(n, y); return lg
-    ? `<img class="stlogo" src="${lg}" alt="">`
+    ? `<img loading="lazy" decoding="async" class="stlogo" src="${lg}" alt="">`
     : `<span class="clubdot" style="--cd:${teamAccent(n, y)||'var(--line-strong)'}"></span>`; };
   const tbl = list => {
     const lead = list[0];
@@ -5872,7 +5872,7 @@ function renderOldStandings(chips){
   const html = divs.map(dn=>{
     if(dn==='League') return tbl(data[dn]);
     const dlogo = (DB.divisionLogos||{})[dn];
-    return `<h4 class="divh">${dlogo?`<img class="divlogo${/^(North|South)$/.test(dn)?' wide':''}" src="${dlogo}" alt="${esc(dn)} Division">`:''}<button type="button" class="pname divlink" data-div="${esc(canonicalDivision(dn))}">${esc(dn)} Division</button></h4>${tbl(data[dn])}`;
+    return `<h4 class="divh">${dlogo?`<img loading="lazy" decoding="async" class="divlogo${/^(North|South)$/.test(dn)?' wide':''}" src="${dlogo}" alt="${esc(dn)} Division">`:''}<button type="button" class="pname divlink" data-div="${esc(canonicalDivision(dn))}">${esc(dn)} Division</button></h4>${tbl(data[dn])}`;
   }).join('');
   const hasDiv = divs.some(dn=>dn!=='League');
   app.innerHTML = `
@@ -5917,7 +5917,7 @@ function renderStandings(){
   const divSort = (a,b) => (b.PCT-a.PCT) || (-h2h(a,b)) || (b.DIFF-a.DIFF);
 
   const stMark = n => { const lg=teamLogoForYear(n, standYear); return lg
-    ? `<img class="stlogo" src="${lg}" alt="">`
+    ? `<img loading="lazy" decoding="async" class="stlogo" src="${lg}" alt="">`
     : `<span class="clubdot" style="--cd:${teamAccent(n, standYear)||'var(--line-strong)'}"></span>`; };
   const trow = (r,i,gb,mk)=>`<tr>
     <td class="lft"><span class="rk">${i+1}</span>${stMark(r.name)}<button class="pname" data-t="${esc(r.name)}">${esc(histName(r.name, standYear))}</button>${seedMark[mk]||''}</td>
@@ -5945,7 +5945,7 @@ function renderStandings(){
       const dlogo = (DB.divisionLogos||{})[dn];
       const isDiv = /^(North|South|Brookside|Brentwood)$/.test(dn);
       const dnLabel = `${esc(dn)}${isDiv?' Division':''}`;
-      return `<h4 class="divh">${dlogo?`<img class="divlogo${/^(North|South)$/.test(dn)?' wide':''}" src="${dlogo}" alt="${esc(dn)} Division">`:''}${
+      return `<h4 class="divh">${dlogo?`<img loading="lazy" decoding="async" class="divlogo${/^(North|South)$/.test(dn)?' wide':''}" src="${dlogo}" alt="${esc(dn)} Division">`:''}${
         isDiv ? `<button type="button" class="pname divlink" data-div="${esc(canonicalDivision(dn))}">${dnLabel}</button>` : dnLabel}</h4>
         <div class="tscroll"><table class="dir stand">${thead}
         <tbody>${drows.map((r,i)=>trow(r,i,gb,mk[r.name])).join('')}</tbody></table></div>`;
@@ -6052,7 +6052,7 @@ function renderDivision(canonical){
   };
   const gb = gbf(rows[0]||{W:0,L:0});
   const stMark = n => { const lg=teamLogoForYear(n, divYear); return lg
-    ? `<img class="stlogo" src="${lg}" alt="">`
+    ? `<img loading="lazy" decoding="async" class="stlogo" src="${lg}" alt="">`
     : `<span class="clubdot" style="--cd:${teamAccent(n, divYear)||'var(--line-strong)'}"></span>`; };
   const trow = (r,i)=>`<tr>
     <td class="lft"><span class="rk">${i+1}</span>${stMark(r.name)}<button class="pname" data-t="${esc(r.name)}">${esc(histName(r.name, divYear))}</button>${seedMark[mk[r.name]]||''}</td>
@@ -6089,7 +6089,7 @@ function renderDivision(canonical){
     if(!tm) return '';
     const logo = teamLogoForYear(tm, y);
     const r = standRow(tm, y) || oldRec(tm, y);
-    return `<li>${logo?`<img class="snaplogo" src="${logo}" alt="">`:'<span class="snaplogo" style="background:var(--line)"></span>'}
+    return `<li>${logo?`<img loading="lazy" decoding="async" class="snaplogo" src="${logo}" alt="">`:'<span class="snaplogo" style="background:var(--line)"></span>'}
       <button class="pname" data-t="${esc(tm)}">${esc(histName(tm, y))}</button>
       <span class="dy">${y}</span>${r?`<b>${r.W}–${r.L}</b>`:''}</li>`;
   };
@@ -6215,7 +6215,7 @@ function renderDivision(canonical){
     const yrs = memberYears[tm];
     const span = yrs.length>1 ? `${yrs[0]}–${yrs[yrs.length-1]}` : `${yrs[0]}`;
     const mlogo = teamLogoForYear(tm, yrs[yrs.length-1]);
-    return `<tr><td class="lft">${mlogo?`<img class="stlogo" src="${mlogo}" alt="">`:''}
+    return `<tr><td class="lft">${mlogo?`<img loading="lazy" decoding="async" class="stlogo" src="${mlogo}" alt="">`:''}
       <button class="pname" data-t="${esc(tm)}">${esc(tm)}</button></td>
       <td>${yrs.length}</td><td class="lft">${span}</td></tr>`;
   }).join('');
@@ -6254,7 +6254,7 @@ function renderDivision(canonical){
   const atTbl = atRows.length ? `<div class="tscroll"><table class="dir"><thead><tr>
       <th class="lft">Team</th><th>Seasons</th><th>W</th><th>L</th><th class="mono">PCT</th><th>RF</th><th>RA</th>
       <th title="division titles">Titles</th><th title="postseason berths from this division">Berths</th></tr></thead><tbody>
-      ${atRows.map(a=>`<tr><td class="lft">${teamLogoForYear(a.tm, years[years.length-1])?`<img class="stlogo" src="${teamLogoForYear(a.tm, years[years.length-1])}" alt="">`:''}
+      ${atRows.map(a=>`<tr><td class="lft">${teamLogoForYear(a.tm, years[years.length-1])?`<img loading="lazy" decoding="async" class="stlogo" src="${teamLogoForYear(a.tm, years[years.length-1])}" alt="">`:''}
         <button class="pname" data-t="${esc(a.tm)}">${esc(a.tm)}</button></td>
         <td>${a.yrs}</td><td>${a.W}</td><td>${a.L}</td><td class="mono">${rate(a.W/((a.W+a.L)||1))}</td>
         <td>${a.RF}</td><td>${a.RA}</td><td>${a.titles}</td><td>${a.berths}</td></tr>`).join('')}
@@ -6298,7 +6298,7 @@ function renderDivision(canonical){
 
   app.innerHTML = `
     <button class="back" id="back">← Standings</button>
-    <div class="phead"><div class="hero-row">${dlogo?`<img class="tlogo${dwide?' wide':''}" src="${dlogo}" alt="${esc(dlogoKey)} Division">`:''}<h2>${esc(canonical)} Division</h2></div>
+    <div class="phead"><div class="hero-row">${dlogo?`<img loading="lazy" decoding="async" class="tlogo${dwide?' wide':''}" src="${dlogo}" alt="${esc(dlogoKey)} Division">`:''}<h2>${esc(canonical)} Division</h2></div>
     <span class="yrs">${years[0]}–${years[years.length-1]}${hadOldName?` · known as the ${oldName} Division through 2020`:''}</span></div>
     ${divHistHTML}
     ${chips}
@@ -6353,7 +6353,7 @@ function svBarW(items, low){
 let llistPhotos = false;
 const llHead = n => {
   const pl = P[n];
-  return pl && pl.photo ? `<img class="lphoto" src="${pl.photo}" alt="">`
+  return pl && pl.photo ? `<img loading="lazy" decoding="async" class="lphoto" src="${pl.photo}" alt="">`
     : `<span class="lphoto lphoto-blank">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
 };
 const llist = (t, items, fmt, low) => {
@@ -7035,7 +7035,7 @@ function teamLogoHistory(t){
   if(!hist || hist.length<2) return '';
   const items = hist.slice().sort((a,b)=>a.from-b.from).map(h=>{
     const range = h.to==null ? `${h.from}–Present` : (h.from===h.to ? `${h.from}` : `${h.from}–${h.to}`);
-    return `<div class="logohist-item"><img src="${h.logo}" alt="${esc(t.name)} logo, ${range}"><span>${range}</span></div>`;
+    return `<div class="logohist-item"><img loading="lazy" decoding="async" src="${h.logo}" alt="${esc(t.name)} logo, ${range}"><span>${range}</span></div>`;
   }).join('');
   return `<div class="logohist"><h4>Logo History</h4><div class="logohist-row">${items}</div></div>`;
 }
@@ -7050,7 +7050,7 @@ function historicalLogoHistory(d){
   if(!Array.isArray(hist) || hist.length<2) return '';
   const items = hist.slice().sort((a,b)=>a.from-b.from).map(h=>{
     const range = h.to==null ? `${h.from}–Present` : (h.from===h.to ? `${h.from}` : `${h.from}–${h.to}`);
-    return `<div class="logohist-item"><img src="${h.logo}" alt="${esc(d.full)} logo, ${range}"><span>${range}</span></div>`;
+    return `<div class="logohist-item"><img loading="lazy" decoding="async" src="${h.logo}" alt="${esc(d.full)} logo, ${range}"><span>${range}</span></div>`;
   }).join('');
   return `<div class="logohist"><h4>Logo History</h4><div class="logohist-row">${items}</div></div>`;
 }
@@ -7123,7 +7123,7 @@ function teamAccolades(name){
   const pennants = (entries, cls) => `<div class="acc-grid">${entries.map(e=>{
     const logo = e.div && (DB.divisionLogos||{})[e.div];
     const star = (!logo && cls==='pennant') ? '<span class="acc-star">★</span>' : '';
-    const inner = `${logo?`<img class="acc-divlogo${/^(North|South)$/.test(e.div)?' wide':''}" src="${logo}" alt="${esc(e.div)}">`:''}${star}<span class="acc-yr">${e.year}</span>`;
+    const inner = `${logo?`<img loading="lazy" decoding="async" class="acc-divlogo${/^(North|South)$/.test(e.div)?' wide':''}" src="${logo}" alt="${esc(e.div)}">`:''}${star}<span class="acc-yr">${e.year}</span>`;
     return e.div
       ? `<button type="button" class="acc-pennant ${cls}" data-div="${esc(canonicalDivision(e.div))}">${inner}</button>`
       : `<div class="acc-pennant ${cls}">${inner}</div>`;
@@ -7183,7 +7183,7 @@ function teamDetail(name){
   const g=fr.W+fr.L+fr.T, nSeasons = t.years.length + olds.length, firstYr = olds.length ? olds[0].y : t.firstYear;
   /* the Process page keeps its current blue for every season, including 2017 (Wildcats purple stays on the player circles only) */
   setTeamVars(name, teamYear==='all' || name==='Glenwood Process' ? null : +teamYear);
-  const logoImg = t.logo ? `<img class="tlogo" src="${t.logo}" alt="">` : '';
+  const logoImg = t.logo ? `<img loading="lazy" decoding="async" class="tlogo" src="${t.logo}" alt="">` : '';
   const hero = FRANCHISE_COLORS[name] ? `<div class="thero">
       <div class="hero-row">${logoImg}<h2>${esc(name)}</h2></div>
       <p class="tsub"><b>${fr.W}–${fr.L}</b> regular · ${nSeasons} season${nSeasons>1?'s':''}
@@ -7272,7 +7272,7 @@ function renderHistoricalTeam(d){
   const timeline = FRANCHISE_TIMELINE.find(fr=>fr.full===name);
   const gp = d.w+d.l;
   const hero = `<div class="thero">
-      <div class="hero-row">${logo?`<img class="tlogo" src="${logo}" alt="">`:''}<h2>${esc(name)}</h2></div>
+      <div class="hero-row">${logo?`<img loading="lazy" decoding="async" class="tlogo" src="${logo}" alt="">`:''}<h2>${esc(name)}</h2></div>
       <p class="tsub"><b>${d.w}–${d.l}</b> · ${esc(d.yr)} · ${rate(gp?d.w/gp:NaN)}</p>
     </div>`;
   const erasHtml = timeline ? `<p class="aka">Played as ${timeline.eras.map(e=>
@@ -8770,8 +8770,8 @@ function champsSection(){
     const poLogo = (DB.postseasonLogos||{})[c.y];
     const wsLogo = (DB.worldSeriesLogos||{})[c.y];
     const badges = (poLogo||wsLogo) ? `<div class="champbadges">
-        ${poLogo?`<img class="pobadge" src="${poLogo}" alt="${c.y} Postseason">`:''}
-        ${wsLogo?`<img class="wsbadge" src="${wsLogo}" alt="${c.y} World Series">`:''}
+        ${poLogo?`<img loading="lazy" decoding="async" class="pobadge" src="${poLogo}" alt="${c.y} Postseason">`:''}
+        ${wsLogo?`<img loading="lazy" decoding="async" class="wsbadge" src="${wsLogo}" alt="${c.y} World Series">`:''}
       </div>` : '';
     const CARD_COLOR = {'Glenwood Process':'#3f7be0','Harris Kings':'#ff5a52','Brookside Panthers':'#a50f16'};
     const acc = CARD_COLOR[c.tm] || (c.tm && teamAccent(c.tm, c.y)) || teamAccent(c.full, c.y);
@@ -9235,7 +9235,7 @@ function renderTeamAwards(name){
       <ul class="pa-list">${items}</ul></div>`;
   }).join('');
   const logo = teamLogoForYear(name, new Date().getFullYear());
-  const logoImg = logo ? `<img class="tlogo" src="${logo}" alt="">` : '';
+  const logoImg = logo ? `<img loading="lazy" decoding="async" class="tlogo" src="${logo}" alt="">` : '';
   app.innerHTML = `
     <button class="back" id="back">← ${esc(name)}</button>
     <div class="phead"><div class="hero-row">${logoImg}<h2>${esc(name)} — Awards</h2></div></div>
@@ -9265,7 +9265,7 @@ const LEAGUE_OFFICE_OTHER = [{name:'Griffin Krueger', titles:['League Columnist'
 function officeCard(name, titles, big){
   const pl = P[name];
   const photo = pl && pl.photo
-    ? `<img class="officephoto${big?' big':''}" src="${pl.photo}" alt="">`
+    ? `<img loading="lazy" decoding="async" class="officephoto${big?' big':''}" src="${pl.photo}" alt="">`
     : `<span class="officephoto${big?' big':''} officephoto-blank"></span>`;
   const link = pl ? `<button class="pname officename" data-p="${esc(name)}">${esc(name)}</button>` : esc(name);
   return `<div class="officecard${big?' big':''}">
@@ -9400,7 +9400,7 @@ function buildTicker(){
 const BV_LIST = DB.beavers || [];
 /* team marks: opponents from the data's oppLogos map, the Beavers' own from the tournament record */
 const bvTeamLogo = name => name==='Brookside Beavers' ? ((BV_LIST[0]||{}).logo||'') : (((BV_LIST[0]||{}).oppLogos||{})[name]||'');
-const bvLogoImg = name => { const u = bvTeamLogo(name); return u ? `<img class="bvtl" src="${u}" alt="">` : ''; };
+const bvLogoImg = name => { const u = bvTeamLogo(name); return u ? `<img loading="lazy" decoding="async" class="bvtl" src="${u}" alt="">` : ''; };
 const BV_ALL_GAMES = BV_LIST.flatMap(t=>t.games);
 const BV_INREG = new Set(BV_LIST.flatMap(t=>t.inRegister));
 const bvName = n => BV_INREG.has(n)
@@ -9485,7 +9485,7 @@ function bvRosterGrid(bat, pit, extra){
   const cards = ordered.map(name=>{
     const pl = P[name];
     const photo = pl && pl.photo
-      ? `<img class="officephoto" src="${pl.photo}" alt="">`
+      ? `<img loading="lazy" decoding="async" class="officephoto" src="${pl.photo}" alt="">`
       : `<span class="officephoto officephoto-blank"></span>`;
     return `<div class="officecard">
       ${photo}
@@ -9598,7 +9598,7 @@ function renderBeavers(){
       const tw = t.meta.record.W, tl = t.meta.record.L, tgp = tw+tl;
       const cardLogo = t.eventLogo || t.logo;
       return `<a class="bvtcard" href="${bvTournamentHref(t)}">
-        <div class="bvtlogo">${cardLogo?`<img src="${cardLogo}" alt="">`:''}</div>
+        <div class="bvtlogo">${cardLogo?`<img loading="lazy" decoding="async" src="${cardLogo}" alt="">`:''}</div>
         <div><h4>${esc(bvTournamentLabel(t))}</h4>
         <span class="pmeta">${tw}–${tl} · ${esc(t.meta.location)} · ${tgp} game${tgp===1?'':'s'}${t.meta.mvp?` · ${TROPHY} MVP: ${esc(t.meta.mvp)}`:''}</span></div>
       </a>`;
@@ -9614,7 +9614,7 @@ function renderBeavers(){
         <div class="sub">${two(whip(pTot))} WHIP · ${pTot.pK||0} K · ${ipStr(pTot.IPouts||0)} IP</div></div>
     </div>`;
   const hero = `<div class="thero" style="--tp:#c99a2e;--ts:#fff">
-      <div class="hero-row">${logo?`<img class="tlogo" src="${logo}" alt="">`:''}<h2>Brookside Beavers</h2></div>
+      <div class="hero-row">${logo?`<img loading="lazy" decoding="async" class="tlogo" src="${logo}" alt="">`:''}<h2>Brookside Beavers</h2></div>
       <p class="tsub"><b>${rec.W}–${rec.L}</b> all-time · ${BV_LIST.length} tournament${BV_LIST.length===1?'':'s'}</p>
     </div>`;
 
@@ -9655,7 +9655,7 @@ function renderBeaverTournament(dateKey){
   const tw = t.meta.record.W, tl = t.meta.record.L, tgp = tw+tl;
   const heroLogo = t.eventLogo || t.logo;
   const hero = `<div class="thero" style="--tp:#c99a2e;--ts:#fff">
-      <div class="hero-row">${heroLogo?`<img class="tlogo" src="${heroLogo}" alt="">`:''}<h2>${esc(bvTournamentLabel(t))}</h2></div>
+      <div class="hero-row">${heroLogo?`<img loading="lazy" decoding="async" class="tlogo" src="${heroLogo}" alt="">`:''}<h2>${esc(bvTournamentLabel(t))}</h2></div>
       <p class="tsub"><b>${tw}–${tl}</b> · ${esc(t.meta.location)} · ${esc(t.meta.dateLabel||t.meta.date)}</p>
       ${bvMvpLine(t)}
     </div>`;
@@ -9671,7 +9671,7 @@ function renderBeaverTournament(dateKey){
     <button class="back" id="back">← Brookside Beavers</button>
     ${hero}
     ${overview}
-    ${t.photo?`<img class="champphoto" src="${t.photo}" alt="Brookside Beavers — ${esc(bvTournamentLabel(t))}"${t.photoW?` style="aspect-ratio:${t.photoW}/${t.photoH}"`:''}>`:''}
+    ${t.photo?`<img loading="lazy" decoding="async" class="champphoto" src="${t.photo}" alt="Brookside Beavers — ${esc(bvTournamentLabel(t))}"${t.photoW?` style="aspect-ratio:${t.photoW}/${t.photoH}"`:''}>`:''}
     <h3 class="hsub">Roster</h3>
     ${bvRosterGrid(bat, pit, t.extraRoster)}
     <h3 class="hsub">Batting</h3>
@@ -9889,7 +9889,7 @@ function getDailyGrid(){
   return gridDaily;
 }
 function saveDailyGrid(){ try{ localStorage.setItem('bwb-grid-'+gridDaily.key, JSON.stringify(gridDaily.answers)); }catch(e){} }
-function gridHeadHTML(cat){ return `${cat.logo?`<img class="gcatlogo" src="${cat.logo}" alt="">`:''}<span>${esc(cat.label)}</span>`; }
+function gridHeadHTML(cat){ return `${cat.logo?`<img loading="lazy" decoding="async" class="gcatlogo" src="${cat.logo}" alt="">`:''}<span>${esc(cat.label)}</span>`; }
 /* every name already locked in as a CORRECT answer elsewhere in this grid —
    guessing one of these again for a different square is refused, not just
    discouraged, since the whole point of a 9-square grid is 9 different names */
@@ -10249,7 +10249,7 @@ function saveDailyStatpad(){
 }
 function newPracticeStatpad(){ const {statKey, rows} = pickStatpad(Math.random); return {statKey, rows, answers:{}, guesses:0}; }
 function statpadQualChip(q){
-  return `<span class="spq">${q.logo?`<img class="spqlogo" src="${q.logo}" alt="">`:''}${esc(q.label)}
+  return `<span class="spq">${q.logo?`<img loading="lazy" decoding="async" class="spqlogo" src="${q.logo}" alt="">`:''}${esc(q.label)}
     <i class="spqtag">${q.sameSeason?'that season':'career'}</i></span>`;
 }
 const ORDINAL_TH = n => { const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
@@ -10787,7 +10787,7 @@ function renderB0(){
     const yrs = TEAMS[round.team].years||[];
     const logo = teamLogoForYear(round.team, round.year<=yrs[yrs.length-1] ? round.year : yrs[yrs.length-1]);
     const poolHTML = round.roster.map(p=>b0PlayerRow(p, pickedNames.has(p.name))).join('');
-    bodyHTML = `<div class="b0team">${logo?`<img class="b0logo" src="${logo}" alt="">`:''}
+    bodyHTML = `<div class="b0team">${logo?`<img loading="lazy" decoding="async" class="b0logo" src="${logo}" alt="">`:''}
         <div><h3 class="hsub" style="margin:0">${esc(TEAMS[round.team].nick||round.team)} · ${round.year}
           ${round.isPitcherRound?'<span class="b0pround">Pitcher Round</span>':''}</h3>
         <span class="pmeta">Round ${roundIdx+1} of ${B0_ROSTER} · ${round.roster.length} on this roster
@@ -12156,7 +12156,7 @@ function renderSavantH2H(){
   const teams = Object.keys(rec).filter(a=>{ const t = tot(a); return t.W+t.L>0; })
     .sort((a,b)=>pct(tot(b))-pct(tot(a)) || (tot(b).W+tot(b).L)-(tot(a).W+tot(a).L));
   const short = a => TEAMS[a].nick || a;
-  const logo = a => TEAMS[a].logo ? `<img src="${TEAMS[a].logo}" alt="">` : '';
+  const logo = a => TEAMS[a].logo ? `<img loading="lazy" decoding="async" src="${TEAMS[a].logo}" alt="">` : '';
   const head = teams.map(b=>`<th title="${esc(b)}">${TEAMS[b].logo?logo(b):esc(short(b).slice(0,3))}</th>`).join('');
   const body = teams.map(a=>{
     const cells = teams.map(b=>{
@@ -14528,7 +14528,7 @@ function renderGuess(){
   /* the headshot only appears once the round is over — even blurred, a photo gives away
      things like jersey color, so the box stays a plain "?" until then */
   const photo = done && pl.photo
-    ? `<div class="gphoto"><img src="${pl.photo}" alt="${esc(pl.name)}"></div>`
+    ? `<div class="gphoto"><img loading="lazy" decoding="async" src="${pl.photo}" alt="${esc(pl.name)}"></div>`
     : `<div class="gphoto gphoto-blank"><span>${done?esc(pl.name.split(' ').map(w=>w[0]).join('')):'?'}</span></div>`;
   const missed = pz.guesses.map((g,i)=> g===pz.name ? '' : `<span class="gmiss">${g?esc(g):'Skipped'}</span>`).join('');
   const form = done ? '' : `<form class="gpform" id="guessForm" autocomplete="off">
