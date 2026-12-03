@@ -12702,7 +12702,9 @@ let _warMap = null;
 const svpWARMetric = mode => ['WAR', (row, name)=>{
   if(!_warMap){ _warMap = new Map(); warRows().forEach(r=>_warMap.set(r.n+'|'+r.y, r)); }
   const r = _warMap.get(name+'|'+row.year); return r ? (mode==='bat' ? r.hit : r.pit) : NaN; }, v=>isFinite(v)?warNum(v):'—', false];
-const svrkStats = mode => (mode==='bat' ? SVP_BAT : SVP_PIT).concat([svpWARMetric(mode), svpGSMetric(mode)]).map(([lab,fn,fmt,low])=>({lab, fn, fmt, low, rate:true}));
+/* the home panel keeps its stat buttons to one row; the full Percentile Rankings page still has every stat */
+const SVRK_SKIP = {bat:['ISO','BB%','K%','HR%'], pit:['BB%','K-BB%','OPP AVG']};
+const svrkStats = mode => (mode==='bat' ? SVP_BAT : SVP_PIT).concat([svpWARMetric(mode), svpGSMetric(mode)]).filter(m=>!SVRK_SKIP[mode].includes(m[0])).map(([lab,fn,fmt,low])=>({lab, fn, fmt, low, rate:true}));
 function svpRankPanelInner(){
   svrk.year = SVP_YEARS[SVP_YEARS.length-1];     // always the current season, so the other tabs are where you go for history
   const y = svrk.year, mode = svrk.mode, list = svrkStats(mode);
