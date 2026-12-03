@@ -5286,7 +5286,7 @@ const FRANCHISE_SUMMARY = [
   {t:'Kraken',          f:'Brookside Kraken',             w:251,l:97, pct:.721, yr:'2012–Pres', ws:3,wsa:7, dv:9, po:14,wsz:14,as:28, por:'14–15'},
   {t:'Gladiators',      f:'Brentwood Gladiators',         w:54, l:36, pct:.600, yr:'2021–Pres', ws:2,wsa:2, dv:1, po:5, wsz:5, as:11, por:'7–6'},
   {t:'The Process',     f:'Glenwood Process',             w:70, l:33, pct:.680, yr:'2017–2021', ws:1,wsa:2, dv:2, po:5, wsz:5, as:4,  por:'5–5'},
-  {t:'Kings',           f:'Harris Kings',                 w:30, l:63, pct:.323, yr:'2018–2021, 2026–Pres', ws:2,wsa:2, dv:0, po:2, wsz:2, as:5, por:'6–1'},
+  {t:'Kings',           f:'Harris Kings',                 w:30, l:63, pct:.323, yr:'2018–2021, 2026–Pres', ws:2,wsa:2, dv:0, po:2, wsz:1, as:5, por:'6–1'},
   {t:'Shock',           f:'Shelton Shock',               w:34, l:26, pct:.567, yr:'2022–2024, 2026–Pres', ws:1,wsa:2, dv:1, po:3, wsz:3, as:7, por:'5–3'},
   {t:'Sox',             f:null, full:'Davenport Sox',      w:12, l:3,  pct:.800, yr:'2012',      dvPre:1, ws:1,wsa:1, dv:1, po:1, wsz:1, as:1,  por:'2–0'},
   {t:'Lavahogs',        f:'Beaver Brook Lavahogs',        w:128,l:130,pct:.496, yr:'2012–2020', ws:0,wsa:2, dv:2, po:4, wsz:5, as:11, por:'2–6'},
