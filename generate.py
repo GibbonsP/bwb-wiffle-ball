@@ -422,15 +422,19 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .tlogo-mini{width:18px;height:18px;object-fit:contain;margin-right:6px;vertical-align:middle;border-radius:3px}
 .fdotlogo{width:26px;height:26px;object-fit:contain;margin-right:8px;vertical-align:middle}
 .tl-wrap{margin:34px 0}
-.tmcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 8px}
-.tmcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer;font:inherit;text-align:center}
+.tmcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:6px 0 8px}
+.tmdiv{margin-bottom:18px}
+.tmdivh{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase}
+.tmdivlogo{width:34px;height:34px;object-fit:contain}
+@media (max-width:520px){.tmcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.tmcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:22px 10px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer;font:inherit;text-align:center}
 .tmcard,.tmcard *{text-decoration:none}
 .tmcard-sub .trophy{color:#c99a2e}
 .tmcard:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.14)}
-.tmcard-logo{width:56px;height:56px;object-fit:contain;margin-bottom:4px}
-.tmcard-name{font-weight:700;font-size:.95rem}
-.tmcard-rec{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
-.tmcard-sub{font-size:.72rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px}
+.tmcard-logo{width:96px;height:96px;object-fit:contain;margin-bottom:8px}
+.tmcard-name{font-weight:700;font-size:1.1rem}
+.tmcard-rec{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.tmcard-sub{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px}
 .tmcard-ws{display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .tmcard-sub .trophy{width:1.15em;height:1.15em}
 .tmsub{margin:18px 0 6px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -5439,19 +5443,26 @@ function renderTeams(){
     <th class="mono" title="All-time postseason record">PO Rec</th>
   </tr></thead><tbody>${rows}</tbody></table></div>`;
   const activeF = FRANCHISE_SUMMARY.filter(isActive), formerF = FRANCHISE_SUMMARY.filter(d=>!isActive(d));
-  const tcards = activeF.map(d=>{
+  const tcardOf = d=>{
     const key = d.f || d.full, logo = (d.f && TEAMS[d.f] && TEAMS[d.f].logo) || franchiseLogoDefault(d.t);
     return `<button class="tmcard" data-t="${esc(key)}">${logoIcon(logo,'','tmcard-logo')}
       <span class="tmcard-name">${esc(d.t)}</span>
       <span class="tmcard-rec">${d.w}–${d.l}</span>
       <span class="tmcard-sub"><span class="tmcard-ws">${d.ws?`${TROPHY} ${d.ws} title${d.ws>1?'s':''}`:'No titles'}</span><span>${esc(d.yr)}</span></span></button>`;
+  };
+  const divOfF = d => divisionOf(d.f || d.full, LATEST_YEAR) || 'Other';
+  const divNames = [...new Set(activeF.map(divOfF))].sort((a,b)=>b.localeCompare(a));   // Brookside first, as everywhere else
+  const tcards = divNames.map(dn=>{
+    const dl = (DB.divisionLogos||{})[dn.replace(/ Division$/,'')];
+    return `<div class="tmdiv"><h4 class="tmdivh">${dl?logoIcon(dl,'','tmdivlogo'):''}${esc(dn.replace(/ Division$/,''))} Division</h4>
+      <div class="tmcards">${activeF.filter(d=>divOfF(d)===dn).map(tcardOf).join('')}</div></div>`;
   }).join('');
 
   const statRows = TEAMNAMES.map(teamRowVals).sort((a,b)=>b.W-a.W);
 
   app.innerHTML = `
     <div class="phead"><h2>Teams</h2></div>
-    <div class="tmcards">${tcards}</div>
+    ${tcards}
     <h3 class="hsub">Franchise Summary</h3>
     <h4 class="tmsub">Active franchises</h4>
     ${summaryTable(sumRowsFor(activeF))}
