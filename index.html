@@ -5427,10 +5427,10 @@ function franchiseTimeline(){
 }
 
 function teamStatTable(cols, rows){
-  const th=cols.map(([k,l,s])=>`<th class="${s==='r'?'mono':''} ${s==='s'?'lft':''}">${l}</th>`).join('');
+  const th=cols.map(([k,l,s])=>`<th class="${s==='s'?'lft':''}">${l}</th>`).join('');
   const body=rows.map(r=>'<tr>'+cols.map(([k,l,s],i)=>{
     if(i===0) return `<td class="lft"><span class="tmcell">${oppLogo(r.name, ALL_YEARS[ALL_YEARS.length-1])}<button class="pname" data-t="${esc(r.name)}">${esc(r.name)}</button></span></td>`;
-    return `<td class="${s==='r'?'mono':''}">${cell(r[k],s,k)}</td>`;
+    return `<td>${cell(r[k],s,k)}</td>`;
   }).join('')+'</tr>').join('');
   return `<div class="tscroll"><table class="dir sortable"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -5446,17 +5446,17 @@ function renderTeams(){
     const logo = (d.f && TEAMS[d.f] && TEAMS[d.f].logo) || franchiseLogoDefault(d.t);
     return `<tr>
       <td class="lft">${logoIcon(logo,'','fdotlogo')}${link}</td>
-      <td>${d.w}</td><td>${d.l}</td><td class="mono">${rate(d.pct)}</td>
+      <td>${d.w}</td><td>${d.l}</td><td>${rate(d.pct)}</td>
       <td class="lft">${esc(d.yr)}</td>
       <td>${d.ws}</td><td>${d.wsa}</td><td>${d.dv}</td><td>${d.po}</td><td>${d.wsz}</td><td>${d.as}</td>
-      <td class="mono">${esc(d.por)}</td></tr>`;
+      <td>${esc(d.por)}</td></tr>`;
   }).join('');
   const summaryTable = rows => `<div class="tscroll"><table class="dir sortable fsum"><thead><tr>
-    <th class="lft">Team</th><th>W</th><th>L</th><th class="mono">PCT</th><th class="lft">Years</th>
+    <th class="lft">Team</th><th>W</th><th>L</th><th>PCT</th><th class="lft">Years</th>
     <th title="World Series titles">Titles</th><th title="World Series appearances">Finals</th>
     <th title="Division titles">Div Titles</th><th title="Postseason appearances">Playoffs</th>
     <th title="Winning seasons">Winning Seasons</th><th title="All-Star selections">All-Stars</th>
-    <th class="mono" title="All-time postseason record">Postseason</th>
+    <th title="All-time postseason record">Postseason</th>
   </tr></thead><tbody>${rows}</tbody></table></div>`;
   const activeF = FRANCHISE_SUMMARY.filter(isActive), formerF = FRANCHISE_SUMMARY.filter(d=>!isActive(d));
   const tcardOf = d=>{
