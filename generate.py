@@ -356,6 +356,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apop .pname{font:inherit;font-weight:600}
 .apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a;text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
 .apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
+.apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
@@ -4573,7 +4574,9 @@ function accoladePills(pl){
   const GOLD = ['MVP','CY Young','World Series'];
   /* the league's annual awards take the club's primary colour; every other honor takes its secondary */
   const PRIMARY = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Postseason MVP'];
-  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${GOLD.includes(label)?' gold':PRIMARY.includes(label)?'':' sec'}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
+  const GREY = ['All-Star','All-Star Game MVP','HR Derby Champion','Home Run Derby Champion'], GRAD = ['Player of the Series','Player of the Week'];
+  const kind = label => GOLD.includes(label) ? 'gold' : GREY.includes(label) ? 'asg' : GRAD.includes(label) ? 'grad' : PRIMARY.includes(label) ? '' : 'sec';
+  const pill = (label, count, cls, pop) => `<span class="apill${cls?' '+cls:''}${kind(label)?' '+kind(label):''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
@@ -4601,15 +4604,21 @@ function accoladePills(pl){
   /* prestige order: the headline honors first, then the rest */
   const PO = ['MVP','CY Young','World Series','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','National Batting Champion','National Home Run King','NWLA All-Hitting Team','NWLA All-Pitching Team','NWLA All-Fielding Team','NWLA All-Rookie Team','Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
   const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
-  out.sort((a,b)=>rank(a)-rank(b));
+  /* grouped by colour: gold, club primary, club secondary, gradient, then the grey All-Star family; prestige order inside each group */
+  const GR = ['gold','','sec','grad','asg'], grp0 = h => { const m = /class="apill([^"]*)"/.exec(h)||[,''], c = m[1].trim().split(/\s+/).filter(Boolean); const k = ['gold','asg','grad','sec'].find(x=>c.includes(x)) || ''; return GR.indexOf(k); };
+  out.sort((a,b)=>grp0(a)-grp0(b) || rank(a)-rank(b));
   /* the tiles use the latest club's primary colour; white or dark text is picked for contrast */
   let gs = '';
   { const lt = latestTeam(pl), c = lt && colorsFor(String(lt).split(' / ').pop(), latestYear(pl));
     if(c && c.p){
       const mix = (a,b,t) => { const x=_hx(a), y=_hx(b); return '#'+x.map((v,i)=>Math.round(v*(1-t)+y[i]*t).toString(16).padStart(2,'0')).join(''); };
       const t = _cr('#ffffff', c.p) >= _cr('#0d1b2e', c.p) ? '#ffffff' : '#0d1b2e';
-      const sc = c.s || c.p, st = _cr('#ffffff', sc) >= _cr('#0d1b2e', sc) ? '#ffffff' : '#0d1b2e';
-      gs = ` style="--pg1:${c.p};--pg2:${c.p};--pgt:${t};--pgb:${mix(c.p,'#000000',.35)};--ps1:${sc};--pst:${st};--psb:${mix(sc,'#000000',.3)}"`;
+      const sc = c.s || c.p;
+      const okT = (tt,a,b) => _cr(tt,a)>=3.6 && _cr(tt,b)>=3.6;
+      let ge = sc, gt = okT('#ffffff',c.p,ge) ? '#ffffff' : okT('#0d1b2e',c.p,ge) ? '#0d1b2e' : null;
+      if(!gt){ ge = mix(sc, c.p, .55); gt = okT('#ffffff',c.p,ge) ? '#ffffff' : okT('#0d1b2e',c.p,ge) ? '#0d1b2e' : (_lum(mix(c.p,ge,.5))>.3 ? '#0d1b2e' : '#ffffff'); }
+      const st = _cr('#ffffff', sc) >= _cr('#0d1b2e', sc) ? '#ffffff' : '#0d1b2e';
+      gs = ` style="--pg1:${c.p};--pg2:${c.p};--pgt:${t};--pgb:${mix(c.p,'#000000',.35)};--ps1:${sc};--pst:${st};--psb:${mix(sc,'#000000',.3)};--pge:${ge};--pgg:${gt}"`;
     } }
   return out.length ? `<div class="apills"${gs}>${out.join('')}</div>` : '';
 }
