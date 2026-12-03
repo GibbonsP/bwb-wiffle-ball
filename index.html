@@ -4578,19 +4578,28 @@ function accoladePills(pl){
   const perf = nh.filter(x=>x.perfect);
   if(nh.length) out.push(pill('No-Hitter', nh.length, '', nhList(nh)));
   if(perf.length) out.push(pill('Perfect Game', perf.length, '', nhList(perf)));
+  /* NWLA tournament honors, then Player of the Series / Week */
+  const nwG = {};
+  ((typeof NWLA_BY_PLAYER!=='undefined' && NWLA_BY_PLAYER[pl.name]) || []).forEach(e=>{ (nwG[e.label] = nwG[e.label] || []).push(e); });
+  Object.keys(nwG).forEach(k=>{
+    const label = /^(National|NWLA)/.test(k) ? k : 'NWLA '+k;
+    out.push(pill(label, nwG[k].length, '', `<div class="apys">${nwG[k].slice().sort((a,b)=>b.year-a.year).map(e=>`<span class="apy">${e.year}${e.tier?' · '+NWLA_TIER_LABEL[e.tier]:''}</span>`).join('')}</div>`));
+  });
+  const wkRows = a => `<div class="apys">${a.slice().sort((x,y)=>y.year-x.year || y.week-x.week).map(e=>`<span class="apy">${e.year} · Wk ${e.week}</span>`).join('')}</div>`;
+  const sH = (typeof SERIES_BY_PLAYER!=='undefined' && SERIES_BY_PLAYER[pl.name]) || [], wH = (typeof WEEKLY_BY_PLAYER!=='undefined' && WEEKLY_BY_PLAYER[pl.name]) || [];
+  if(sH.length) out.push(pill('Player of the Series', sH.length, '', wkRows(sH)));
+  if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkRows(wH)));
   /* prestige order: the headline honors first, then the rest */
-  const PO = ['MVP','CY Young','World Series','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','No-Hitter','Perfect Game'];
+  const PO = ['MVP','CY Young','World Series','Postseason MVP','Rookie of the Year','All-Star','All-Star Game MVP','Silver Slugger','Golden Hands','Batting Title','Home Run King','HR Derby Champion','Reliever of the Year','Comeback Player of the Year','Manager of the Year','National Batting Champion','National Home Run King','NWLA All-Hitting Team','NWLA All-Pitching Team','NWLA All-Fielding Team','NWLA All-Rookie Team','Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
   const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
   out.sort((a,b)=>rank(a)-rank(b));
-  /* the tiles take a gradient from the latest club's primary colour to its secondary; the text colour is picked so it reads on both ends */
+  /* the tiles use the latest club's primary colour; white or dark text is picked for contrast */
   let gs = '';
   { const lt = latestTeam(pl), c = lt && colorsFor(String(lt).split(' / ').pop(), latestYear(pl));
-    if(c && c.p && c.s){
+    if(c && c.p){
       const mix = (a,b,t) => { const x=_hx(a), y=_hx(b); return '#'+x.map((v,i)=>Math.round(v*(1-t)+y[i]*t).toString(16).padStart(2,'0')).join(''); };
-      const DARK = '#0d1b2e', ok = (t,a,b) => _cr(t,a)>=3.6 && _cr(t,b)>=3.6;
-      let p = c.p, e = c.s, t = ok('#ffffff',p,e) ? '#ffffff' : ok(DARK,p,e) ? DARK : null;
-      if(!t){ e = mix(c.s, c.p, .55); t = ok('#ffffff',p,e) ? '#ffffff' : ok(DARK,p,e) ? DARK : (_lum(mix(p,e,.5))>.3 ? DARK : '#ffffff'); }
-      gs = ` style="--pg1:${p};--pg2:${e};--pgt:${t};--pgb:${mix(p,'#000000',.35)}"`;
+      const t = _cr('#ffffff', c.p) >= _cr('#0d1b2e', c.p) ? '#ffffff' : '#0d1b2e';
+      gs = ` style="--pg1:${c.p};--pg2:${c.p};--pgt:${t};--pgb:${mix(c.p,'#000000',.35)}"`;
     } }
   return out.length ? `<div class="apills"${gs}>${out.join('')}</div>` : '';
 }
