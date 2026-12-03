@@ -4630,7 +4630,7 @@ function accoladePills(pl){
      NWLA honors, then series & weekly awards */
   const lab = h => { const m = /data-k="([^"]*)"/.exec(h); return m ? m[1].replace(/&amp;/g,'&') : ''; };
   const cnt = h => { const m = /data-n="(\d+)"/.exec(h); return m ? +m[1] : 1; };
-  const catOf = h => { const l = lab(h); return l==='World Series' ? 'ch' : /^(NWLA|National)/.test(l) ? 'nw' : (l==='Player of the Series'||l==='Player of the Week') ? 'wk' : 'aw'; };
+  const catOf = h => { const l = lab(h); return /^(NWLA|National)/.test(l) ? 'nw' : (l==='Player of the Series'||l==='Player of the Week') ? 'wk' : 'aw'; };
   const GROUPS = [['ch','Championships'],['aw','Awards'],['nw','NWLA Awards'],['wk','Series & Weekly Awards']];
   const blocks = GROUPS.map(([k,title])=>{
     const items = out.filter(h=>catOf(h)===k); if(!items.length) return '';
@@ -5361,7 +5361,7 @@ function franchiseTimeline(){
 function teamStatTable(cols, rows){
   const th=cols.map(([k,l,s])=>`<th class="${s==='r'?'mono':''} ${s==='s'?'lft':''}">${l}</th>`).join('');
   const body=rows.map(r=>'<tr>'+cols.map(([k,l,s],i)=>{
-    if(i===0) return `<td class="lft"><button class="pname" data-t="${esc(r.name)}">${esc(r.name)}</button></td>`;
+    if(i===0) return `<td class="lft"><span class="tmcell">${oppLogo(r.name, ALL_YEARS[ALL_YEARS.length-1])}<button class="pname" data-t="${esc(r.name)}">${esc(r.name)}</button></span></td>`;
     return `<td class="${s==='r'?'mono':''}">${cell(r[k],s,k)}</td>`;
   }).join('')+'</tr>').join('');
   return `<div class="tscroll"><table class="dir sortable"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
@@ -5853,7 +5853,7 @@ function renderStandings(){
     const ph=((s&&s.roster)||[]).filter(e=>e[phKey]).map(e=>e[phKey]);
     return {name:r.name, made:ph.length>0, ...sumRows(ph)};
   }).filter(a=> standPhase==='reg' || a.made);
-  const nk = n => `<button class="pname" data-t="${esc(n)}">${esc(histName(n, standYear))}</button>`;
+  const nk = n => `<span class="tmcell">${oppLogo(n, standYear)}<button class="pname" data-t="${esc(n)}">${esc(histName(n, standYear))}</button></span>`;
   const league = sumRows(agg);
   const phaseLabel = standPhase==='post' ? 'Postseason' : 'Regular Season';
   const teamPhaseToggle = `<div class="segs post" role="group" aria-label="Team stats phase">
@@ -6145,7 +6145,7 @@ function renderDivision(canonical){
         <td>${a.RF}</td><td>${a.RA}</td><td>${a.titles}</td><td>${a.berths}</td></tr>`).join('')}
       </tbody></table></div>` : '';
   const recLine = (lbl, o, val) => o ? `<li><span class="dy">${esc(lbl)}</span>
-      <button class="pname" data-t="${esc(o.r.name)}">${esc(histName(o.r.name, o.y))}</button>
+      <span class="tmcell">${oppLogo(o.r.name, o.y)}<button class="pname" data-t="${esc(o.r.name)}">${esc(histName(o.r.name, o.y))}</button></span>
       <span class="dy">${o.y}</span><b>${val}</b></li>` : '';
   const recsHTML = `<ol class="divchamps">
       ${recLine('Best record', bestPct, `${bestPct?bestPct.r.W+'–'+bestPct.r.L:''}`)}
