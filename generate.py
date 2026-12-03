@@ -328,7 +328,9 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .phead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .phead h2{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.8rem,5vw,2.8rem);
   margin:0;letter-spacing:.01em}
-.apills{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:32px;gap:5px;margin:4px 0 14px}
+.apwrap{flex:0 0 100%;min-width:0;margin:4px 0 14px}
+.aplab{margin:0 0 10px;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.apills{min-width:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:32px;gap:5px;margin:0}
 @media (max-width:900px){.apills{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:520px){.apills{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .apill{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pg2,var(--tc,var(--accent))) 125%);color:var(--pgt,#fff);font-weight:600;font-size:.72rem;line-height:1.05;letter-spacing:.01em;text-align:center;padding:2px 6px;border-radius:5px;border:1px solid var(--pgb,color-mix(in srgb,var(--tc,var(--accent)) 70%,#000));cursor:default}
@@ -4629,7 +4631,7 @@ function accoladePills(pl){
       const st = _cr('#ffffff', sc) >= _cr('#0d1b2e', sc) ? '#ffffff' : '#0d1b2e';
       gs = ` style="--pg1:${c.p};--pg2:${c.p};--pgt:${t};--pgb:${mix(c.p,'#000000',.35)};--ps1:${sc};--pst:${st};--psb:${mix(sc,'#000000',.3)};--pge:${ge};--pgg:${gt}"`;
     } }
-  return out.length ? `<div class="apills"${gs}>${out.join('')}</div>` : '';
+  return out.length ? `<div class="apwrap"${gs}><h4 class="aplab">Accolades</h4><div class="apills">${out.join('')}</div></div>` : '';
 }
 /* pills: keep the card on screen, and let a tap open and close it on touch screens */
 document.addEventListener('click', e=>{
