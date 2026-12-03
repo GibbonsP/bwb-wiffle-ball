@@ -13715,7 +13715,7 @@ function renderSavantWAR(){
   if(/^e[0-9]+$/.test(svpWAR.year)){ if(!SVP_ERAS[+svpWAR.year.slice(1)]) svpWAR.year = 'all'; }
   else if(svpWAR.year!=='all' && !years.includes(+svpWAR.year)) svpWAR.year = 'all';
   const eraOf = /^e[0-9]+$/.test(svpWAR.year) ? SVP_ERAS[+svpWAR.year.slice(1)] : null;
-  const yearOk = r => svpWAR.year==='all' || (eraOf ? r.y>=eraOf.from && r.y<=eraOf.to : String(r.y)===String(svpWAR.year));
+  const yearOk = r => svpWAR.view!=='best' || svpWAR.year==='all' || (eraOf ? r.y>=eraOf.from && r.y<=eraOf.to : String(r.y)===String(svpWAR.year));
   const chip = (attr, val, lab, on) => `<button ${attr}="${val}" aria-pressed="${on}">${lab}</button>`;
   const key = {total:'war', hit:'hit', pit:'pit'}[svpWAR.type] || 'war';
   const typeChips = `<div class="chips svpmodes">${chip('data-wrt','total','Combined',svpWAR.type==='total')}${chip('data-wrt','hit','Hitting',svpWAR.type==='hit')}${chip('data-wrt','pit','Pitching',svpWAR.type==='pit')}</div>`;
@@ -13753,11 +13753,11 @@ function renderSavantWAR(){
   svpShell('war', `
     <p class="gsdef"><b>WAR</b> (wins above replacement) is one number for how many wins a player added over a replacement-level player, hitting, pitching and fielding together. Zero is a player any team could have picked up for free, and every season is measured against its own league, so a 2017 and a 2022 season can be compared.</p>
     <div class="chips svpmodes">${chip('data-wrv','best','Best seasons',svpWAR.view==='best')}${chip('data-wrv','career','Career',svpWAR.view==='career')}${chip('data-wrv','log','Player log',svpWAR.view==='log')}</div>
-    <div class="svpform">${svpWAR.view==='log' ? '' : yearSel}</div>
+    <div class="svpform">${svpWAR.view==='best' ? yearSel : ''}</div>
     ${body}
     <p class="smeta">Regular season only. Hitting is each player's batting line against a league-average hitter in the same plate appearances, pitching is runs allowed per out against the league's rate, and fielding is credited only from 2022, when fielding was recorded, with no adjustment for position. Runs are turned into wins at each season's own rate, and replacement level is set so that a season's WAR adds up to about 41% of its games. ${all.some(r=>r.est)?'* 2016 has no box scores, so part of that line is estimated. ':''}WAR counts what a player did, so a few games of great play is worth less than a full year of good play.</p>`);
   app.querySelectorAll('table.svgs').forEach(t=>{ const h0 = t.tHead.rows[0].cells[0]; if(h0.textContent.trim()==='#') h0.setAttribute('data-nosort',''); makeSortable(t); });
-  app.querySelectorAll('[data-wrv]').forEach(b=>b.addEventListener('click',()=>{ svpWAR.view = b.dataset.wrv; if(svpWAR.view==='log') svpWAR.year = 'all'; renderSavantWAR(); }));
+  app.querySelectorAll('[data-wrv]').forEach(b=>b.addEventListener('click',()=>{ svpWAR.view = b.dataset.wrv; if(svpWAR.view!=='best') svpWAR.year = 'all'; renderSavantWAR(); }));
   app.querySelectorAll('[data-wrt]').forEach(b=>b.addEventListener('click',()=>{ svpWAR.type = b.dataset.wrt; renderSavantWAR(); }));
   const ys = document.getElementById('wrYear'); if(ys) ys.addEventListener('change', e=>{ svpWAR.year = e.target.value; renderSavantWAR(); });
   const pl = document.getElementById('wrPlayer'); if(pl) pl.addEventListener('change', e=>{ svpWAR.player = e.target.value; renderSavantWAR(); });
