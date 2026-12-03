@@ -13724,8 +13724,7 @@ function renderSavantWAR(){
   const chip = (attr, val, lab, on) => `<button ${attr}="${val}" aria-pressed="${on}">${lab}</button>`;
   const key = {total:'war', hit:'hit', pit:'pit'}[svpWAR.type] || 'war';
   const typeChips = `<div class="chips svpmodes">${chip('data-wrt','total','Combined',svpWAR.type==='total')}${chip('data-wrt','hit','Hitting',svpWAR.type==='hit')}${chip('data-wrt','pit','Pitching',svpWAR.type==='pit')}</div>`;
-  const eraOpts = SVP_ERAS.map((e,i)=>`<option value="e${i}"${svpWAR.year==='e'+i?' selected':''}>${e.from}–${e.to}</option>`).join('');
-  const yearSel = `<label>Season <select id="wrYear"><option value="all"${svpWAR.year==='all'?' selected':''}>${svpWAR.view==='career'?'Careers':'All seasons'}</option>${eraOpts}${years.map(y=>`<option value="${y}"${String(svpWAR.year)===String(y)?' selected':''}>${y}</option>`).join('')}</select></label>`;
+  const yearSel = `<label>Season <select id="wrYear"><option value="all"${svpWAR.year==='all'?' selected':''}>${svpWAR.view==='career'?'Careers':'All seasons'}</option>${years.map(y=>`<option value="${y}"${String(svpWAR.year)===String(y)?' selected':''}>${y}</option>`).join('')}</select></label>`;
   const cellHdr = '<th class="gsx" title="Wins from hitting, above a replacement-level hitter">Hit</th><th class="gsx" title="Wins from pitching, above a replacement-level pitcher">Pit</th><th class="gsx" title="Wins from fielding (2022 on)">Fld</th>';
   let body = '';
   if(svpWAR.view==='best' || svpWAR.view==='career'){
