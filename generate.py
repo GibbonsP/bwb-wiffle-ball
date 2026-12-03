@@ -961,7 +961,7 @@ sup.seed.x{color:var(--clay)}
 .pb-row .dot{width:9px;height:9px;border-radius:2px;background:var(--cd,var(--line-strong));flex:none}
 .pblogo{width:22px;height:22px;object-fit:contain;flex:none}
 .pb-row .pname,.pb-row span.nm{font:inherit;color:inherit;text-align:left}
-.pb-row.win{font-weight:700;background:color-mix(in srgb,var(--cd,var(--accent)) 12%,transparent)}
+.pb-row.win{font-weight:700;background:color-mix(in srgb,var(--cd,var(--accent)) 26%,transparent);box-shadow:inset 3px 0 0 var(--cd,var(--accent))}
 .pb-row.win::after{content:"›";margin-left:auto;padding-left:8px;color:var(--cd,var(--accent));font-weight:700}
 .gscore{margin-left:auto;font-variant-numeric:tabular-nums}
 .game-cards{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:20px}
@@ -1289,7 +1289,7 @@ sup.seed.x{color:var(--clay)}
 .pb-trophy{display:flex;flex-direction:column;gap:9px;padding:24px 28px;border-radius:10px;min-width:240px;
   background:linear-gradient(115deg,var(--tp,var(--gold)),color-mix(in srgb,var(--tp,var(--gold)) 62%,#000));
   color:var(--ts,#fff);box-shadow:var(--shadow)}
-.pb-trophy .tl{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;opacity:.85}
+.pb-trophy .tl{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;opacity:.95}
 .pb-champrow{display:flex;align-items:center;gap:14px}
 .pbtrophylogo{width:64px;height:64px;object-fit:contain;flex:none}
 .pb-trophy .tn{font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.9rem;font-weight:700;line-height:1.1}
@@ -5645,6 +5645,13 @@ function pbScore(games, gids, year, seriesKey){
 function pbMatch(title, rows, score){
   return `<div class="pb-match">${title?`<h5>${esc(title)}</h5>`:''}${rows}${score||''}</div>`;
 }
+/* readable text colour on a team-colour fill: white or near-black, whichever contrasts more */
+function trophyInk(hex){
+  const m=/^#?([0-9a-f]{6})$/i.exec(hex||''); if(!m) return '#fff';
+  const n=parseInt(m[1],16), lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+  const L=.2126*lin(n>>16&255)+.7152*lin(n>>8&255)+.0722*lin(n&255);
+  return (1.05)/(L+.05) >= (L+.05)/.05 ? '#fff' : '#111';
+}
 function playoffBracket(year){
   const p = PLAYOFFS[String(year)];
   if(!p) return '';
@@ -5683,7 +5690,7 @@ function playoffBracket(year){
       </div>
       <div class="pb-col" style="grid-column:3">${pbMatch('', finalRows, pbScore(p.finalSeries, finalGids, year, 'final'))}</div>
       <div class="pb-conn line" style="grid-column:4"></div>
-      <div class="pb-col" style="grid-column:5"><div class="pb-trophy"${champCol.p?` style="--tp:${champCol.p};--ts:${champCol.s}"`:''}>
+      <div class="pb-col" style="grid-column:5"><div class="pb-trophy"${champCol.p?` style="--tp:${champCol.p};--ts:${trophyInk(champCol.p)}"`:''}>
         <span class="tl">${TROPHY} Champion</span>
         <div class="pb-champrow">${champLogo?`<img loading="lazy" decoding="async" class="pbtrophylogo" src="${champLogo}" alt="">`:''}<span class="tn">${champLabel}</span></div>
       </div></div>
