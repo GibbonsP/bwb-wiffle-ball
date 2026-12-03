@@ -12682,14 +12682,19 @@ function svpHubTop(pv){
 }
 /* ---- Savant home, Player Rankings panel: top ten hitters or pitchers in a chosen stat and season ---- */
 const svrk = {mode:'bat', stat:{bat:'wRC+', pit:'ERA+'}, year:null};
-const svrkStats = mode => (mode==='bat' ? SVP_BAT : SVP_PIT).map(([lab,fn,fmt,low])=>({lab, fn, fmt, low, rate:true}));
+/* WAR for the home rankings: the hitting part for hitters and the pitching part for pitchers, like Game Score here; the full line is on the WAR page */
+let _warMap = null;
+const svpWARMetric = mode => ['WAR', (row, name)=>{
+  if(!_warMap){ _warMap = new Map(); warRows().forEach(r=>_warMap.set(r.n+'|'+r.y, r)); }
+  const r = _warMap.get(name+'|'+row.year); return r ? (mode==='bat' ? r.hit : r.pit) : NaN; }, v=>isFinite(v)?warNum(v):'—', false];
+const svrkStats = mode => (mode==='bat' ? SVP_BAT : SVP_PIT).concat([svpWARMetric(mode), svpGSMetric(mode)]).map(([lab,fn,fmt,low])=>({lab, fn, fmt, low, rate:true}));
 function svpRankPanelInner(){
   svrk.year = SVP_YEARS[SVP_YEARS.length-1];     // always the current season, so the other tabs are where you go for history
   const y = svrk.year, mode = svrk.mode, list = svrkStats(mode);
   const m = list.find(x=>x.lab===svrk.stat[mode]) || list[0];
   const pool = svpEntries(y), qual = pool.filter(e=>svpQual(mode, e.row));
-  const field = qual.map(e=>m.fn(e.row)).filter(isFinite);
-  const rows = qual.map(e=>({e, v:m.fn(e.row)})).filter(x=>isFinite(x.v))
+  const field = qual.map(e=>m.fn(e.row, e.name)).filter(isFinite);
+  const rows = qual.map(e=>({e, v:m.fn(e.row, e.name)})).filter(x=>isFinite(x.v))
     .sort((a,b)=>(m.low ? a.v-b.v : b.v-a.v) || nameLast(a.e.name).localeCompare(nameLast(b.e.name))).slice(0,10);
   const body = rows.map((r,i)=>{
     const d = r.e.row;
