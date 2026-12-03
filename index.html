@@ -8780,7 +8780,7 @@ function seriesAwardsSection(){
 }
 
 function awardsSection(){
-  const yrs=Object.keys(AWARDS).map(Number).filter(y=>!HIDDEN_AWARD_YEARS.has(y)).sort((a,b)=>b-a);
+  const yrs=[...new Set([...Object.keys(AWARDS).map(Number).filter(y=>!HIDDEN_AWARD_YEARS.has(y)), ...tripleCrowns().map(t=>t.year)])].sort((a,b)=>b-a);
   const winnerCell = r => {
     if(r.award==='Team of the Year') return esc(r.winner);
     if(r.award==='Game Of The Year' && r.gid) return `<button class="pname" data-g="${r.gid}">${esc(r.winner)}</button>`;
@@ -8799,7 +8799,7 @@ function awardsSection(){
       const note = t.sec==='bat' ? `${rate(avg(s0))} AVG, ${s0.HR} HR, ${s0.RBI} RBI` : `${s0.W} W, ${two(era(s0))} ERA, ${s0.pK} K`;
       return {award:t.award, winner:t.names.join('/'), team:sr.team ? histNick(sr.team, y) : '', note, div:null, _tc:1};
     });
-    const list=AWARDS[y].concat(tcRows), divs=[...new Set(list.map(r=>r.div).filter(Boolean))];
+    const list=(HIDDEN_AWARD_YEARS.has(y)?[]:(AWARDS[y]||[])).concat(tcRows), divs=[...new Set(list.map(r=>r.div).filter(Boolean))];
     let inner;
     if(divs.length){
       inner=divs.map(dv=>`<h5>${dv} Division</h5>${tbl(list.filter(r=>r.div===dv), y)}`).join('');
