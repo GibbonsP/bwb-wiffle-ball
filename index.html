@@ -440,11 +440,6 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .tmcard-ty{margin-top:5px;font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .tmcard-ty .trophy{width:1.15em;height:1.15em;color:#c99a2e}
 @media (max-width:520px){.tmcard{grid-template-columns:52px minmax(0,1fr);gap:10px;padding:10px}.tmcard-logo{width:52px;height:52px}}
-.fsum{table-layout:fixed;min-width:760px;width:100%}
-.fsum .c-team{width:25%}.fsum .c-n{width:5.5%}.fsum .c-pct{width:6.5%}.fsum .c-yrs{width:17%}.fsum .c-rec{width:8.5%}
-.fsum th{white-space:nowrap}.fsum td{white-space:nowrap}.fsum td.lft{white-space:normal}
-.fsum th,.fsum td:not(.lft){text-align:center}
-.fsum th.mono{letter-spacing:0}
 .tmsub{margin:18px 0 6px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tlg-scroll{cursor:grab;overflow-x:auto;border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow)}
 .tlg-grid{display:grid;grid-template-columns:238px repeat(15,minmax(76px,1fr));grid-auto-rows:32px;
@@ -5443,7 +5438,7 @@ function renderTeams(){
       <td>${d.ws}</td><td>${d.wsa}</td><td>${d.dv}</td><td>${d.po}</td><td>${d.wsz}</td><td>${d.as}</td>
       <td class="mono">${esc(d.por)}</td></tr>`;
   }).join('');
-  const summaryTable = rows => `<div class="tscroll"><table class="dir sortable fsum"><colgroup><col class="c-team"><col class="c-n"><col class="c-n"><col class="c-pct"><col class="c-yrs"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-rec"></colgroup><thead><tr>
+  const summaryTable = rows => `<div class="tscroll"><table class="dir sortable"><thead><tr>
     <th class="lft">Team</th><th>W</th><th>L</th><th class="mono">PCT</th><th class="lft">Years</th>
     <th title="World Series titles">WS</th><th title="World Series appearances">WS App</th>
     <th title="Division titles">Div</th><th title="Postseason appearances">PO</th>
