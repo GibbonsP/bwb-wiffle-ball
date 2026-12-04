@@ -3927,13 +3927,7 @@ function savantInner(pl){
     return `<div class="svpzgrid">${one(batOK||batShow,'bat',SV_BAT,'Batting')}${one(pitOK||pitShow,'pit',SV_PIT,'Pitching')}</div>
       <p class="smeta"><button class="pname" data-go="savant-pizza" type="button">Compare two players on the Savant page →</button></p>`;
   };
-  const warLine = (()=>{
-    const mine = warRows().filter(r=>r.n===pl.name), cur = mine.find(r=>r.y===svYear);
-    if(!cur) return '';
-    const car = mine.reduce((t,r)=>t+r.war,0);
-    return `<p class="smeta svwar"><b>WAR</b> ${svYear}: <b>${warNum(cur.war)}</b> (hitting ${warSigned(cur.hit)}, pitching ${warSigned(cur.pit)}${cur.fld?`, fielding ${warSigned(cur.fld)}`:''}) · career ${warNum(car)} · <a class="pname" href="#/savant/war?v=log&amp;p=${encodeURIComponent(pl.name)}">All seasons →</a></p>`;
-  })();
-  return `${chips}${viewChips}${warLine}
+  return `${chips}${viewChips}
     <p class="smeta">${svYear} regular season, percentile vs qualified players (${SV_MING}+ G batting,
       ${SV_MINOUTS/3}+ IP pitching) · <span style="color:${svColor(100)}">red</span> = league-best,
       <span style="color:${svColor(0)}">blue</span> = trailing.
