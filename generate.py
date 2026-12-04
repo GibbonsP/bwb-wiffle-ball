@@ -337,6 +337,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill .apst{font-size:1.05em;line-height:1}
 .accolades .apills{flex:none;margin:0}
 .apgroups .acc-block{margin:0 0 18px}
+.detail td.wswon,.detail td.wswon .pname{color:var(--gold);font-weight:700}
 .apill.open,.apill:focus-visible{z-index:60}
 @media (hover:hover){.apill:hover{z-index:60}}
 .apill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -6841,7 +6842,7 @@ function teamRecordTable(t){
       <td class="lft">${esc(nmFull)}</td>
       <td class="lft">${dn?esc(dn):'—'}</td>
       <td>${R.W}</td><td>${R.L}</td><td class="mono">${gp?rate(R.W/gp):'—'}</td>
-      <td class="lft">${resultCell}</td>
+      <td class="lft${/^WON WS/.test(result.label||'')?' wswon':''}">${resultCell}</td>
       <td class="lft">${finish?esc(finish):'—'}</td>
       <td>${R.RF}</td><td>${R.RA}</td><td>${diff>0?'+':''}${diff}</td>
       <td class="mono">${fmtSplit(sr.hW,sr.hL)}</td><td class="mono">${fmtSplit(sr.aW,sr.aL)}</td>
