@@ -1702,6 +1702,13 @@ details .tscroll{border:0;box-shadow:none;border-radius:0}
 .dir .lphoto{width:30px;height:30px}
 .lphoto-blank{display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-family:"Oswald","Arial Narrow",sans-serif;font-size:.7rem;letter-spacing:.04em}
 .llogo{width:26px;height:26px;object-fit:contain;flex:none;border-radius:5px}
+.phead h2.serh .vs{display:inline-block}
+@media (max-width:600px){
+  .phead h2.serh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;row-gap:6px;font-size:1.5rem}
+  .phead h2.serh .shteam:first-child{grid-column:1;grid-row:1}
+  .phead h2.serh .vs{grid-column:2;grid-row:1 / span 2;font-size:2.2rem;padding:0;white-space:nowrap}
+  .phead h2.serh .shteam:last-child{grid-column:1;grid-row:2}
+}
 .shteam{display:inline-flex;align-items:center;gap:.28em;vertical-align:middle}
 .shl{width:1.25em;height:1.25em;object-fit:contain;flex:none;border-radius:.2em}
 .shl.wide,.shl.llogo-bg.wide{width:auto;height:1.25em;aspect-ratio:2.1/1}
@@ -5757,7 +5764,7 @@ function renderSeries(year, roundKey){
     app.innerHTML = `
       <button class="back" id="back">← Standings</button>
       <div class="phead">
-        <h2>${serHeadTeam(teamA.full, year)}<span class="vs">vs</span>${serHeadTeam(teamB.full, year)}</h2>
+        <h2 class="serh">${serHeadTeam(teamA.full, year)}<span class="vs">vs</span>${serHeadTeam(teamB.full, year)}</h2>
         <span class="yrs">${year} ${esc(roundLabel)}${winnerName?` · ${esc(winnerName)} won`:''}</span>
       </div>
       <p class="empty">No box scores on record for this series — this era predates per-game logging.</p>`;
@@ -5860,7 +5867,7 @@ function renderSeries(year, roundKey){
 
   const winnerName = winnerFull ? histName(winnerFull, year) : null;
   const hero = `<div class="phead">
-      <h2>${serHeadTeam(teamA.full, year)}<span class="vs">${aWins}–${bWins}</span>${serHeadTeam(teamB.full, year)}</h2>
+      <h2 class="serh">${serHeadTeam(teamA.full, year)}<span class="vs">${aWins}–${bWins}</span>${serHeadTeam(teamB.full, year)}</h2>
       <span class="yrs">${year} ${esc(roundLabel)}${winnerName?` · ${esc(winnerName)} won`:''}</span>
     </div>`;
 
