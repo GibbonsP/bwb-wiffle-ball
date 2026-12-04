@@ -1696,6 +1696,9 @@ details .tscroll{border:0;box-shadow:none;border-radius:0}
 .dir .lphoto{width:30px;height:30px}
 .lphoto-blank{display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-family:"Oswald","Arial Narrow",sans-serif;font-size:.7rem;letter-spacing:.04em}
 .llogo{width:26px;height:26px;object-fit:contain;flex:none;border-radius:5px}
+.shteam{display:inline-flex;align-items:center;gap:.28em;vertical-align:middle}
+.shl{width:1.25em;height:1.25em;object-fit:contain;flex:none;border-radius:.2em}
+.shl.wide,.shl.llogo-bg.wide{width:auto;height:1.25em;aspect-ratio:2.1/1}
 .llogo-bg{display:inline-block;background-size:contain;background-repeat:no-repeat;background-position:center}
 .llogo-bg.wide,img.llogo.wide{width:auto;aspect-ratio:2.1/1;object-fit:contain}
 .tmcell{display:inline-flex;align-items:center;gap:6px}
@@ -2573,6 +2576,10 @@ function histNick(full, y){
 function histTeamLink(full, y){
   return franchiseIsLinkable(full)
     ? `<button class="pname" data-t="${esc(full)}">${esc(histName(full, y))}</button>` : esc(full);
+}
+/* a series page's header names each club with its logo for that year in front */
+function serHeadTeam(full, y){
+  return `<span class="shteam">${logoIcon(teamLogoForYear(full, y), '', 'shl')}${histTeamLink(full, y)}</span>`;
 }
 function histNickLink(full, y){
   return franchiseIsLinkable(full)
@@ -5744,7 +5751,7 @@ function renderSeries(year, roundKey){
     app.innerHTML = `
       <button class="back" id="back">← Standings</button>
       <div class="phead">
-        <h2>${histTeamLink(teamA.full, year)}<span class="vs">vs</span>${histTeamLink(teamB.full, year)}</h2>
+        <h2>${serHeadTeam(teamA.full, year)}<span class="vs">vs</span>${serHeadTeam(teamB.full, year)}</h2>
         <span class="yrs">${year} ${esc(roundLabel)}${winnerName?` · ${esc(winnerName)} won`:''}</span>
       </div>
       <p class="empty">No box scores on record for this series — this era predates per-game logging.</p>`;
@@ -5847,7 +5854,7 @@ function renderSeries(year, roundKey){
 
   const winnerName = winnerFull ? histName(winnerFull, year) : null;
   const hero = `<div class="phead">
-      <h2>${histTeamLink(teamA.full, year)}<span class="vs">${aWins}–${bWins}</span>${histTeamLink(teamB.full, year)}</h2>
+      <h2>${serHeadTeam(teamA.full, year)}<span class="vs">${aWins}–${bWins}</span>${serHeadTeam(teamB.full, year)}</h2>
       <span class="yrs">${year} ${esc(roundLabel)}${winnerName?` · ${esc(winnerName)} won`:''}</span>
     </div>`;
 
