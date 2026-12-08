@@ -8179,6 +8179,8 @@ const BOX_BAT=[
    postseason) through and including this game, built from the logged game
    lines. Game lines carry no sacrifice flies, so OBP leaves them out (only 11
    in all of league history). */
+/* one chronological order for every running stat: date (or its time when logged), then game id, zero-padded so ids of different lengths compare right */
+const gameOrderKey = g => (g.dt||g.date)+'|'+String(g.gid).padStart(12,'0');
 const _batCache = {};
 function battingToDate(g, b){
   const yr = g.date.slice(0,4), key = b.n+'|'+yr+'|'+g.phase, pl = P[b.n];
@@ -8189,7 +8191,7 @@ function battingToDate(g, b){
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.bat||[]), ...(gg.home.bat||[])].find(x=>x.n===b.n);
-      if(row) list.push({id:String(id), k:(gg.dt||gg.date)+'|'+id, row});
+      if(row) list.push({id:String(id), k:gameOrderKey(gg), row});
     });
     list.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
     const t={AB:0,H:0,BB:0,HBP:0,SF:0,TB:0}, c={'2b':0,'3b':0,hr:0,rbi:0,hbp:0};
@@ -8251,7 +8253,7 @@ function pitEraToDate(g, p){
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.pit||[]), ...(gg.home.pit||[])].find(x=>x.n===p.n);
-      if(row) list.push({id:String(id), k:(gg.dt||gg.date)+'|'+id, row});
+      if(row) list.push({id:String(id), k:gameOrderKey(gg), row});
     });
     list.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
     const t={IPouts:0,ER:0};
@@ -8272,7 +8274,7 @@ function decisionTag(g, p){
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.pit||[]), ...(gg.home.pit||[])].find(x=>x.n===p.n);
-      if(row) list.push({id:String(id), k:(gg.dt||gg.date)+'|'+id, w:row.w||0, l:row.l||0, sv:row.sv||0});
+      if(row) list.push({id:String(id), k:gameOrderKey(gg), w:row.w||0, l:row.l||0, sv:row.sv||0});
     });
     list.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
     let w=0,l=0,sv=0; list.forEach(r=>{ w+=r.w; l+=r.l; sv+=r.sv; r.cw=w; r.cl=l; r.csv=sv; });
@@ -8400,7 +8402,7 @@ function playerGameLog(pl, type, selYear){
   const yrs=Object.keys(byYr).sort();
   if(!yrs.length) return '';
   const y = yrs.includes(String(selYear)) ? String(selYear) : yrs[yrs.length-1];
-  const rows = byYr[y];
+  const rows = byYr[y].slice().sort((a,b)=>{ const x=gameOrderKey(a.g), z=gameOrderKey(b.g); return x<z?-1:x>z?1:0; });
   const oppCell = (g,side,opp) => `<td class="lft"><button class="pname" data-g="${g.gid}">${g.date.slice(5)}</button></td>
     <td class="lft"><span class="oppcell"><span class="oha">${side==='away'?'@':'vs'}</span><span class="olg">${oppLogo(opp, +g.date.slice(0,4))}</span><span class="onm">${histTeamLink(opp, +g.date.slice(0,4))}</span></span>${type==='Playoffs'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>`;
   const noHbp = +y > 2020;   // hit-by-pitch was dropped after 2020
