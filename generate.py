@@ -1710,6 +1710,7 @@ details .tscroll{border:0;box-shadow:none;border-radius:0}
   .phead h2.serh .vs{grid-column:2;grid-row:1 / span 2;font-size:2.2rem;padding:0;white-space:nowrap}
   .phead h2.serh .shteam:last-child{grid-column:1;grid-row:2}
 }
+.pos{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 14px;padding:8px 12px;border-left:4px solid var(--gold);background:var(--card);border-radius:0 8px 8px 0}.pos .posl{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.pos b{font-size:1rem}.pos .posw{font-size:.8rem;color:var(--gold);font-weight:600}
 .shteam{display:inline-flex;align-items:center;gap:.28em;vertical-align:middle}
 .shl{width:1.25em;height:1.25em;object-fit:contain;flex:none;border-radius:.2em}
 .shl.wide,.shl.llogo-bg.wide{width:auto;height:1.25em;aspect-ratio:2.1/1}
@@ -5895,6 +5896,23 @@ function renderSeries(year, roundKey){
 
   if(regIds) winnerFull = aWins>bWins ? teamA.full : bWins>aWins ? teamB.full : null;
   const winnerName = winnerFull ? histName(winnerFull, year) : null;
+  /* Player of the Series (and Player of the Week, when this series' winner also took that) from the league's own sheet, 2022 on */
+  let posHTML = '';
+  if(regIds){
+    const wks = SERIES_AWARDS[String(year)] || {};
+    for(const wk of Object.keys(wks)){
+      const w = wks[wk];
+      const hit = (w.series||[]).find(s=>{
+        const [x,y2] = s.teams.split('/').map(nickToFullTeam);
+        return x && y2 && ((x===teamA.full && y2===teamB.full) || (x===teamB.full && y2===teamA.full));
+      });
+      if(!hit) continue;
+      const tms = playerTeamsForYear(hit.player, year).filter(t=>t===teamA.full||t===teamB.full);
+      const logo = tms.length ? teamLogoForYear(tms[0], year) : null;
+      posHTML = `<div class="pos"><span class="posl">Player of the Series</span>${logo?logoIcon(logo,'','llogo llogo-sm'):''}<b>${plink(hit.player)}</b>${w.potw===hit.player?`<span class="posw">also Player of the Week · Week ${wk}</span>`:''}</div>`;
+      break;
+    }
+  }
   const hero = `<div class="phead">
       <h2 class="serh">${serHeadTeam(teamA.full, year)}<span class="vs">${aWins}–${bWins}</span>${serHeadTeam(teamB.full, year)}</h2>
       <span class="yrs">${year} ${esc(roundLabel)}${regIds?` · ${esc(dateLabel(GAMES[gids[0]].date))}`:''}${winnerName?` · ${esc(winnerName)} won`:''}</span>
@@ -5903,7 +5921,7 @@ function renderSeries(year, roundKey){
   const hasLines = gameRows.some(({g})=>[g.away,g.home].some(sd=>(sd.bat||[]).length||(sd.pit||[]).length));
   app.innerHTML = `
     <button class="back" id="back">${regIds?'← All games':'← Standings'}</button>
-    ${hero}
+    ${hero}${posHTML}
     <h3 class="hsub">Games</h3>
     ${gamesHTML}
     ${hasLines ? `<h3 class="hsub">${esc(histName(teamA.full,year))}</h3>
