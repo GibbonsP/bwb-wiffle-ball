@@ -1457,7 +1457,12 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .wkt tr.wkpotw td:first-child{box-shadow:inset 3px 0 0 #d4a017}
 .wkchart{position:relative;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 10px 6px;box-shadow:var(--shadow)}
 .wkkey{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:.78rem;color:var(--muted);padding:2px 0 6px}.wkkey span{display:inline-flex;align-items:center;gap:6px}.wkkey i{width:10px;height:10px;border-radius:50%;display:inline-block}.wkkey i.pw{background:transparent;border:2.5px solid #000;box-shadow:0 0 0 1px var(--card)}
-.wkt tr.wkflash td{animation:wkflash 2.2s ease-out}@keyframes wkflash{0%,35%{background:rgba(234,179,8,.45)}100%{background:transparent}}
+.wkt tr.wkSel td{background:rgba(234,179,8,.34)!important;border-top:3px solid #eab308;border-bottom:3px solid #eab308;animation:wkpulse 1.1s ease-in-out infinite alternate}
+.wkt tr.wkSel td:first-child{box-shadow:inset 8px 0 0 #eab308;position:relative}
+.wkt tr.wkSel td:first-child::before{content:"▶";color:#eab308;font-size:.8em;margin-right:5px;animation:wkblink .8s steps(2) infinite}
+.wkt tr.wkSel td:last-child{box-shadow:inset -8px 0 0 #eab308}
+@keyframes wkpulse{from{background:rgba(234,179,8,.26)}to{background:rgba(234,179,8,.55)}}@keyframes wkblink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.wkt tr.wkSel td,.wkt tr.wkSel td:first-child::before{animation:none}}
 .wkTip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line-strong);border-radius:8px;padding:8px 11px;font-size:.8rem;line-height:1.45;box-shadow:var(--shadow);white-space:nowrap;z-index:5}
 .wkchk{display:flex;flex-direction:row !important;align-items:center;gap:6px;align-self:flex-end;padding-bottom:6px}
 .wkscatter circle{cursor:pointer}
@@ -14929,7 +14934,7 @@ function seasonTeamProfiles(year){
   Object.keys(out).sort((a,b)=>out[a].era-out[b].era).forEach((t,i)=>{ out[t].pitRank = i+1; });
   return _tpCache[year] = out;
 }
-const svpWk = {mode:'bat', year:'all', minPA:1, minOuts:1, q:'', potw:false, sk:'OPS+', sd:-1, show:100, x:'PA', y:'OPS+'};
+const svpWk = {mode:'bat', year:'all', minPA:1, minOuts:1, q:'', potw:false, sk:'OPS+', sd:-1, show:100, x:'PA', y:'OPS+', sel:''};
 let _wkRows = null;
 /* how strong the opponents in a week were, from their whole regular season (the same scale as the Gains & Losses graph): hitting = runs scored per game as a % of the league's,
    pitching = 200 minus runs allowed per game as a % of the league's, so 100 is average on both and higher is better on both. Averaged over the games the player played that week. */
@@ -15001,6 +15006,7 @@ function wkQuadSVG(pts, bat, W){
   const gy = ticks.map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)" opacity=".5"/><text x="${m.l-8}" y="${(Y(t)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(t)}</text>`).join('');
   const q = {tr:0, tl:0, br:0, bl:0}; pts.forEach(p=>{ q[(p.y>=100?'t':'b')+(p.x>=100?'r':'l')]++; });
   const col = p => p.y>=110 ? '#1f9d55' : p.y>=90 ? '#eab308' : '#d6334a';   /* Wtd 110+ good, 90-110 about average, under 90 poor */
+  const selKey = svpWk.sel, selRing = p => selKey && selKey===p.r.name+'|'+p.r.ord ? `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${sm?10:12}" fill="none" stroke="#eab308" stroke-width="3" pointer-events="none"><animate attributeName="r" values="${sm?9:11};${sm?12:14};${sm?9:11}" dur="1.1s" repeatCount="indefinite"/></circle><circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${sm?7:8.5}" fill="none" stroke="var(--ink)" stroke-width="1.6" pointer-events="none"/>` : '';
   const dot = p => (p.r.potw ? `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${sm?7.4:8.4}" fill="#fff" fill-opacity=".9" pointer-events="none"/>` : '') + `<circle data-i="${p.i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.r.potw?(sm?4.6:5.4):(sm?3.3:4)}" fill="${col(p)}" fill-opacity="${p.r.potw?1:.7}" stroke="${p.r.potw?'#000':'var(--card)'}" stroke-width="${p.r.potw?2.2:.5}" style="cursor:pointer"/>`;
   const fs = sm ? 10.5 : 11.5, hf = bat ? 'Hitter-friendly week' : 'Pitcher-friendly week', pf = bat ? 'Pitcher-friendly week' : 'Hitter-friendly week';
   const T = {tr:['Big week all around','beat the week’s league and the season’s'], bl:['Rough week all around','trailed the week’s league and the season’s'],
@@ -15017,7 +15023,7 @@ function wkQuadSVG(pts, bat, W){
     <line x1="${m.l}" x2="${W-m.r}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--line-strong)" stroke-width="1.4"/>
     <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(sm?(bat?'OPS+':'ERA+'):xl)}${lg?' · log':''}</text>
     <text transform="translate(13 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(sm?(bat?'Wtd OPS+':'Wtd ERA+'):yl)}${lg?' · log':''}</text>
-    ${pts.filter(p=>!p.r.potw).map(dot).join('')}${pts.filter(p=>p.r.potw).map(dot).join('')}
+    ${pts.filter(p=>!p.r.potw).map(dot).join('')}${pts.filter(p=>p.r.potw).map(dot).join('')}${pts.map(selRing).join('')}
     ${lab(m.l+8, m.t+14, 'start', T.tl, q.tl)}${lab(W-m.r-8, m.t+14, 'end', T.tr, q.tr)}${lab(m.l+8, H-m.b-(sm?30:44), 'start', T.bl, q.bl)}${lab(W-m.r-8, H-m.b-(sm?30:44), 'end', T.br, q.br)}</svg>`;
 }
 function wkBarsSVG(rows, col, W){
@@ -15081,10 +15087,10 @@ function renderSavantWeeks(){
         tip.style.left = Math.max(4,left)+'px'; tip.style.top = Math.max(4, Math.min(ccy-tip.offsetHeight/2, wr.height-tip.offsetHeight-4))+'px'; });
       svg.addEventListener('mouseleave', ()=>{ tip.hidden = true; });
       svg.addEventListener('click', e=>{ const c = e.target.closest('circle[data-i]'); if(!c) return; const p = pts.find(q=>q.i===+c.dataset.i); if(!p) return;
-        const idx = rows.indexOf(p.r); if(idx >= S.show){ S.show = idx+1; update(); }
-        const tr = [...document.querySelectorAll('#wkTable tr[data-rk]')].find(t=>t.dataset.rk===p.r.name+'|'+p.r.ord); if(!tr) return;
-        document.querySelectorAll('#wkTable tr.wkflash').forEach(t=>t.classList.remove('wkflash')); void tr.offsetWidth;
-        tr.scrollIntoView({block:'center', behavior:'smooth'}); tr.classList.add('wkflash'); });
+        S.sel = p.r.name+'|'+p.r.ord;
+        const idx = rows.indexOf(p.r); if(idx >= S.show) S.show = idx+1;
+        update();     /* redraw so the chosen dot and its table row both show as selected */
+        const tr = [...document.querySelectorAll('#wkTable tr[data-rk]')].find(t=>t.dataset.rk===S.sel); if(tr) tr.scrollIntoView({block:'center', behavior:'smooth'}); });
     }
     const barFallback = S.sk==='Week' || /^Opp /.test(S.sk), bsc = barFallback ? col(bat?'OPS+':'ERA+') : sc, bRows = barFallback ? rows.slice().sort((a,b)=>{ const x = bsc.v(a), y = bsc.v(b); return (Number.isNaN(x)?1:0)-(Number.isNaN(y)?1:0) || (x===y?0:x<y?1:-1); }) : rows;
     document.getElementById('wkBarsLab').textContent = (barFallback || S.sd<0 ? 'highest ' : 'lowest ')+bsc.l;
@@ -15093,7 +15099,7 @@ function renderSavantWeeks(){
     /* table */
     const shown = rows.slice(0, S.show);
     const head = `<tr><th class="lft">#</th><th class="lft">Player</th><th class="lft">Team</th><th class="lft${S.sk==='Week'?' sorted':''}" data-wsk="Week">Week${S.sk==='Week'?`<span class="ar">${S.sd<0?'▼':'▲'}</span>`:''}</th>${cols.map(c=>`<th data-wsk="${esc(c.l)}"${c.l===S.sk?' class="sorted"':''}${c.tip?` title="${esc(c.tip)}"`:''}>${esc(c.l)}${c.l===S.sk?`<span class="ar">${S.sd<0?'▼':'▲'}</span>`:''}</th>`).join('')}</tr>`;
-    const body = shown.map((r,i)=>`<tr${r.potw?' class="wkpotw"':''} data-rk="${esc(r.name)}|${r.ord}"><td class="lft mono">${i+1}</td>
+    const body = shown.map((r,i)=>`<tr class="${r.potw?'wkpotw':''}${S.sel===r.name+'|'+r.ord?' wkSel':''}" data-rk="${esc(r.name)}|${r.ord}"><td class="lft mono">${i+1}</td>
       <td class="lft"><span class="plcell">${llHead(r.name)}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button>${r.potw?POTW_CROWN:''}</span></td>
       <td class="lft"><span class="tmcell">${logoIcon(teamLogoForYear(r.team, r.year), '', 'llogo')}<span>${esc(histNick(r.team, r.year))}</span></span></td>
       <td class="lft"><a class="gtgl" href="#/week/${r.year}/${r.wk}">W${r.wk} ${r.year}</a></td>
@@ -15102,6 +15108,7 @@ function renderSavantWeeks(){
       ? `<div class="tscroll"><table class="wkt"><thead>${head}</thead><tbody>${body}</tbody></table></div>
          <p class="smeta">Showing ${shown.length} of ${rows.length} ${bat?'hitter':'pitcher'} weeks.${rows.length>shown.length?` <button class="pname" id="wkMore">Show 100 more</button> · <button class="pname" id="wkAll">Show all</button>`:''}</p>`
       : '<p class="smeta">No weeks match these filters.</p>';
+    app.querySelectorAll('#wkTable tr[data-rk]').forEach(tr=>tr.addEventListener('click', e=>{ if(e.target.closest('a,button')) return; S.sel = S.sel===tr.dataset.rk ? '' : tr.dataset.rk; const y = window.scrollY; update(); window.scrollTo(0, y); }));
     app.querySelectorAll('#wkTable .pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash = '#/p/'+encodeURIComponent(b.dataset.p); }));
     app.querySelectorAll('#wkTable th[data-wsk]').forEach(th=>th.addEventListener('click',()=>{
       const k = th.dataset.wsk;
@@ -15110,7 +15117,8 @@ function renderSavantWeeks(){
     const more = document.getElementById('wkMore'); if(more) more.addEventListener('click',()=>{ S.show += 100; update(); });
     const all = document.getElementById('wkAll'); if(all) all.addEventListener('click',()=>{ S.show = 1e9; update(); });
   };
-  app.querySelectorAll('[data-wkm]').forEach(b=>b.addEventListener('click',()=>{ S.mode = b.dataset.wkm; S.sk = S.mode==='bat'?'OPS+':'ERA+'; S.sd = -1; S.x = S.mode==='bat'?'PA':'IP'; S.y = S.mode==='bat'?'OPS+':'ERA+'; S.show = 100; renderSavantWeeks(); }));
+  app.querySelectorAll('#wkTable').forEach(()=>{}); 
+  app.querySelectorAll('[data-wkm]').forEach(b=>b.addEventListener('click',()=>{ S.sel = ''; S.mode = b.dataset.wkm; S.sk = S.mode==='bat'?'OPS+':'ERA+'; S.sd = -1; S.x = S.mode==='bat'?'PA':'IP'; S.y = S.mode==='bat'?'OPS+':'ERA+'; S.show = 100; renderSavantWeeks(); }));
   document.getElementById('wkYear').addEventListener('change', e=>{ S.year = e.target.value; S.show = 100; update(); });
   document.getElementById('wkMin').addEventListener('change', e=>{ S[bat?'minPA':'minOuts'] = +e.target.value; S.show = 100; update(); });
   document.getElementById('wkQ').addEventListener('input', e=>{ S.q = e.target.value; S.show = 100; update(); });
