@@ -1440,6 +1440,7 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .gsmid{display:flex;align-items:center;gap:8px;font-family:var(--mono,ui-monospace,monospace);font-size:1.15rem}
 .gsmid b.lose{color:var(--muted);font-weight:600}.gsmid i{color:var(--muted);font-style:normal}.gsmid b{min-width:1.4em;text-align:center}
 .ggm{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--line);border-radius:999px;padding:2px 9px}
+.gsm,.gsl{display:contents}
 .gsx{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;font-size:.74rem;margin-top:-4px}
 @media(max-width:560px){
 .gsrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"aw as" "hm hs" "x x";gap:8px 14px;padding:12px 14px}
@@ -1447,7 +1448,21 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .gsa,.gsh{text-align:right;font-size:1.2rem;min-width:1.6em}.gsa{grid-area:as}.gsh{grid-area:hs}
 .gsr.aw{grid-area:aw;justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}
 .gsr.hm{grid-area:hm}
-.gsx{grid-area:x;justify-content:flex-start;margin-top:0}}
+.gsx{grid-area:x;justify-content:center;margin-top:0}}
+.gchips{justify-content:center}
+.phead:has(+ .gseg){justify-content:center;text-align:center}.gseg{display:flex;width:fit-content;margin-left:auto;margin-right:auto}
+@media(max-width:560px){
+.chips.gchips:has(> :nth-child(8)){flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding:0;justify-content:center}
+.chips.gchips > *{white-space:nowrap}
+.chips.gchips button{padding:5px 11px}
+.gsx{flex-direction:column;align-items:center;gap:6px}
+.gsm{gap:4px 8px !important}.gsm .gtg,.gsm .gfin,.gsm .ggm{letter-spacing:.02em;font-size:.7rem}
+.gsm,.gsl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px}
+.gsl{gap:4px 20px}
+.gsx .pname,.gsx a.gtgl{padding:4px 0}
+.gsx .ggm,.gsx .gtg,.gsx .gfin{flex:none}
+.gsrow{text-align:left}
+}
 .tchips{margin:-10px 0 18px}
 .tchips button{display:inline-flex;align-items:center;gap:6px}
 .tchips button img{width:18px;height:18px;object-fit:contain}
@@ -8338,7 +8353,7 @@ function renderGames(){
   setNav('games');
   const yrs=[...new Set(GIDS.map(id=>GAMES[id].date.slice(0,4)))].sort();
   if(gYear==null) gYear = yrs[yrs.length-1];
-  const viewToggle = `<div class="segs" role="group" aria-label="View">
+  const viewToggle = `<div class="segs gseg" role="group" aria-label="View">
     <button data-gv="list" aria-pressed="true">Games</button>
     <button data-gv="fields" aria-pressed="false">Fields</button></div>`;
   /* round filter: Weeks 1–5 of the regular season (2022 on), the Wildcard Round (2024), the Divisional Round (2025 on), the World Series */
@@ -8355,9 +8370,9 @@ function renderGames(){
   if(gRound && !roundShown(gRound)) gRound = null;
   const list=GIDS.filter(id=> (gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && (!gField || GAMES[id].loc===gField) && (!gRound || roundOf(id)===gRound));
   const fieldNote = gField ? `<p class="note">Showing games at <b>${esc(gField)}</b> · <button class="pname" id="gfClear">Show all fields</button></p>` : '';
-  const chips=`<div class="chips"><button data-gy="all" aria-pressed="${gYear==='all'}">All</button>
+  const chips=`<div class="chips gchips"><button data-gy="all" aria-pressed="${gYear==='all'}">All</button>
     ${yrs.map(y=>`<button data-gy="${y}" aria-pressed="${gYear===y}">${y}</button>`).join('')}</div>
-    <div class="chips" role="group" aria-label="Round">${ROUNDS.filter(([k])=>roundShown(k)).map(([k,l])=>`<button data-gr="${k}" aria-pressed="${gRound===k}">${l}</button>`).join('')}</div>`;
+    <div class="chips gchips" role="group" aria-label="Round">${ROUNDS.filter(([k])=>roundShown(k)).map(([k,l])=>`<button data-gr="${k}" aria-pressed="${gRound===k}">${l}</button>`).join('')}</div>`;
   /* an All-Star side is a division ("North Division", "Brookside Division") — link to its
      division page; the 2026 All-Time Panthers/Kraken exhibition sides link to their franchises */
   const ALLTIME_SIDE = {'All-Time Panthers':'Brookside Panthers', 'All-Time Kraken':'Brookside Kraken'};
@@ -8382,7 +8397,7 @@ function renderGames(){
   const rowOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
     const tm = (team, win, cls) => `<span class="gsr ${cls}${win?' win':''}">${gamesTeamCell(team, yr)}</span>`;
     return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b class="gsa${a<h?' lose':''}">${a}</b><i>–</i><b class="gsh${h<a?' lose':''}">${h}</b></span>${tm(g.home.team, h>a, 'hm')}
-      <span class="gsx">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}${g.phase==='Regular' && weekOfGame(g) ? `<a class="gtg gtgl" href="#/week/${yr}/${weekOfGame(g)}">Week ${weekOfGame(g)} stats</a>` : `<span class="gtg">${gTag(g)}</span>`}${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></div>`; };
+      <span class="gsx"><span class="gsm">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}${g.phase==='Regular' && weekOfGame(g) ? `<a class="gtg gtgl" href="#/week/${yr}/${weekOfGame(g)}">Week ${weekOfGame(g)} stats</a>` : `<span class="gtg">${gTag(g)}</span>`}${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}</span><span class="gsl">${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></span></div>`; };
   byDay.forEach(day=>{ const first = {}; day.ids.forEach(id=>{ const k = window._gGrp[id]; if(!(k in first) || gOrd(id, first[k])<0) first[k] = id; });
     day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
   const dayBlocks = byDay.map(({d, ids})=>`<section class="gday"><h3 class="gdh"><span>${dayHead(d)}</span><span class="gdn">${ids.length} game${ids.length===1?'':'s'}</span></h3>
@@ -8431,7 +8446,7 @@ function renderFields(){
   setNav('games');
   const counts = {}; GIDS.forEach(id=>{ const l = GAMES[id].loc; if(l) counts[l] = (counts[l]||0)+1; });
   let pf = {}; try{ computeParkFactors().forEach(r=>{ pf[r.loc] = r.runFactor; }); }catch(e){}
-  const viewToggle = `<div class="segs" role="group" aria-label="View">
+  const viewToggle = `<div class="segs gseg" role="group" aria-label="View">
     <button data-gv="list" aria-pressed="false">Games</button>
     <button data-gv="fields" aria-pressed="true">Fields</button></div>`;
   const cards = FIELDS.slice().sort((a,b)=>(a.from||9999)-(b.from||9999)).map((f,fi)=>{   // oldest field first
