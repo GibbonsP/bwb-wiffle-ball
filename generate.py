@@ -352,6 +352,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .aph i{font-style:normal;color:var(--ink)}
 .apys{display:flex;flex-direction:column}
 .apy,.aprings .ring,.apnh li{height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;border-top:1px solid var(--line);border-radius:0;font:inherit;font-weight:600;font-size:.82rem;color:var(--ink);background:transparent;white-space:nowrap}
+.apys a.apy{text-decoration:none;cursor:pointer}.apys a.apy:hover{background:rgba(127,127,127,.14);text-decoration:underline}
 .apys .apy:first-child,.aprings .ring:first-child,.apnh li:first-child{border-top:0}
 .apop .rt{color:var(--ink);font-weight:600}
 .aprings .ring,.apnh li{display:grid;justify-content:start;align-items:center;column-gap:6px;padding:0 6px 0 10px}
@@ -4702,7 +4703,10 @@ function accoladePills(pl){
   });
   const wkRows = a => `<div class="apys">${a.slice().sort((x,y)=>y.year-x.year || y.week-x.week).map(e=>`<span class="apy">${e.year} · Wk ${e.week}</span>`).join('')}</div>`;
   const sH = (typeof SERIES_BY_PLAYER!=='undefined' && SERIES_BY_PLAYER[pl.name]) || [], wH = (typeof WEEKLY_BY_PLAYER!=='undefined' && WEEKLY_BY_PLAYER[pl.name]) || [];
-  if(sH.length) out.push(pill('Player of the Series', sH.length, '', wkRows(sH)));
+  const serRows = a => `<div class="apys">${a.slice().sort((x,y)=>y.year-x.year || y.week-x.week).map(e=>{
+    const k = seriesKeyForAward(e.year, e.teams), t = `${e.year} · Wk ${e.week}`;
+    return k ? `<a class="apy" href="#/series/${e.year}/${k}">${t}</a>` : `<span class="apy">${t}</span>`; }).join('')}</div>`;
+  if(sH.length) out.push(pill('Player of the Series', sH.length, '', serRows(sH)));
   if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkRows(wH)));
   /* prestige order: the headline honors first, then the rest */
   const PO = ['MVP','CY Young','Hitting Triple Crown','Pitching Triple Crown','World Series','Postseason MVP',
@@ -5680,6 +5684,16 @@ function playoffSeriesKey(gid, year){
     _poSerKey[year] = m;
   }
   return _poSerKey[year][gid] || null;
+}
+/* the series page for a Player of the Series entry (year + the sheet's two team codes), or null when there is no page */
+function seriesKeyForAward(year, teams){
+  const [x,y] = String(teams).split('/').map(nickToFullTeam);
+  if(!x || !y) return null;
+  const idx = regSeriesIndex().byKey;
+  return Object.keys(idx).find(k=>{
+    const g = GAMES[idx[k][0]];
+    return +g.date.slice(0,4)===year && ((g.away.team===x && g.home.team===y) || (g.away.team===y && g.home.team===x));
+  }) || null;
 }
 function seriesGids(year, teamA, teamB){
   if(!teamA || !teamB) return [];
