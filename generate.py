@@ -8358,7 +8358,7 @@ function renderGames(){
   setNav('games');
   const yrs=[...new Set(GIDS.map(id=>GAMES[id].date.slice(0,4)))].sort();
   if(gYear==null) gYear = yrs[yrs.length-1];
-  const viewToggle = `<div class="segs gseg" role="group" aria-label="View">
+  const viewToggle = `<div class="segs post gseg" role="group" aria-label="View">
     <button data-gv="list" aria-pressed="true">Games</button>
     <button data-gv="fields" aria-pressed="false">Fields</button></div>`;
   /* round filter: Weeks 1–5 of the regular season (2022 on), the Wildcard Round (2024), the Divisional Round (2025 on), the World Series */
@@ -8451,7 +8451,7 @@ function renderFields(){
   setNav('games');
   const counts = {}; GIDS.forEach(id=>{ const l = GAMES[id].loc; if(l) counts[l] = (counts[l]||0)+1; });
   let pf = {}; try{ computeParkFactors().forEach(r=>{ pf[r.loc] = r.runFactor; }); }catch(e){}
-  const viewToggle = `<div class="segs gseg" role="group" aria-label="View">
+  const viewToggle = `<div class="segs post gseg" role="group" aria-label="View">
     <button data-gv="list" aria-pressed="false">Games</button>
     <button data-gv="fields" aria-pressed="true">Fields</button></div>`;
   const cards = FIELDS.slice().sort((a,b)=>(a.from||9999)-(b.from||9999)).map((f,fi)=>{   // oldest field first
