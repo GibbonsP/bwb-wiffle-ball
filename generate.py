@@ -15007,8 +15007,11 @@ function wkQuadSVG(pts, bat, W){
   const q = {tr:0, tl:0, br:0, bl:0}; pts.forEach(p=>{ q[(p.y>=100?'t':'b')+(p.x>=100?'r':'l')]++; });
   const col = p => p.opp>=100 ? 'var(--tough,#2563eb)' : 'var(--soft,#ea8a00)';
   const dot = p => `<circle data-i="${p.i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.r.potw?(sm?5:6):(sm?3.3:4)}" fill="${p.r.potw?'#d4a017':col(p)}" fill-opacity="${p.r.potw?1:.62}" stroke="${p.r.potw?'var(--ink)':'var(--card)'}" stroke-width="${p.r.potw?1.3:.5}"/>`;
-  const fs = sm ? 10.5 : 11.5, T = sm ? {tl:'Season good · week weak', tr:'Good both ways', bl:'Weak both ways', br:'Week good · season weak'} : {tl:'Good vs the season · weak vs the week', tr:'Good both ways', bl:'Weak both ways', br:'Good vs the week · weak vs the season'};
-  const lab = (x, y, anchor, t, n) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${fs}" font-weight="700" fill="var(--muted)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(t)}</text><text x="${x}" y="${y+14}" text-anchor="${anchor}" font-size="11" fill="var(--muted)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${n} week${n===1?'':'s'}</text>`;
+  const fs = sm ? 10.5 : 11.5, hf = bat ? 'Hitter-friendly week' : 'Pitcher-friendly week', pf = bat ? 'Pitcher-friendly week' : 'Hitter-friendly week';
+  const T = {tr:['Big week all around','beat the week’s league and the season’s'], bl:['Rough week all around','trailed the week’s league and the season’s'],
+             tl:[hf,'below that week’s pace, above the season’s'], br:[pf,'above that week’s pace, below the season’s']};
+  const lab = (x, y, anchor, t, n) => { const st = `stroke="var(--card)" stroke-width="4" paint-order="stroke"`;
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${fs}" font-weight="700" fill="var(--ink)" ${st}>${esc(t[0])}</text>${sm?'':`<text x="${x}" y="${y+14}" text-anchor="${anchor}" font-size="10.5" fill="var(--muted)" ${st}>${esc(t[1])}</text>`}<text x="${x}" y="${y+(sm?14:28)}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="var(--muted)" ${st}>${n} week${n===1?'':'s'}</text>`; };
   const px = X(100), py = Y(100), xl = bat ? 'OPS+  (the week vs that week’s league)' : 'ERA+  (the week vs that week’s league)', yl = bat ? 'Wtd OPS+  (the week vs the season’s league)' : 'Wtd ERA+  (the week vs the season’s league)';
   return `<svg class="wkrank" viewBox="0 0 ${W} ${H}" role="img" aria-label="Every ${bat?'hitter':'pitcher'} week: ${bat?'OPS+':'ERA+'} against ${bat?'Wtd OPS+':'Wtd ERA+'}, coloured by the toughness of the opposition" style="width:100%;height:auto;display:block">
     <rect x="${px.toFixed(1)}" y="${m.t}" width="${(W-m.r-px).toFixed(1)}" height="${(py-m.t).toFixed(1)}" fill="var(--ink)" fill-opacity=".05"/>
@@ -15020,7 +15023,7 @@ function wkQuadSVG(pts, bat, W){
     <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(sm?(bat?'OPS+':'ERA+'):xl)}${lg?' · log':''}</text>
     <text transform="translate(13 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(sm?(bat?'Wtd OPS+':'Wtd ERA+'):yl)}${lg?' · log':''}</text>
     ${pts.filter(p=>!p.r.potw).map(dot).join('')}${pts.filter(p=>p.r.potw).map(dot).join('')}
-    ${lab(m.l+8, m.t+14, 'start', T.tl, q.tl)}${lab(W-m.r-8, m.t+14, 'end', T.tr, q.tr)}${lab(m.l+8, H-m.b-30, 'start', T.bl, q.bl)}${lab(W-m.r-8, H-m.b-30, 'end', T.br, q.br)}</svg>`;
+    ${lab(m.l+8, m.t+14, 'start', T.tl, q.tl)}${lab(W-m.r-8, m.t+14, 'end', T.tr, q.tr)}${lab(m.l+8, H-m.b-(sm?30:44), 'start', T.bl, q.bl)}${lab(W-m.r-8, H-m.b-(sm?30:44), 'end', T.br, q.br)}</svg>`;
 }
 function wkBarsSVG(rows, col, W){
   const list = rows.map(r=>({r, v:col.v(r)})).filter(o=>isFinite(o.v)).slice(0, 15);
