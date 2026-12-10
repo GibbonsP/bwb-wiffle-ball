@@ -15015,8 +15015,8 @@ function wkQuadSVG(pts, bat, W){
     ${gx}${gy}<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--line-strong)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line-strong)"/>
     <line x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line-strong)" stroke-width="1.4"/>
     <line x1="${m.l}" x2="${W-m.r}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--line-strong)" stroke-width="1.4"/>
-    <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Opponent pitching →  (100 = league average, right = better pitching)</text>
-    <text transform="translate(13 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Opponent hitting →  (100 = average, up = better)</text>
+    <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${sm?'Opponent pitching → (100 = avg)':'Opponent pitching →  (100 = league average, right = better pitching)'}</text>
+    <text transform="translate(13 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${sm?'Opponent hitting →':'Opponent hitting →  (100 = average, up = better)'}</text>
     ${pts.filter(p=>!p.r.potw).map(dot).join('')}${pts.filter(p=>p.r.potw).map(dot).join('')}
     ${lab(m.l+8, m.t+14, 'start', T.tl, q.tl)}${lab(W-m.r-8, m.t+14, 'end', T.tr, q.tr)}${lab(m.l+8, H-m.b-30, 'start', T.bl, q.bl)}${lab(W-m.r-8, H-m.b-30, 'end', T.br, q.br)}</svg>`;
 }
@@ -15045,7 +15045,7 @@ function renderSavantWeeks(){
   const axis = sel => cols.map(c=>opt(c.l, sel, c.l)).join('');
   svpShell('weeks', `
     <div class="chips svpmodes"><button data-wkm="bat" aria-pressed="${bat}">Hitting</button><button data-wkm="pit" aria-pressed="${!bat}">Pitching</button></div>
-    <p class="gsdef"><b>Player Weeks</b> puts every player's individual week side by side, from any week of any season. Weeks started in 2022, and forfeited games are left out. <b>OPS+</b> / <b>ERA+</b> measure a week against that week's league, <b>Wtd OPS+</b> / <b>Wtd ERA+</b> measure the same week against the whole season's league, and <b>Diff</b> is Wtd minus the week's own. <b>Opp rank</b> is how the opponents he faced finished the season: 1 is the best pitching staff (lowest team ERA) or offense (highest team OPS) and 6 is the weakest. Gold marks a Player of the Week.</p>
+    <p class="gsdef"><b>Player Weeks</b> puts every player's individual week side by side, from any week of any season. Weeks started in 2022, and forfeited games are left out. <b>OPS+</b> / <b>ERA+</b> measure a week against that week's league, <b>Wtd OPS+</b> / <b>Wtd ERA+</b> measure the same week against the whole season's league, and <b>Diff</b> is Wtd minus the week's own. <b>Opp rank</b> is how the opponents he faced finished the season: 1 is the best pitching staff (lowest team ERA) or offense (highest team OPS) and 6 is the weakest. Gold marks a Player of the Week. The chart places every week by how good the opposing pitching and hitting were over their whole season, the same way the Gains &amp; Losses graph does.</p>
     <div class="svpform">
       <label>Season <select id="wkYear">${opt('all',S.year,'All seasons')}${years.map(y=>opt(y,S.year,y)).join('')}</select></label>
       ${bat ? `<label>Minimum PA <select id="wkMin">${[1,3,6,8,10,12].map(n=>opt(n,S.minPA,n+'+')).join('')}</select></label>`
