@@ -1391,6 +1391,35 @@ table.h2hsub thead th{padding:7px 10px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 22px}
 .chips + .chips{margin-top:-12px}
+.chips + .glay{margin-top:-8px}
+.glay{margin:0 0 18px}
+.gday{margin:0 0 22px}
+.gdh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px;padding:9px 14px;background:var(--navy,#0d1b2e);color:#fff;border-radius:8px 8px 0 0;font-size:.95rem;letter-spacing:.01em;border-bottom:2px solid var(--accent)}
+.gdn{font-size:.72rem;font-weight:600;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+.gdh + .gsrows{margin-top:-10px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px 8px;box-shadow:0 1px 2px rgba(13,27,46,.05)}
+.gct{display:flex;justify-content:space-between;align-items:center;min-height:20px;margin-bottom:6px}
+.gtg{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gser{font-size:.74rem;font-weight:600}
+.gtm{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);color:var(--muted)}
+.gtm:first-of-type{border-top:0}
+.gtm .gtn{flex:1;min-width:0}.gtm .gtn .pname,.gtm .gtn a{font-weight:600}
+.gtm .gsc{font-family:var(--mono,ui-monospace,monospace);font-size:1.25rem;min-width:1.6em;text-align:right;color:var(--muted);font-weight:600}
+.gtm.win{color:var(--ink)}.gtm.win .gsc{color:var(--ink);font-weight:800}
+.gtm.win .gtn .pname{font-weight:800}
+.gcf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;padding-top:7px;border-top:1px solid var(--line);font-size:.74rem}
+.gfin{color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.68rem}
+.gsrows{display:flex;flex-direction:column;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:var(--card);overflow:hidden}
+.gsrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:12px 16px;border-top:1px solid var(--line)}
+.gsrow:first-child{border-top:0}
+.gsr{display:flex;align-items:center;gap:10px;color:var(--muted);min-width:0}
+.gsr.aw{justify-content:flex-end;text-align:right}.gsr.aw .tmcell{flex-direction:row-reverse}
+.gsr .pname{font-weight:600}.gsr.win{color:var(--ink)}.gsr.win .pname{font-weight:800}
+.gsmid{display:flex;align-items:center;gap:8px;font-family:var(--mono,ui-monospace,monospace);font-size:1.15rem}
+.gsmid i{color:var(--muted);font-style:normal}.gsmid b{min-width:1.4em;text-align:center}
+.gsx{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;font-size:.74rem;margin-top:-4px}
+@media(max-width:560px){.gsrow{grid-template-columns:1fr;gap:6px}.gsr.aw{justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}.gsmid{justify-content:flex-start}.gsx{justify-content:flex-start}}
 .tchips{margin:-10px 0 18px}
 .tchips button{display:inline-flex;align-items:center;gap:6px}
 .tchips button img{width:18px;height:18px;object-fit:contain}
@@ -7417,7 +7446,7 @@ function renderHistoricalTeam(d){
 const GAMES = DB.games || {};
 const gkey = g => (GAMES[g].dt || GAMES[g].date) + '|' + g;
 const GIDS = Object.keys(GAMES).sort((a,b)=>gkey(b).localeCompare(gkey(a)));
-let gYear=null, gField=null, gRound=null;
+let gYear=null, gField=null, gRound=null, gLayout='table';
 let recordsEra='all';
 let recordsTab='season';
 
@@ -8200,14 +8229,34 @@ function renderGames(){
       <td class="lft">${g.loc?esc(g.loc):'TBA'}</td>
       <td class="lft">${g.date.slice(0,4)}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:(weekOfGame(g)?` <span class="gtag">Week ${weekOfGame(g)}</span>`:'')}</td></tr>`;
   }).join('');
-  app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}
-    <div class="tscroll"><table class="dir glog"><thead><tr><th class="lft">Date</th><th class="lft">Away</th>
+  /* NFL-style layouts: games grouped under a date bar, as cards or as centred scoreboard rows */
+  const layoutSw = `<div class="segs glay" role="group" aria-label="Layout">
+    ${[['table','Table'],['cards','Cards'],['rows','Scoreboard']].map(([k,l])=>`<button data-gl="${k}" aria-pressed="${gLayout===k}">${l}</button>`).join('')}</div>`;
+  const dayHead = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); };
+  const gTag = g => g.phase==='Regular' ? (weekOfGame(g) ? `Week ${weekOfGame(g)}` : 'Regular Season') : esc(gameTag(g));
+  const serLink = (id, yr) => { const ix = regSeriesIndex(); return ix.byGid[id] && ix.byKey[ix.byGid[id]][0]==id ? `<a class="gser" href="#/series/${yr}/${ix.byGid[id]}">Series →</a>` : ''; };
+  const sideCell = (team, yr, runs, win) => `<div class="gtm${win?' win':''}"><span class="gtn">${gamesTeamCell(team, yr)}</span><b class="gsc">${runs}</b></div>`;
+  const byDay = []; list.forEach(id=>{ const d = GAMES[id].date; const last = byDay[byDay.length-1]; if(last && last.d===d) last.ids.push(id); else byDay.push({d, ids:[id]}); });
+  const cardOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
+    return `<article class="gcard"><div class="gct"><span class="gtg">${gTag(g)}</span>${serLink(id, yr)}</div>
+      ${sideCell(g.away.team, yr, a, a>h)}${sideCell(g.home.team, yr, h, h>a)}
+      <div class="gcf"><span class="gfin">Final${g.loc?' · '+esc(g.loc):''}</span>${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</div></article>`; };
+  const rowOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
+    const tm = (team, win, cls) => `<span class="gsr ${cls}${win?' win':''}">${gamesTeamCell(team, yr)}</span>`;
+    return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b>${a}</b><i>–</i><b>${h}</b></span>${tm(g.home.team, h>a, 'hm')}
+      <span class="gsx"><span class="gtg">${gTag(g)}</span>${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></div>`; };
+  const dayBlocks = byDay.map(({d, ids})=>`<section class="gday"><h3 class="gdh"><span>${dayHead(d)}</span><span class="gdn">${ids.length} game${ids.length===1?'':'s'}</span></h3>
+    ${gLayout==='cards' ? `<div class="gcards">${ids.map(cardOf).join('')}</div>` : `<div class="gsrows">${ids.map(rowOf).join('')}</div>`}</section>`).join('') || '<p class="mut">No games match this year and round.</p>';
+  app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${layoutSw}${fieldNote}
+    ${gLayout!=='table' ? dayBlocks : ''}
+    <div class="tscroll"${gLayout!=='table'?' hidden':''}><table class="dir glog"><thead><tr><th class="lft">Date</th><th class="lft">Away</th>
     <th class="mono b">R</th><th class="lft">Home</th><th class="lft">Field</th><th class="lft">Season</th></tr></thead>
     <tbody>${body||'<tr><td class="lft" colspan="6"><span class="mut">No games match this year and round.</span></td></tr>'}</tbody></table></div>
     ${gRound==='wc'?'<p class="note">Wild Card: first-round games of the 2024 postseason.</p>':gRound==='div'?'<p class="note">Divisional Series: first-round games from the 2025 postseason on.</p>':/^wk/.test(gRound||'')?'<p class="note">Weeks follow the league\'s matchup sheet, 2022 on (when Player of the Week and Series began).</p>':''}
     ${list.some(id=>GAMES[id].noBox) ? `<p class="note">${[...new Set(list.filter(id=>GAMES[id].noBox).map(id=>GAMES[id].date.slice(0,4)))].sort().join(' and ')} games are final scores only — no box scores were kept, so they have no box score page, and the field each was played at is unknown.</p>` : ''}`;
   app.querySelectorAll('[data-gv]').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.gv==='fields') location.hash = '#/games/fields'; }));
   const gfc = document.getElementById('gfClear'); if(gfc) gfc.addEventListener('click',()=>{ gField=null; renderGames(); });
+  app.querySelectorAll('[data-gl]').forEach(b=>b.addEventListener('click',()=>{ gLayout=b.dataset.gl; renderGames(); }));
   app.querySelectorAll('.chips button[data-gy]').forEach(b=>b.addEventListener('click',()=>{ gYear=b.dataset.gy; renderGames(); }));
   app.querySelectorAll('.chips button[data-gr]').forEach(b=>b.addEventListener('click',()=>{ gRound = gRound===b.dataset.gr ? null : b.dataset.gr; renderGames(); }));
   app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/g/'+b.dataset.g; }));
