@@ -1406,6 +1406,17 @@ table.h2hsub thead th{padding:7px 10px}
 .wk-ser:hover{border-color:var(--accent)}
 .wk-tm{display:flex;align-items:center;gap:10px;padding:5px 0;color:var(--muted)}.wk-tm .llogo{flex:none}.wk-tm>span:not(.llogo){flex:1;min-width:0}
 .wk-tm b{font-family:var(--mono,ui-monospace,monospace);font-size:1.1rem}.wk-tm.win{color:var(--ink);font-weight:700}
+.wkstats thead th:not(:first-child),.wkstats tbody td:not(:first-child),.wkstats tfoot td:not(:first-child),.wkstats tfoot th:not(:first-child){text-align:center;padding-left:6px;padding-right:6px;min-width:44px}
+.wkstats thead th:first-child,.wkstats tbody td:first-child{padding-left:14px;min-width:170px}
+.wkstats thead th{font-size:.7rem;letter-spacing:.04em}
+.wkstats td,.wkstats th{vertical-align:middle}
+.wk-ser{text-align:center}.wk-tm{justify-content:center}.wk-tm>span:not(.llogo){flex:1;text-align:left}
+.wk-pos{text-align:center}
+.wkpage .phead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.wkpage .wk-potw{justify-content:center;max-width:none;margin:14px 0 18px}.wkpage .chips{justify-content:center}
+.wkpage .hsub{text-align:center;border-left:0;padding-left:0;display:flex;flex-direction:column;align-items:center;gap:8px}.wkpage .hsub::after{content:"";display:block;width:44px;height:3px;background:var(--clay)}.wkpage .hsub::before{display:none}
+.wkpage .note{text-align:center;max-width:820px;margin-left:auto;margin-right:auto}
+.wkpage .wk-sers{max-width:1100px;margin-left:auto;margin-right:auto}
 .wk-pos{display:block;margin-top:6px;padding-top:7px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}.wk-pos b{color:var(--ink)}
 a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{text-decoration:underline}
 .gday{margin:0 0 22px}
@@ -5885,6 +5896,7 @@ function renderWeek(year, wk){
   const chips = `<div class="chips">${[1,2,3,4,5].map(w=>`<a class="wkchip" href="#/week/${year}/${w}" aria-current="${w===wk}">Week ${w}</a>`).join('')}</div>`;
   app.innerHTML = `
     <button class="back" id="back">← Games</button>
+    <div class="wkpage">
     <div class="phead"><h2>${year} Week ${wk}</h2>
       <span class="yrs">${gids.length} games · ${wkList[wk-1].length} series · ${dates.map(dateLabel).join(', ')}</span></div>
     ${potw?`<p class="lead wk-potw">${POTW_CROWN}<span>Player of the Week: <button class="pname" data-p="${esc(potw)}">${esc(potw)}</button></span></p>`:''}
@@ -5892,9 +5904,11 @@ function renderWeek(year, wk){
     <h3 class="hsub">Series</h3>
     <div class="wk-sers">${serCards}</div>
     <h3 class="hsub">Player stats</h3>
+    <div class="wkstats">
     ${rosterBatting(roster, 'week', 'Week '+wk, weekOpsPlus, true, potw, seasonOps, true)}
     ${rosterPitching(roster, 'week', 'Week '+wk, weekEraPlus, true, potw, true, seasonEraPlus)}
-    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week. Pitching <b>Diff</b> is Wtd ERA+ minus ERA+.</p>`;
+    </div>
+    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week. Pitching <b>Diff</b> is Wtd ERA+ minus ERA+.</p></div>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   document.querySelectorAll('table.sortable').forEach(makeSortable);
