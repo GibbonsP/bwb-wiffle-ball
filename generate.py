@@ -1456,6 +1456,13 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .gsr.hm{grid-area:hm}
 .gsx{grid-area:x;justify-content:center;margin-top:0}}
 .gchips{justify-content:flex-start}
+.wkt thead th:not(.lft),.wkt tbody td:not(.lft){text-align:center;padding-left:7px;padding-right:7px}
+.wkt thead th[data-wsk]{cursor:pointer}.wkt td.wksort{font-weight:700;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.wkt tr.wkpotw td:first-child{box-shadow:inset 3px 0 0 #d4a017}
+.wkchart{position:relative;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 10px 6px;box-shadow:var(--shadow)}
+.wkTip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line-strong);border-radius:8px;padding:8px 11px;font-size:.8rem;line-height:1.45;box-shadow:var(--shadow);white-space:nowrap;z-index:5}
+.wkchk{display:flex;flex-direction:row !important;align-items:center;gap:6px;align-self:flex-end;padding-bottom:6px}
+.wkscatter circle{cursor:pointer}
 @media(max-width:560px){
 .chips.gchips:has(> :nth-child(8)){flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding:0;justify-content:flex-start}
 .chips.gchips > *{white-space:nowrap}
@@ -2198,7 +2205,7 @@ function gsDestinations(){
   add('Compare Players','Page','head to head versus','#/compare');
   [['compare','Savant Compare','Savant · compare players'],['trends','Savant Trends','Savant · trends over time'],
    ['pizza','Pizza Charts','Savant · percentile pizza'],['form','Savant Form','Savant · hot cold recent form'],['gains','Gains & Losses','Savant · hot cold streaks gains losses net OPS'],
-   ['gamescore','Game Score','Savant · game score'],['war','WAR','Savant · wins above replacement war'],['parks','Park Factors','Savant · parks hitter pitcher friendly'],
+   ['gamescore','Game Score','Savant · game score'],['weeks','Player Weeks','Savant · player weeks individual week table chart hitters pitchers'],['war','WAR','Savant · wins above replacement war'],['parks','Park Factors','Savant · parks hitter pitcher friendly'],
    ['scatter','Scatter Plot','Savant · scatter chart'],['search','Stat Search','Savant · find players by stat filters'],
    ['rankings','Percentile Rankings','Savant · player rankings percentiles'],['teams','Team Savant','Savant · team ratings'],
    ['teams/h2h','Team Head-to-Head','Savant · team h2h matchups'],['teams/offense','Team Offense','Savant · team offense'],
@@ -5868,6 +5875,39 @@ function isForfeitGame(g){
   const pa = s => (s.bat||[]).reduce((t,b)=>t+(b.ab||0)+(b.bb||0)+(b.hbp||0),0), po = s => (s.pit||[]).reduce((t,p)=>t+(p.ip||0),0);
   return pa(g.away)+pa(g.home)+po(g.away)+po(g.home)===0;
 }
+/* every player's line for one regular-season week, with the week's OPS+ / ERA+ measures (forfeited games left out).
+   The week page and the Savant Player Weeks table both read from here so they always agree. */
+const _wkCache = {};
+function weekCompute(year, wk){
+  const ck = year+'-'+wk; if(_wkCache[ck]) return _wkCache[ck];
+  const gids = GIDS.filter(id=>{ const g = GAMES[id]; return +g.date.slice(0,4)===year && weekOfGame(g)===wk && !isForfeitGame(g); })
+    .sort((a,b)=>(GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date));
+  const acc = {}, tm = {};
+  const seen = (n, t) => { const o = (tm[n] = tm[n] || {}); o[t] = (o[t]||0) + 1; };
+  gids.forEach(id=>{ const g = GAMES[id];
+    [g.away, g.home].forEach(side=>{
+      (side.bat||[]).forEach(b=>{ (acc[b.n] = acc[b.n] || {name:b.n, rows:[]}).rows.push(gameBatRow(b)); seen(b.n, side.team); });
+      (side.pit||[]).forEach(p=>{ (acc[p.n] = acc[p.n] || {name:p.n, rows:[]}).rows.push(gamePitRow(p)); seen(p.n, side.team); });
+    }); });
+  const roster = Object.values(acc).map(a=>({name:a.name, week:sumRows(a.rows)}));
+  const weights = [{year, pa:1, post:false}];
+  /* this week's OPS+ is measured against the league's own hitting in these games, so the week's league total is exactly 100 */
+  const wkTot = sumRows(roster.map(r=>r.week).filter(d=>d && d.PA>0));
+  const lgO = obp(wkTot), lgS = slg(wkTot);
+  const weekOpsPlus = d => (d && d.AB && lgO && lgS) ? Math.round(100*(obp(d)/lgO + slg(d)/lgS - 1)) : NaN;
+  /* ERA+ = 100 x the week's league ERA / the pitcher's ERA; Wtd ERA+ uses the whole season's league ERA instead */
+  const wkPitTot = sumRows(roster.map(r=>r.week).filter(d=>d && (d.IPouts>0 || d.ER>0)));
+  const lgEraWk = era(wkPitTot), lgEraSeason = leagueRatesFor(year, false).era;
+  const eraPlusAgainst = lg => d => { if(!d) return NaN;
+    if(d.IPouts===0) return d.ER>0 ? -Infinity : NaN;     /* runs allowed without an out */
+    const e = era(d); if(!isFinite(e)) return NaN;
+    return e>0 ? Math.round(100*lg/e) : Infinity; };       /* a 0.00 ERA is infinite */
+  const weekEraPlus = eraPlusAgainst(lgEraWk), seasonEraPlus = eraPlusAgainst(lgEraSeason);
+  /* Wtd OPS+: the same week's OBP and SLG, but measured against the whole season's league average */
+  const seasonOps = d => opsPlusFor(d, weights);
+  const potw = ((SERIES_AWARDS[String(year)]||{})[wk]||{}).potw || null;
+  return _wkCache[ck] = {gids, roster, tm, weekOpsPlus, weekEraPlus, seasonOps, seasonEraPlus, lgEraWk, lgEraSeason, potw};
+}
 function renderWeek(year, wk){
   setNav('games');
   const wkList = SERIES_WEEKS[year];
@@ -5891,29 +5931,8 @@ function renderWeek(year, wk){
     return `<a class="wk-ser" href="#/series/${year}/${key}">${side(A, aw>bw)}${side(B, bw>aw)}
       <span class="wk-pos">${pos&&pos.player?`Player of the Series: <b>${esc(pos.player)}</b>`:'No Player of the Series'}</span></a>`;
   }).join('');
-  const acc = {};
   const playedIds = gids.filter(id=>!isForfeitGame(GAMES[id])), ffCount = gids.length - playedIds.length;
-  playedIds.forEach(id=>{ const g = GAMES[id];
-    [g.away, g.home].forEach(side=>{
-      (side.bat||[]).forEach(b=>{ (acc[b.n] = acc[b.n] || {name:b.n, rows:[]}).rows.push(gameBatRow(b)); });
-      (side.pit||[]).forEach(p=>{ (acc[p.n] = acc[p.n] || {name:p.n, rows:[]}).rows.push(gamePitRow(p)); });
-    }); });
-  const roster = Object.values(acc).map(a=>({name:a.name, week:sumRows(a.rows)}));
-  const weights = [{year, pa:1, post:false}], pitWeights = [{year, outs:1, post:false}];
-  /* this week's OPS+ is measured against the league's own hitting in these games, so the week's league total is exactly 100 */
-  const wkTot = sumRows(roster.map(r=>r.week).filter(d=>d && d.PA>0));
-  const lgO = obp(wkTot), lgS = slg(wkTot);
-  const weekOpsPlus = d => (d && d.AB && lgO && lgS) ? Math.round(100*(obp(d)/lgO + slg(d)/lgS - 1)) : NaN;
-  /* ERA+ = 100 x the week's league ERA / the pitcher's ERA; Wtd ERA+ uses the whole season's league ERA instead */
-  const wkPitTot = sumRows(roster.map(r=>r.week).filter(d=>d && (d.IPouts>0 || d.ER>0)));
-  const lgEraWk = era(wkPitTot), lgEraSeason = leagueRatesFor(year, false).era;
-  const eraPlusAgainst = lg => d => { if(!d) return NaN;
-    if(d.IPouts===0) return d.ER>0 ? -Infinity : NaN;     // runs allowed without an out
-    const e = era(d); if(!isFinite(e)) return NaN;
-    return e>0 ? Math.round(100*lg/e) : Infinity; };       // a 0.00 ERA is infinite
-  const weekEraPlus = eraPlusAgainst(lgEraWk), seasonEraPlus = eraPlusAgainst(lgEraSeason);
-  /* Wtd OPS+: the same week's OBP and SLG, but measured against the whole season's league average */
-  const seasonOps = d => opsPlusFor(d, weights);
+  const {roster, weekOpsPlus, weekEraPlus, seasonOps, seasonEraPlus, lgEraWk, lgEraSeason} = weekCompute(year, wk);
   const chips = `<div class="chips">${[1,2,3,4,5].map(w=>`<a class="wkchip" href="#/week/${year}/${w}" aria-current="${w===wk}">Week ${w}</a>`).join('')}</div>`;
   app.innerHTML = `
     <button class="back" id="back">← Games</button>
@@ -11294,7 +11313,7 @@ function svpShell(tab, inner){
     <div class="phead"><div class="hero-row">${savantLogoSVG(64)}<h2>Savant</h2></div></div>
     <p class="pmeta">The league's advanced statistics. Percentile rankings, wOBA and wRC+, how scoring has changed over the years,
       matched seasons, a scatter plot and search across every player season, and team graphs of playstyle, luck and the season race.</p>
-    <div class="chips svptabs">${t('home','Home')}${t('pct','Percentile Rankings')}${t('pizza','Pizza Chart')}${t('trends','League Trends')}${t('compare','Season Comparison')}${t('scatter','Scatter')}${t('form','Rolling Form')}${t('gains','Gains &amp; Losses')}${t('gamescore','Game Score')}${t('war','WAR')}${t('search','Search')}${t('parks','Park Factors')}${t('teams','Teams')}</div>
+    <div class="chips svptabs">${t('home','Home')}${t('pct','Percentile Rankings')}${t('pizza','Pizza Chart')}${t('trends','League Trends')}${t('compare','Season Comparison')}${t('scatter','Scatter')}${t('form','Rolling Form')}${t('gains','Gains &amp; Losses')}${t('gamescore','Game Score')}${t('weeks','Player Weeks')}${t('war','WAR')}${t('search','Search')}${t('parks','Park Factors')}${t('teams','Teams')}</div>
     ${inner}`;
   app.querySelectorAll('.svptabs button').forEach(b=>b.addEventListener('click',()=>{
     location.hash = b.dataset.svpt==='home' ? '#/savant' : b.dataset.svpt==='pct' ? '#/savant/rankings' : '#/savant/'+b.dataset.svpt;
@@ -13112,6 +13131,7 @@ function renderSavantHub(){
       + card('#/savant/compare','Season Comparison','Pick any qualified season and find the three most similar ones from any year.',pv.comp)
       + card('#/savant/form','Rolling Form','Game-by-game hot and cold stretches against the league average.',pv.form)
       + card('#/savant/gains','Gains &amp; Losses','How far a player’s OPS, ERA, wOBA or another stat climbs in each hot streak and falls in each cold one, game after game through a season.',glIcon)
+      + card('#/savant/weeks','Player Weeks','Every individual week since 2022 in one table and chart, for hitters and pitchers: Peter Fraioli’s Week 4 in 2025 next to every other week.')
       + card('#/savant/war','WAR','Wins above replacement: hitting, pitching and fielding in one number, for every season and career.',pv.war)
       + card('#/savant/gamescore','Game Score','One number for how good a player’s game was, hitting, pitching and fielding together. The best games ever and a game-by-game log.',pv.gs))}
     ${group('League', 'How the whole league has changed.',
@@ -14887,6 +14907,169 @@ function svpSyncURL(){
 }
 let svpSyncT = null;
 ['change','click','input'].forEach(ev=>app.addEventListener(ev, ()=>{ clearTimeout(svpSyncT); svpSyncT = setTimeout(svpSyncURL, 60); }));
+/* ---- Player Weeks (Savant): every player's individual week, 2022 on, side by side in one table and chart ---- */
+const svpWk = {mode:'bat', year:'all', minPA:6, minOuts:9, q:'', potw:false, sk:'OPS+', sd:-1, show:100, x:'PA', y:'OPS+'};
+let _wkRows = null;
+function wkAllRows(){
+  if(_wkRows) return _wkRows;
+  const bat = [], pit = [];
+  Object.keys(SERIES_WEEKS).map(Number).sort((a,b)=>a-b).forEach(year=>{
+    for(let wk=1; wk<=5; wk++){
+      const c = weekCompute(year, wk); if(!c.gids.length) continue;
+      c.roster.forEach(r=>{
+        const d = r.week; if(!d) return;
+        const tms = c.tm[r.name] || {}, team = Object.keys(tms).sort((a,b)=>tms[b]-tms[a])[0] || '';
+        const base = {name:r.name, year, wk, team, d, potw:c.potw===r.name, ord:year*10+wk};
+        if(d.PA>0){ const o = c.weekOpsPlus(d), w = c.seasonOps(d); bat.push({...base, ops1:o, ops2:w, odiff:(isFinite(o)&&isFinite(w))?w-o:NaN}); }
+        if(d.IPouts>0 || d.ER>0){ const e = c.weekEraPlus(d), w = c.seasonEraPlus(d); pit.push({...base, era1:e, era2:w, ediff:(isFinite(e)&&isFinite(w))?w-e:NaN}); }
+      });
+    }
+  });
+  return _wkRows = {bat, pit};
+}
+const wkSigned = x => !isFinite(x) ? '—' : x>0 ? '+'+x : x<0 ? '−'+(-x) : '0';
+const WK_BAT = [
+  {l:'G',v:r=>r.d.G_bat,f:r=>r.d.G_bat},{l:'PA',v:r=>r.d.PA,f:r=>r.d.PA},{l:'AB',v:r=>r.d.AB,f:r=>r.d.AB},{l:'R',v:r=>r.d.R,f:r=>r.d.R},
+  {l:'H',v:r=>r.d.H,f:r=>r.d.H},{l:'2B',v:r=>r.d['2B'],f:r=>r.d['2B']},{l:'3B',v:r=>r.d['3B'],f:r=>r.d['3B']},{l:'HR',v:r=>r.d.HR,f:r=>r.d.HR},
+  {l:'RBI',v:r=>r.d.RBI,f:r=>r.d.RBI},{l:'BB',v:r=>r.d.BB,f:r=>r.d.BB},{l:'K',v:r=>r.d.K,f:r=>r.d.K},
+  {l:'AVG',v:r=>avg(r.d),f:r=>rate(avg(r.d))},{l:'OBP',v:r=>obp(r.d),f:r=>rate(obp(r.d))},{l:'SLG',v:r=>slg(r.d),f:r=>rate(slg(r.d))},{l:'OPS',v:r=>ops(r.d),f:r=>rate(ops(r.d))},
+  {l:'OPS+',v:r=>r.ops1,f:r=>isFinite(r.ops1)?String(r.ops1):'—'},{l:'Wtd OPS+',v:r=>r.ops2,f:r=>isFinite(r.ops2)?String(r.ops2):'—'},{l:'Diff',v:r=>r.odiff,f:r=>wkSigned(r.odiff)}];
+const WK_PIT = [
+  {l:'G',v:r=>r.d.G_pit,f:r=>r.d.G_pit},{l:'IP',v:r=>r.d.IPouts,f:r=>ipStr(r.d.IPouts)},{l:'W',v:r=>r.d.W,f:r=>r.d.W},{l:'L',v:r=>r.d.L,f:r=>r.d.L},
+  {l:'H',v:r=>r.d.pH,f:r=>r.d.pH},{l:'R',v:r=>r.d.pR,f:r=>r.d.pR},{l:'ER',v:r=>r.d.ER,f:r=>r.d.ER},{l:'BB',v:r=>r.d.pBB,f:r=>r.d.pBB},{l:'K',v:r=>r.d.pK,f:r=>r.d.pK},
+  {l:'ERA',v:r=>r.d.IPouts===0?Infinity:era(r.d),f:r=>r.d.IPouts===0?'∞':two(era(r.d))},
+  {l:'WHIP',v:r=>r.d.IPouts===0?((r.d.pBB+r.d.pH)>0?Infinity:NaN):whip(r.d),f:r=>r.d.IPouts===0?((r.d.pBB+r.d.pH)>0?'∞':'—'):two(whip(r.d))},
+  {l:'K/3',v:r=>k9(r.d),f:r=>two(k9(r.d))},
+  {l:'ERA+',v:r=>r.era1,f:r=>infStr(r.era1)},{l:'Wtd ERA+',v:r=>r.era2,f:r=>infStr(r.era2)},{l:'Diff',v:r=>r.ediff,f:r=>wkSigned(r.ediff)}];
+function wkFiltered(){
+  const S = svpWk, bat = S.mode==='bat', all = wkAllRows()[bat?'bat':'pit'], q = S.q.trim().toLowerCase();
+  return all.filter(r=>(S.year==='all' || r.year===+S.year) && (!q || r.name.toLowerCase().includes(q)) && (!S.potw || r.potw)
+    && (bat ? r.d.PA>=S.minPA : r.d.IPouts>=S.minOuts));
+}
+function wkNiceTicks(lo, hi, n){
+  const raw = (hi-lo)/n, pow = Math.pow(10, Math.floor(Math.log10(raw))), f = raw/pow;
+  const step = (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*pow, out = [];
+  for(let t=Math.ceil(lo/step)*step; t<=hi+1e-9; t+=step) out.push(Math.round(t/step)*step);
+  return {ticks:out, step};
+}
+/* every week ranked on one stat: worst at the bottom left, best at the top right (a stat where lower is better, like ERA, is flipped so the best still sits on top) */
+const WK_LOWER = {bat:new Set(['K']), pit:new Set(['L','H','R','ER','BB','ERA','WHIP'])};
+function wkRankSVG(pts, col, lower, W){
+  const H = W<560 ? 340 : 440, m = {l:W<560?46:58, r:16, t:16, b:50};
+  if(!pts.length) return '<p class="smeta">No weeks match these filters.</p>';
+  const vs = pts.map(p=>p.v); let lo = Math.min(...vs), hi = Math.max(...vs); if(lo===hi){ lo -= 1; hi += 1; }
+  const pad = (hi-lo)*.05; lo -= pad; hi += pad;
+  const n = pts.length, X = i => m.l + (n<2 ? .5 : i/(n-1))*(W-m.l-m.r);
+  /* higher is better: big values at the top. lower is better: small values at the top */
+  const Y = v => lower ? m.t + (v-lo)/(hi-lo)*(H-m.t-m.b) : H-m.b - (v-lo)/(hi-lo)*(H-m.t-m.b);
+  const tk = wkNiceTicks(lo, hi, 6), fmt = v => tk.step>=1 ? String(Math.round(v)) : v.toFixed(Math.min(3, Math.max(0, -Math.floor(Math.log10(tk.step)))));
+  const grid = tk.ticks.map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)"/><text x="${m.l-8}" y="${(Y(t)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(t)}</text>`).join('');
+  const line = pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join('');
+  const dot = (p,i,win) => `<circle data-i="${i}" cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${win?6:3.4}" fill="${win?'#d4a017':'var(--accent)'}" fill-opacity="${win?1:.7}" stroke="${win?'var(--ink)':'none'}" stroke-width="1.4"/>`;
+  const xl = (x,anchor,t) => `<text x="${x}" y="${H-m.b+18}" text-anchor="${anchor}" font-size="11" fill="var(--muted)">${t}</text>`;
+  return `<svg class="wkrank" viewBox="0 0 ${W} ${H}" role="img" aria-label="Every player week ranked by ${esc(col.l)}, worst to best" style="width:100%;height:auto;display:block">
+    ${grid}<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--line-strong)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line-strong)"/>
+    <path d="${line}" fill="none" stroke="var(--accent)" stroke-opacity=".35" stroke-width="1.5"/>
+    ${xl(m.l,'start','Worst')}${xl((m.l+W-m.r)/2,'middle','Median')}${xl(W-m.r,'end','Best')}
+    <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">All ${n} weeks, ranked by ${esc(col.l)}</text>
+    <text transform="translate(14 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(col.l)}${lower?' (lower is better)':''}</text>
+    ${pts.map((p,i)=>p.r.potw?'':dot(p,i,false)).join('')}${pts.map((p,i)=>p.r.potw?dot(p,i,true):'').join('')}</svg>`;
+}
+function wkBarsSVG(rows, col, W){
+  const list = rows.map(r=>({r, v:col.v(r)})).filter(o=>isFinite(o.v)).slice(0, 15);
+  if(!list.length) return '';
+  const fin = list.map(o=>o.v).filter(isFinite), hi = Math.max(0, ...fin), lo = Math.min(0, ...fin);
+  const rowH = 28, L = W<560 ? 148 : 230, R = 56, H = list.length*rowH + 8, span = (hi-lo) || 1, maxLab = W<560 ? 21 : 34;
+  const X = v => L + (Math.min(Math.max(v, lo), hi)-lo)/span*(W-L-R);
+  const bars = list.map((o,i)=>{ const y = 4 + i*rowH, v = isFinite(o.v) ? o.v : (o.v>0 ? hi : lo);
+    const x0 = X(0), x1 = X(v), bx = Math.min(x0,x1), bw = Math.max(2, Math.abs(x1-x0));
+    const lab = `${o.r.name} · W${o.r.wk} ${o.r.year}`;
+    return `<a href="#/week/${o.r.year}/${o.r.wk}"><g><text x="${L-10}" y="${y+rowH/2+4}" text-anchor="end" font-size="12.5" fill="var(--ink)" ${o.r.potw?'font-weight="700"':''}>${esc(lab.length>maxLab?lab.slice(0,maxLab-1)+'…':lab)}</text>
+      <rect x="${bx.toFixed(1)}" y="${y+4}" width="${bw.toFixed(1)}" height="${rowH-10}" rx="3" fill="${o.r.potw?'#d4a017':'var(--accent)'}" fill-opacity="${o.r.potw?1:.85}"/>
+      <text x="${(o.v>=0?bx+bw+8:bx-8).toFixed(1)}" y="${y+rowH/2+4}" text-anchor="${o.v>=0?'start':'end'}" font-size="12" font-weight="700" fill="var(--ink)">${esc(col.f(o.r))}</text></g></a>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top 15 weeks by ${esc(col.l)}" style="width:100%;height:auto;display:block">${bars}</svg>`;
+}
+function renderSavantWeeks(){
+  const S = svpWk, bat = S.mode==='bat', cols = bat ? WK_BAT : WK_PIT;
+  const numCols = cols.map(c=>c.l);
+  if(!numCols.includes(S.sk)) { S.sk = bat ? 'OPS+' : 'ERA+'; S.sd = -1; }
+  if(!numCols.includes(S.x)) S.x = bat ? 'PA' : 'IP';
+  if(!numCols.includes(S.y)) S.y = bat ? 'OPS+' : 'ERA+';
+  const opt = (v, cur, lab) => `<option value="${v}"${String(v)===String(cur)?' selected':''}>${lab}</option>`;
+  const years = Object.keys(SERIES_WEEKS).map(Number).sort((a,b)=>b-a);
+  const axis = sel => cols.map(c=>opt(c.l, sel, c.l)).join('');
+  svpShell('weeks', `
+    <div class="chips svpmodes"><button data-wkm="bat" aria-pressed="${bat}">Hitting</button><button data-wkm="pit" aria-pressed="${!bat}">Pitching</button></div>
+    <p class="gsdef"><b>Player Weeks</b> puts every player's individual week side by side — Peter Fraioli's Week 4 in 2025 next to his Week 2 in 2023 and everyone else's. Weeks started in 2022, and forfeited games are left out. <b>OPS+</b> and <b>ERA+</b> measure each line against that week's league; <b>Wtd OPS+</b> and <b>Wtd ERA+</b> measure it against the whole season, and <b>Diff</b> is the gap between them. Gold marks a Player of the Week.</p>
+    <div class="svpform">
+      <label>Season <select id="wkYear">${opt('all',S.year,'All seasons')}${years.map(y=>opt(y,S.year,y)).join('')}</select></label>
+      ${bat ? `<label>Minimum PA <select id="wkMin">${[1,3,6,8,10,12].map(n=>opt(n,S.minPA,n+'+')).join('')}</select></label>`
+            : `<label>Minimum IP <select id="wkMin">${[[1,'0.1+'],[3,'1.0+'],[6,'2.0+'],[9,'3.0+'],[12,'4.0+'],[18,'6.0+']].map(([n,l])=>opt(n,S.minOuts,l)).join('')}</select></label>`}
+      <label>Player <input id="wkQ" type="search" placeholder="Search a name" value="${esc(S.q)}"></label>
+      <label class="wkchk"><input id="wkPotw" type="checkbox"${S.potw?' checked':''}> Player of the Week only</label>
+    </div>
+    <h3 class="hsub">Every week, worst to best</h3>
+    <div class="svpform"><label>Stat <select id="wkY">${axis(S.y)}</select></label></div>
+    <div id="wkChart" class="wkchart"></div><p class="smeta" id="wkRead"></p>
+    <h3 class="hsub">Top 15 · <span id="wkBarsLab"></span></h3>
+    <div id="wkBars" class="wkchart"></div>
+    <h3 class="hsub">All weeks</h3>
+    <div id="wkTable"></div>
+    <p class="smeta">Click a column to sort by it. A “—” means the stat can't be worked out (no at-bats or no outs); ∞ is a 0.00 ERA and −∞ is runs allowed without an out. Click a dot, a bar or a week to open that week's page.</p>`);
+  const col = l => cols.find(c=>c.l===l);
+  const update = () => {
+    const rows = wkFiltered(), sc = S.sk==='Week' ? {l:'Week', v:r=>r.ord} : col(S.sk), tie = bat ? (r=>r.d.PA) : (r=>r.d.IPouts);
+    rows.sort((a,b)=>{ const x = sc.v(a), y = sc.v(b), nx = Number.isNaN(x), ny = Number.isNaN(y);
+      if(nx||ny) return nx&&ny ? 0 : nx ? 1 : -1;
+      return (x===y ? 0 : (x<y?-1:1)*S.sd) || tie(b)-tie(a) || a.ord-b.ord; });
+    /* chart: every week ranked on one stat, worst bottom left to best top right */
+    const cy = col(S.y), lower = WK_LOWER[S.mode].has(S.y);
+    const pts = rows.map(r=>({r, v:cy.v(r)})).filter(p=>isFinite(p.v)).sort((a,b)=>(lower ? b.v-a.v : a.v-b.v) || a.r.ord-b.r.ord);
+    const cw = Math.max(320, Math.round(document.getElementById('wkChart').clientWidth - 20));
+    document.getElementById('wkChart').innerHTML = wkRankSVG(pts, cy, lower, cw) + '<div class="wkTip" hidden></div>';
+    document.getElementById('wkRead').textContent = `${pts.length} ${bat?'hitter':'pitcher'} weeks, each dot one player's week. The best ${cy.l} is at the top right${rows.length>pts.length?` (${rows.length-pts.length} weeks with no finite ${cy.l} are left off)`:''}. Gold dots are Player of the Week winners. Hover a dot for the player and week, click it to open that week.`;
+    const svg = document.querySelector('.wkrank'), tip = document.querySelector('.wkTip');
+    if(svg){
+      svg.addEventListener('mouseover', e=>{ const c = e.target.closest('circle[data-i]'); if(!c) return; const i = +c.dataset.i, p = pts[i]; if(!p) return;
+        tip.innerHTML = `<b>${esc(p.r.name)}</b>${p.r.potw?' 👑':''}<br>${p.r.year} Week ${p.r.wk} · ${esc(histNick(p.r.team, p.r.year))}<br>${esc(cy.l)} ${esc(cy.f(p.r))} · #${pts.length-i} of ${pts.length}`;
+        tip.hidden = false; const wr = tip.parentElement.getBoundingClientRect(), cr = c.getBoundingClientRect();
+        const ccx = cr.left+cr.width/2-wr.left, ccy = cr.top+cr.height/2-wr.top; let left = ccx+14; if(left+tip.offsetWidth>wr.width-4) left = ccx-14-tip.offsetWidth;
+        tip.style.left = Math.max(4,left)+'px'; tip.style.top = Math.max(4, Math.min(ccy-tip.offsetHeight/2, wr.height-tip.offsetHeight-4))+'px'; });
+      svg.addEventListener('mouseleave', ()=>{ tip.hidden = true; });
+      svg.addEventListener('click', e=>{ const c = e.target.closest('circle[data-i]'); if(!c) return; const p = pts[+c.dataset.i]; if(p) location.hash = `#/week/${p.r.year}/${p.r.wk}`; });
+    }
+    const bsc = S.sk==='Week' ? col(bat?'OPS+':'ERA+') : sc, bRows = S.sk==='Week' ? rows.slice().sort((a,b)=>{ const x = bsc.v(a), y = bsc.v(b); return (Number.isNaN(x)?1:0)-(Number.isNaN(y)?1:0) || (x===y?0:x<y?1:-1); }) : rows;
+    document.getElementById('wkBarsLab').textContent = (S.sk==='Week' || S.sd<0 ? 'highest ' : 'lowest ')+bsc.l;
+    const nInf = bRows.filter(r=>Math.abs(bsc.v(r))===Infinity).length;
+    document.getElementById('wkBars').innerHTML = (wkBarsSVG(bRows, bsc, cw) || '<p class="smeta">No weeks match these filters.</p>') + (nInf ? `<p class="smeta" style="margin:6px 4px 4px">${nInf} ${bat?'hitter':'pitcher'} week${nInf>1?'s':''} with an infinite ${esc(bsc.l)} (a 0.00 ERA or runs allowed without an out) ${nInf>1?'are':'is'} left out of this chart.</p>` : '');
+    /* table */
+    const shown = rows.slice(0, S.show);
+    const head = `<tr><th class="lft">#</th><th class="lft">Player</th><th class="lft">Team</th><th class="lft${S.sk==='Week'?' sorted':''}" data-wsk="Week">Week${S.sk==='Week'?`<span class="ar">${S.sd<0?'▼':'▲'}</span>`:''}</th>${cols.map(c=>`<th data-wsk="${esc(c.l)}"${c.l===S.sk?' class="sorted"':''}>${esc(c.l)}${c.l===S.sk?`<span class="ar">${S.sd<0?'▼':'▲'}</span>`:''}</th>`).join('')}</tr>`;
+    const body = shown.map((r,i)=>`<tr${r.potw?' class="wkpotw"':''}><td class="lft mono">${i+1}</td>
+      <td class="lft"><span class="plcell">${llHead(r.name)}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button>${r.potw?POTW_CROWN:''}</span></td>
+      <td class="lft"><span class="tmcell">${logoIcon(teamLogoForYear(r.team, r.year), '', 'llogo')}<span>${esc(histNick(r.team, r.year))}</span></span></td>
+      <td class="lft"><a class="gtgl" href="#/week/${r.year}/${r.wk}">W${r.wk} ${r.year}</a></td>
+      ${cols.map(c=>`<td${c.l===S.sk?' class="wksort"':''}>${esc(String(c.f(r)))}</td>`).join('')}</tr>`).join('');
+    document.getElementById('wkTable').innerHTML = rows.length
+      ? `<div class="tscroll"><table class="wkt"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+         <p class="smeta">Showing ${shown.length} of ${rows.length} ${bat?'hitter':'pitcher'} weeks.${rows.length>shown.length?` <button class="pname" id="wkMore">Show 100 more</button> · <button class="pname" id="wkAll">Show all</button>`:''}</p>`
+      : '<p class="smeta">No weeks match these filters.</p>';
+    app.querySelectorAll('#wkTable .pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash = '#/p/'+encodeURIComponent(b.dataset.p); }));
+    app.querySelectorAll('#wkTable th[data-wsk]').forEach(th=>th.addEventListener('click',()=>{
+      const k = th.dataset.wsk;
+      if(S.sk===k) S.sd = -S.sd; else { S.sk = k; S.sd = k==='Week' ? -1 : (k==='ERA'||k==='WHIP') ? 1 : -1; }
+      S.show = 100; update(); }));
+    const more = document.getElementById('wkMore'); if(more) more.addEventListener('click',()=>{ S.show += 100; update(); });
+    const all = document.getElementById('wkAll'); if(all) all.addEventListener('click',()=>{ S.show = 1e9; update(); });
+  };
+  app.querySelectorAll('[data-wkm]').forEach(b=>b.addEventListener('click',()=>{ S.mode = b.dataset.wkm; S.sk = S.mode==='bat'?'OPS+':'ERA+'; S.sd = -1; S.x = S.mode==='bat'?'PA':'IP'; S.y = S.mode==='bat'?'OPS+':'ERA+'; S.show = 100; renderSavantWeeks(); }));
+  document.getElementById('wkYear').addEventListener('change', e=>{ S.year = e.target.value; S.show = 100; update(); });
+  document.getElementById('wkMin').addEventListener('change', e=>{ S[bat?'minPA':'minOuts'] = +e.target.value; S.show = 100; update(); });
+  document.getElementById('wkQ').addEventListener('input', e=>{ S.q = e.target.value; S.show = 100; update(); });
+  document.getElementById('wkPotw').addEventListener('change', e=>{ S.potw = e.target.checked; S.show = 100; update(); });
+    document.getElementById('wkY').addEventListener('change', e=>{ S.y = e.target.value; update(); });
+  update();
+}
 function renderSavant(h0){
   const qi = h0.indexOf('?'), h = qi<0 ? h0 : h0.slice(0,qi);
   if(qi>=0) svqApply(h, new URLSearchParams(h0.slice(qi+1)));
@@ -14895,6 +15078,7 @@ function renderSavant(h0){
   if(h === '#/savant/pizza') return renderSavantPizza();
   if(h === '#/savant/form') return renderSavantForm();
   if(h === '#/savant/gains') return renderSavantGains();
+  if(h === '#/savant/weeks') return renderSavantWeeks();
   if(h === '#/savant/gamescore') return renderSavantGS();
   if(h === '#/savant/war') return renderSavantWAR();
   if(h === '#/savant/parks') return renderSavantParks();
