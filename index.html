@@ -726,6 +726,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .svhpz{height:100%;display:flex;align-items:center}
 .svhpz .pizza{height:100%;width:auto;max-width:none}
 .svhpz .pz-lab,.svhpz .pz-num{display:none}
+.pwprev{text-align:center;width:100%}.pwcap{font-size:.74rem;color:var(--muted);margin-top:2px}.pwcap b{color:var(--ink)}
 .svhrank{width:100%;padding:8px 14px;display:flex;flex-direction:column;gap:6px;font-size:.82rem}
 .svhrank div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .svhrank span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1450,6 +1451,7 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .gsr.hm{grid-area:hm}
 .gsx{grid-area:x;justify-content:center;margin-top:0}}
 .gchips{justify-content:flex-start}
+.pwcap{font-size:.74rem;color:var(--muted);margin-top:2px}.pwcap b{color:var(--ink)}
 .wkt thead th:not(.lft),.wkt tbody td:not(.lft){text-align:center;padding-left:7px;padding-right:7px}
 .wkt thead th[data-wsk]{cursor:pointer}.wkt td.wksort{font-weight:700;background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .wkt tr.wkpotw td:first-child{box-shadow:inset 3px 0 0 #d4a017}
@@ -12762,8 +12764,9 @@ function svpHubPreviews(){
     const gr = svpGSRows().filter(r=>!r.post && r.y===y).sort((a,b)=>b.v-a.v).slice(0,3);
     { const wr = warRows().slice().sort((a,b)=>b.war-a.war).slice(0,3);
       if(wr.length) out.war = `<div class="svhrank">${wr.map(r=>`<div><span>${esc(r.n)} ${r.y}</span><b>${warNum(r.war)}</b></div>`).join('')}</div>`; }
-    try{ const wb = wkAllRows().bat.filter(r=>r.d.PA>=6 && isFinite(r.ops1)).sort((a,b)=>b.ops1-a.ops1 || b.d.PA-a.d.PA).slice(0,3);
-      if(wb.length) out.weeks = `<div class="svhrank">${wb.map(r=>`<div><span>${esc(r.name.split(' ').slice(-1)[0])} · W${r.wk} ’${String(r.year).slice(2)}</span><b>${r.ops1}</b></div>`).join('')}</div>`; }catch(e){}
+    /* Player Weeks thumbnail: a week measured against its own league and against the season's (no player named) */
+    try{ const wb = wkAllRows().bat.filter(r=>r.d.PA>=6 && isFinite(r.ops1) && isFinite(r.ops2)).sort((x,y)=>y.ops1-x.ops1 || y.d.PA-x.d.PA)[0];
+      if(wb) out.weeks = `<div class="pwprev">${pwIcon}<div class="pwcap">A player’s week: <b>${wb.ops1}</b> vs <b>${wb.ops2}</b> Wtd</div></div>`; }catch(e){}
     if(gr.length) out.gs = `<div class="svhrank">${gr.map(r=>`<div><span>${esc(r.n)}</span><b>${gsNum(r.v)}</b></div>`).join('')}</div>`;
   }catch(e){}
   try{
@@ -13098,11 +13101,10 @@ const glIcon = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="t
     <polyline points="6,46 24,30 38,40 58,14" stroke="#1f9d55"/><polyline points="45,13 58,14 57,27" stroke="#1f9d55"/>
     <polyline points="72,16 90,30 104,22 124,48" stroke="#d22d49"/><polyline points="124,35 124,48 111,48" stroke="#d22d49"/></svg>`;
 /* thumbnail for Player Weeks: a rising cloud of weeks around the Diff = 0 line, with a few gold Player of the Week dots */
-const pwIcon = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true" stroke-linecap="round">
-    <line x1="14" y1="54" x2="116" y2="10" style="stroke:var(--clay)" stroke-width="2" stroke-dasharray="5 4"/>
-    <g style="fill:var(--accent)" fill-opacity=".65"><circle cx="20" cy="52" r="3"/><circle cx="30" cy="44" r="3"/><circle cx="36" cy="51" r="3"/><circle cx="46" cy="40" r="3"/><circle cx="54" cy="45" r="3"/>
-      <circle cx="62" cy="32" r="3"/><circle cx="72" cy="38" r="3"/><circle cx="80" cy="26" r="3"/><circle cx="90" cy="33" r="3"/><circle cx="98" cy="20" r="3"/><circle cx="108" cy="24" r="3"/></g>
-    <g fill="#d4a017" style="stroke:var(--ink)" stroke-width="1.2"><circle cx="57" cy="36" r="4.6"/><circle cx="85" cy="22" r="4.6"/><circle cx="106" cy="11" r="4.6"/></g></svg>`;
+const pwIcon = `<svg viewBox="0 0 130 54" width="130" height="54" aria-hidden="true" stroke-linecap="round">
+    <line x1="12" y1="48" x2="118" y2="8" style="stroke:var(--clay)" stroke-width="2" stroke-dasharray="5 4"/>
+    <g style="fill:var(--accent)" fill-opacity=".7"><circle cx="26" cy="42" r="3"/><circle cx="44" cy="36" r="3"/><circle cx="62" cy="30" r="3"/><circle cx="80" cy="22" r="3"/><circle cx="98" cy="18" r="3"/></g>
+    <circle cx="108" cy="10" r="5" fill="#d4a017" style="stroke:var(--ink)" stroke-width="1.2"/></svg>`;
 const reIcon = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
     <path d="M46,50 L70,30 L46,8 L22,30 Z" fill="none" style="stroke:var(--line-strong)" stroke-width="3"/>
     <polygon points="46,60 38,53 38,48 54,48 54,53" style="fill:var(--card);stroke:var(--accent)" stroke-width="3"/>
