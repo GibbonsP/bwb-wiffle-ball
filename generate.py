@@ -2198,7 +2198,7 @@ function gsDestinations(){
   add('Compare Players','Page','head to head versus','#/compare');
   [['compare','Savant Compare','Savant · compare players'],['trends','Savant Trends','Savant · trends over time'],
    ['pizza','Pizza Charts','Savant · percentile pizza'],['form','Savant Form','Savant · hot cold recent form'],['gains','Gains & Losses','Savant · hot cold streaks gains losses net OPS'],
-   ['gamescore','Game Score','Savant · game score'],['war','WAR','Savant · wins above replacement war'],['parks','Park Factors','Savant · parks hitter pitcher friendly'],['expectancy','Run Expectancy','Savant · run expectancy base out states modeled runs'],['clutch','Clutch','Savant · clutch leverage close games hitters pitchers'],
+   ['gamescore','Game Score','Savant · game score'],['war','WAR','Savant · wins above replacement war'],['parks','Park Factors','Savant · parks hitter pitcher friendly'],
    ['scatter','Scatter Plot','Savant · scatter chart'],['search','Stat Search','Savant · find players by stat filters'],
    ['rankings','Percentile Rankings','Savant · player rankings percentiles'],['teams','Team Savant','Savant · team ratings'],
    ['teams/h2h','Team Head-to-Head','Savant · team h2h matchups'],['teams/offense','Team Offense','Savant · team offense'],
@@ -11294,7 +11294,7 @@ function svpShell(tab, inner){
     <div class="phead"><div class="hero-row">${savantLogoSVG(64)}<h2>Savant</h2></div></div>
     <p class="pmeta">The league's advanced statistics. Percentile rankings, wOBA and wRC+, how scoring has changed over the years,
       matched seasons, a scatter plot and search across every player season, and team graphs of playstyle, luck and the season race.</p>
-    <div class="chips svptabs">${t('home','Home')}${t('pct','Percentile Rankings')}${t('pizza','Pizza Chart')}${t('trends','League Trends')}${t('compare','Season Comparison')}${t('scatter','Scatter')}${t('form','Rolling Form')}${t('gains','Gains &amp; Losses')}${t('gamescore','Game Score')}${t('war','WAR')}${t('search','Search')}${t('parks','Park Factors')}${t('expectancy','Run Expectancy')}${t('clutch','Clutch')}${t('teams','Teams')}</div>
+    <div class="chips svptabs">${t('home','Home')}${t('pct','Percentile Rankings')}${t('pizza','Pizza Chart')}${t('trends','League Trends')}${t('compare','Season Comparison')}${t('scatter','Scatter')}${t('form','Rolling Form')}${t('gains','Gains &amp; Losses')}${t('gamescore','Game Score')}${t('war','WAR')}${t('search','Search')}${t('parks','Park Factors')}${t('teams','Teams')}</div>
     ${inner}`;
   app.querySelectorAll('.svptabs button').forEach(b=>b.addEventListener('click',()=>{
     location.hash = b.dataset.svpt==='home' ? '#/savant' : b.dataset.svpt==='pct' ? '#/savant/rankings' : '#/savant/'+b.dataset.svpt;
@@ -13112,8 +13112,6 @@ function renderSavantHub(){
       + card('#/savant/compare','Season Comparison','Pick any qualified season and find the three most similar ones from any year.',pv.comp)
       + card('#/savant/form','Rolling Form','Game-by-game hot and cold stretches against the league average.',pv.form)
       + card('#/savant/gains','Gains &amp; Losses','How far a player’s OPS, ERA, wOBA or another stat climbs in each hot streak and falls in each cold one, game after game through a season.',glIcon)
-      + card('#/savant/expectancy','Run Expectancy','The runs a team can expect to score from every base and out situation in a 3-inning, 9-out game. Modeled from box-score rates.',reIcon)
-      + card('#/savant/clutch','Clutch','Who plays better when the game is tight. Every game is rated low, medium or high leverage, for hitters and pitchers.',clIcon)
       + card('#/savant/war','WAR','Wins above replacement: hitting, pitching and fielding in one number, for every season and career.',pv.war)
       + card('#/savant/gamescore','Game Score','One number for how good a player’s game was, hitting, pitching and fielding together. The best games ever and a game-by-game log.',pv.gs))}
     ${group('League', 'How the whole league has changed.',
