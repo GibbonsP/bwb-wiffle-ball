@@ -5891,7 +5891,7 @@ function renderWeek(year, wk){
     <h3 class="hsub">Player stats</h3>
     ${rosterBatting(roster, 'week', 'Week '+wk, weekOpsPlus, true, potw, seasonOps, true)}
     ${rosterPitching(roster, 'week', 'Week '+wk, weekEraPlus, true, potw, true, seasonEraPlus)}
-    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week.</p>`;
+    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week. Pitching <b>Diff</b> is Wtd ERA+ minus ERA+.</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   document.querySelectorAll('table.sortable').forEach(makeSortable);
@@ -6905,7 +6905,11 @@ function rosterPitching(roster, ph, label, weights, photos, crownName, leaders, 
     {l:'BB',f:d=>d.pBB},{l:'K',f:d=>d.pK},
     {l:'ERA',m:1,f:d=>two(era(d))},{l:'WHIP',m:1,f:d=>two(whip(d))},{l:'K/3',m:1,f:d=>two(k9(d))},
     {l:'ERA+',m:1,f:d=>{const v=typeof weights==='function'?weights(d):weights?eraPlusFor(d,weights):NaN;return isFinite(v)?String(v):'—';}}];
-  if(seasonEra) cols.push({l:'Wtd ERA+',m:1,f:d=>{ const v=seasonEra(d); return isFinite(v)?String(v):'—'; }});
+  if(seasonEra){
+    const wkE = d=>typeof weights==='function'?weights(d):weights?eraPlusFor(d,weights):NaN;
+    cols.push({l:'Wtd ERA+',m:1,f:d=>{ const v=seasonEra(d); return isFinite(v)?String(v):'—'; }},
+      {l:'Diff',m:1,f:d=>{ const a=seasonEra(d), b=wkE(d); if(!isFinite(a)||!isFinite(b)) return '—'; const x=a-b; return x>0?'+'+x:x<0?'−'+(-x):'0'; }});
+  }
   let pcols = cols;
   if(leaders){
     pcols = weekLeaderCols(cols, rows, {G:[d=>d.G_pit,'c'],GS:[d=>(d.est||d.noGS)?NaN:d.GS_pit,'c'],IP:[d=>d.IPouts,'c'],W:[d=>d.W,'c'],L:[d=>d.L,'c'],SV:[d=>d.SV,'c'],CG:[d=>d.CG,'c'],
