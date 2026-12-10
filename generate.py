@@ -346,6 +346,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .aph i{font-style:normal;color:var(--ink)}
 .apys{display:flex;flex-direction:column}
 .apy,.aprings .ring,.apnh li{height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;border-top:1px solid var(--line);border-radius:0;font:inherit;font-weight:600;font-size:.82rem;color:var(--ink);background:transparent;white-space:nowrap}
+.apys a.apy{text-decoration:none;cursor:pointer}.apys a.apy:hover{background:rgba(127,127,127,.14);text-decoration:underline}
 .apys .apy:first-child,.aprings .ring:first-child,.apnh li:first-child{border-top:0}
 .apop .rt{color:var(--ink);font-weight:600}
 .aprings .ring,.apnh li{display:grid;justify-content:start;align-items:center;column-gap:6px;padding:0 6px 0 10px}
@@ -4611,7 +4612,10 @@ function accoladePills(pl){
   });
   const wkRows = a => `<div class="apys">${a.slice().sort((x,y)=>y.year-x.year || y.week-x.week).map(e=>`<span class="apy">${e.year} · Wk ${e.week}</span>`).join('')}</div>`;
   const sH = (typeof SERIES_BY_PLAYER!=='undefined' && SERIES_BY_PLAYER[pl.name]) || [], wH = (typeof WEEKLY_BY_PLAYER!=='undefined' && WEEKLY_BY_PLAYER[pl.name]) || [];
-  if(sH.length) out.push(pill('Player of the Series', sH.length, '', wkRows(sH)));
+  const serRows = a => `<div class="apys">${a.slice().sort((x,y)=>y.year-x.year || y.week-x.week).map(e=>{
+    const k = regSeriesKey(e.year, e.teams), t = `${e.year} · Wk ${e.week}`;
+    return k ? `<a class="apy" href="#/series/${e.year}/${k}">${t}</a>` : `<span class="apy">${t}</span>`; }).join('')}</div>`;
+  if(sH.length) out.push(pill('Player of the Series', sH.length, '', serRows(sH)));
   if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkRows(wH)));
   /* prestige order: the headline honors first, then the rest */
   const PO = ['MVP','CY Young','Hitting Triple Crown','Pitching Triple Crown','World Series','Postseason MVP',
@@ -5474,12 +5478,12 @@ function pbTeam(seedNo, t, isWin, year){
    against GAMES, in date order (a series' games are always listed in the order played).
    Only used to link when the count lines up with the recorded series length; a year with
    thinner playoff box-score data than its series summary just falls back to plain text. */
-function seriesGids(year, teamA, teamB){
+function seriesGids(year, teamA, teamB, phase){
   if(!teamA || !teamB) return [];
   const pair = new Set([teamA, teamB]);
   return GIDS.filter(gid=>{
     const g = GAMES[gid];
-    return g.phase==='Playoffs' && +g.date.slice(0,4)===year
+    return g.phase===(phase||'Playoffs') && +g.date.slice(0,4)===year
       && pair.has(g.away.team) && pair.has(g.home.team) && g.away.team!==g.home.team;
   }).sort((a,b)=>(GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date));
 }
@@ -5560,10 +5564,16 @@ function playoffBracket(year){
    'brookside'/'brentwood' for a round-1 series, 'final' for the WS. */
 function renderSeries(year, roundKey){
   setNav('standings');
+  const reg = /^r\d+$/.test(roundKey);
   const p = PLAYOFFS[String(year)];
-  if(!p){ location.hash='#/standings'; return; }
+  if(!p && !reg){ location.hash='#/standings'; return; }
   let teamA, teamB, roundLabel, winnerFull;
-  if(roundKey==='final'){
+  if(reg){
+    /* a regular-season series: key is "r" + the id of its first game, e.g. #/series/2026/r1706 */
+    const g0 = GAMES[roundKey.slice(1)];
+    if(!g0 || g0.phase!=='Regular' || +g0.date.slice(0,4)!==year){ location.hash='#/standings'; return; }
+    teamA = {full:g0.away.team}; teamB = {full:g0.home.team};
+  } else if(roundKey==='final'){
     const finalists = ['brookside','brentwood'].map(sk=>{
       const sd = p[sk] || {};
       return (sd.seeds||[]).find(s=>s.nick===sd.winner) || {nick:sd.winner, full:null};
@@ -5581,7 +5591,8 @@ function renderSeries(year, roundKey){
   } else { location.hash='#/standings'; return; }
   if(!teamA || !teamB || !teamA.full || !teamB.full){ location.hash='#/standings'; return; }
 
-  const gids = seriesGids(year, teamA.full, teamB.full);
+  const phaseName = reg ? 'Regular' : 'Playoffs';
+  const gids = seriesGids(year, teamA.full, teamB.full, phaseName);
   if(!gids.length){
     /* no box scores matched (mostly 2017-era games) — still show what the
        bracket itself knows (who played, who won) rather than bounce the
@@ -5607,6 +5618,16 @@ function renderSeries(year, roundKey){
     if(aR>bR) aWins++; else if(bR>aR) bWins++;
     return {i, gid, g, aR, bR};
   });
+  /* regular-season series: name the week and the winner from the league's Player of the Series sheet */
+  let potsHTML = '';
+  if(reg){
+    winnerFull = aWins>bWins ? teamA.full : bWins>aWins ? teamB.full : null;
+    const wk = seriesWeekFor(year, roundKey);
+    roundLabel = wk ? `Week ${wk.week} Series` : 'Regular Season Series';
+    if(wk && wk.player){
+      potsHTML = `<p class="lead">Player of the Series: ${plink(wk.player)}${wk.potw===wk.player?' · also Player of the Week':''}</p>`;
+    }
+  }
   /* the pitching decisions (W/L/SV) for one game, straight off whichever
      side's pit line actually carries a 1 in that column — at most one
      pitcher per game gets each, same as any real box score */
@@ -5626,7 +5647,7 @@ function renderSeries(year, roundKey){
     const pl = P[name];
     const map = new Map();
     if(pl){
-      const games = collectPlayerGames(pl, 'Playoffs')
+      const games = collectPlayerGames(pl, phaseName)
         .filter(r => r.pit && +r.g.date.slice(0,4)===year)
         .sort((a,b)=>((a.g.dt||a.g.date)).localeCompare(b.g.dt||b.g.date));
       let w=0,l=0,sv=0;
@@ -5684,8 +5705,8 @@ function renderSeries(year, roundKey){
     });
     return Object.values(acc).map(a=>({name:a.name, series: sumRows(a.rows)}));
   }
-  const weights = [{year, pa:1, post:true}];
-  const pitWeights = [{year, outs:1, post:true}];
+  const weights = [{year, pa:1, post:!reg}];
+  const pitWeights = [{year, outs:1, post:!reg}];
   const statsFor = (teamFull, label) => {
     const roster = seriesRoster(teamFull);
     return rosterBatting(roster, 'series', label, weights) + rosterPitching(roster, 'series', label, pitWeights);
@@ -5698,8 +5719,9 @@ function renderSeries(year, roundKey){
     </div>`;
 
   app.innerHTML = `
-    <button class="back" id="back">← Standings</button>
+    <button class="back" id="back">${reg?'← Back':'← Standings'}</button>
     ${hero}
+    ${potsHTML}
     <h3 class="hsub">Games</h3>
     ${gamesHTML}
     <h3 class="hsub">${esc(histName(teamA.full,year))}</h3>
@@ -5707,8 +5729,8 @@ function renderSeries(year, roundKey){
     <h3 class="hsub">${esc(histName(teamB.full,year))}</h3>
     ${statsFor(teamB.full, histName(teamB.full,year))}
     <p class="note">Combined batting and pitching from this series' own games only — click a game above for its
-    full box score. OPS+ compares against ${year}'s own postseason league average.</p>`;
-  document.getElementById('back').addEventListener('click',()=>{ location.hash='#/standings'; });
+    full box score. OPS+ compares against ${year}'s own ${reg?'regular-season':'postseason'} league average.</p>`;
+  document.getElementById('back').addEventListener('click',()=>{ if(reg && history.length>1) history.back(); else location.hash='#/standings'; });
   app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{
     location.hash='#/g/'+b.dataset.g; }));
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{
@@ -8543,6 +8565,26 @@ Object.entries(SERIES_AWARDS).forEach(([y, weeks])=>{
     if(w.potw) (WEEKLY_BY_PLAYER[w.potw] = WEEKLY_BY_PLAYER[w.potw] || []).push({year:+y, week:+wk});
   });
 });
+/* A regular-season series is the three games two clubs played that year; its page key is "r" + the id of
+   its first game (#/series/2026/r1706). The Player of the Series sheet only stores the two team codes and the
+   week, so the key is found by matching those codes to that year's regular-season games. */
+function regSeriesKey(year, teams){
+  const [ca, cb] = String(teams).split('/').map(c => AWARD_TEAM_ALIAS[c] || c);
+  const has = (t, n) => t === n || t.endsWith(' ' + n);
+  const ids = GIDS.filter(gid => { const g = GAMES[gid];
+    return g.phase==='Regular' && +g.date.slice(0,4)===year &&
+      ((has(g.away.team,ca) && has(g.home.team,cb)) || (has(g.away.team,cb) && has(g.home.team,ca))); });
+  return ids.length ? 'r' + Math.min(...ids.map(Number)) : null;
+}
+/* the other direction: which week / who won a given series page */
+function seriesWeekFor(year, key){
+  const weeks = SERIES_AWARDS[year] || {};
+  for(const wk of Object.keys(weeks)){
+    const hit = (weeks[wk].series||[]).find(s => regSeriesKey(year, s.teams) === key);
+    if(hit) return {week:+wk, player:hit.player, potw:weeks[wk].potw};
+  }
+  return null;
+}
 /* link a player name that may carry "(C)", periods (A.J.), or be a "/"/"," list */
 function plink(raw){
   if(!raw) return '';
