@@ -1391,6 +1391,17 @@ table.h2hsub thead th{padding:7px 10px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 22px}
 .chips + .chips{margin-top:-12px}
+.potwc{width:15px;height:15px;display:inline-block;vertical-align:-2px;margin-left:6px;flex:none}
+.wk-potw{display:flex;align-items:center;gap:8px}.wk-potw .potwc{width:20px;height:20px;margin:0}
+.wkchip{border:1px solid var(--line-strong);background:var(--card);border-radius:999px;padding:6px 14px;font-size:.8rem;color:var(--ink);text-decoration:none}
+.wkchip[aria-current="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.wk-sers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin:0 0 6px}
+.wk-ser{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);text-decoration:none}
+.wk-ser:hover{border-color:var(--accent)}
+.wk-tm{display:flex;align-items:center;gap:10px;padding:5px 0;color:var(--muted)}.wk-tm .llogo{flex:none}.wk-tm>span:not(.llogo){flex:1;min-width:0}
+.wk-tm b{font-family:var(--mono,ui-monospace,monospace);font-size:1.1rem}.wk-tm.win{color:var(--ink);font-weight:700}
+.wk-pos{display:block;margin-top:6px;padding-top:7px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}.wk-pos b{color:var(--ink)}
+a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{text-decoration:underline}
 .gday{margin:0 0 22px}
 .gdh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px;padding:9px 14px;background:var(--navy,#0d1b2e);color:#fff;border-radius:8px 8px 0 0;font-size:.95rem;letter-spacing:.01em;border-bottom:2px solid var(--accent)}
 .gdn{font-size:.72rem;font-weight:600;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
@@ -4736,7 +4747,8 @@ function accoladePills(pl){
     const k = seriesKeyForAward(e.year, e.teams), t = `${e.year} · Wk ${e.week}`;
     return k ? `<a class="apy" href="#/series/${e.year}/${k}">${t}</a>` : `<span class="apy">${t}</span>`; }).join('')}</div>`;
   if(sH.length) out.push(pill('Player of the Series', sH.length, '', serRows(sH)));
-  if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkRows(wH)));
+  const wkLinkRows = a => `<div class="apys">${a.slice().sort((x,y)=>y.year-x.year || y.week-x.week).map(e=>`<a class="apy" href="#/week/${e.year}/${e.week}">${e.year} · Wk ${e.week}</a>`).join('')}</div>`;
+  if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkLinkRows(wH)));
   /* prestige order: the headline honors first, then the rest */
   const PO = ['MVP','CY Young','Hitting Triple Crown','Pitching Triple Crown','World Series','Postseason MVP',
     'All-Star','All-Star Game MVP','HR Derby Champion',
@@ -5815,6 +5827,58 @@ function playoffBracket(year){
    across just those games, baseball-reference-postseason-page style.
    roundKey matches exactly what a team page's Playoffs column links to:
    'brookside'/'brentwood' for a round-1 series, 'final' for the WS. */
+/* small gold crown that marks the Player of the Week in the week's stat tables */
+const POTW_CROWN = '<svg class="potwc" viewBox="0 0 24 24" role="img" aria-label="Player of the Week"><title>Player of the Week</title><path d="M3 18h18l1.5-10-5.2 4.2L12 4 6.7 12.2 1.5 8z" fill="#e8b92f" stroke="#9a6f0c" stroke-width="1.2" stroke-linejoin="round"/><rect x="3.5" y="19.5" width="17" height="2.6" rx="1.2" fill="#e8b92f" stroke="#9a6f0c" stroke-width="1.2"/></svg>';
+/* One week of the regular season (2022 on): its series, and every player's batting and pitching for just
+   that week's games, with a gold crown beside the Player of the Week. Weeks come from SERIES_WEEKS. */
+function renderWeek(year, wk){
+  setNav('games');
+  const wkList = SERIES_WEEKS[year];
+  if(!wkList || !wkList[wk-1]){ location.hash='#/games'; return; }
+  const gids = GIDS.filter(id=>{ const g = GAMES[id]; return +g.date.slice(0,4)===year && weekOfGame(g)===wk; })
+    .sort((a,b)=>(GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date));
+  const sheet = (SERIES_AWARDS[String(year)]||{})[wk] || {};
+  const potw = sheet.potw || null;
+  const dateLabel = iso => new Date(iso+'T12:00:00').toLocaleDateString('en-US',{month:'short', day:'numeric'});
+  const dates = [...new Set(gids.map(id=>GAMES[id].date))];
+  const ix = regSeriesIndex();
+  const serCards = wkList[wk-1].map(codes=>{
+    const key = seriesKeyForAward(year, codes);
+    const ids = key ? ix.byKey[key] : null;
+    if(!ids) return '';
+    const g0 = GAMES[ids[0]], A = g0.away.team, B = g0.home.team;
+    let aw = 0, bw = 0;
+    ids.forEach(id=>{ const g = GAMES[id]; const aR = g.away.team===A ? g.away.R : g.home.R, bR = g.away.team===A ? g.home.R : g.away.R; if(aR>bR) aw++; else if(bR>aR) bw++; });
+    const pos = (sheet.series||[]).find(x=>x.teams===codes);
+    const side = (t, win) => `<div class="wk-tm${win?' win':''}">${logoIcon(teamLogoForYear(t, year),'','llogo llogo-sm')}<span>${esc(histName(t, year))}</span><b>${t===A?aw:bw}</b></div>`;
+    return `<a class="wk-ser" href="#/series/${year}/${key}">${side(A, aw>bw)}${side(B, bw>aw)}
+      <span class="wk-pos">${pos&&pos.player?`Player of the Series: <b>${esc(pos.player)}</b>`:'No Player of the Series'}</span></a>`;
+  }).join('');
+  const acc = {};
+  gids.forEach(id=>{ const g = GAMES[id];
+    [g.away, g.home].forEach(side=>{
+      (side.bat||[]).forEach(b=>{ (acc[b.n] = acc[b.n] || {name:b.n, rows:[]}).rows.push(gameBatRow(b)); });
+      (side.pit||[]).forEach(p=>{ (acc[p.n] = acc[p.n] || {name:p.n, rows:[]}).rows.push(gamePitRow(p)); });
+    }); });
+  const roster = Object.values(acc).map(a=>({name:a.name, week:sumRows(a.rows)}));
+  const weights = [{year, pa:1, post:false}], pitWeights = [{year, outs:1, post:false}];
+  const chips = `<div class="chips">${[1,2,3,4,5].map(w=>`<a class="wkchip" href="#/week/${year}/${w}" aria-current="${w===wk}">Week ${w}</a>`).join('')}</div>`;
+  app.innerHTML = `
+    <button class="back" id="back">← Games</button>
+    <div class="phead"><h2>${year} Week ${wk}</h2>
+      <span class="yrs">${gids.length} games · ${wkList[wk-1].length} series · ${dates.map(dateLabel).join(', ')}</span></div>
+    ${potw?`<p class="lead wk-potw">${POTW_CROWN}<span>Player of the Week: <button class="pname" data-p="${esc(potw)}">${esc(potw)}</button></span></p>`:''}
+    ${chips}
+    <h3 class="hsub">Series</h3>
+    <div class="wk-sers">${serCards}</div>
+    <h3 class="hsub">Player stats</h3>
+    ${rosterBatting(roster, 'week', 'Week '+wk, weights, true, potw)}
+    ${rosterPitching(roster, 'week', 'Week '+wk, pitWeights, true, potw)}
+    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week. OPS+ and ERA+ compare against ${year}'s regular-season league average.</p>`;
+  document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
+  app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
+  document.querySelectorAll('table.sortable').forEach(makeSortable);
+}
 function renderSeries(year, roundKey){
   setNav(/^r\d+$/.test(roundKey) ? 'games' : 'standings');
   const isReg = /^r\d+$/.test(roundKey);
@@ -5986,7 +6050,7 @@ function renderSeries(year, roundKey){
   const hasLines = gameRows.some(({g})=>[g.away,g.home].some(sd=>(sd.bat||[]).length||(sd.pit||[]).length));
   app.innerHTML = `
     <button class="back" id="back">${regIds?'← All games':'← Standings'}</button>
-    <div class="serrow">${hero}${roundLogo}</div>${posHTML}
+    <div class="serrow">${hero}${roundLogo}</div>${posHTML}${regIds && weekOfGame(GAMES[regIds[0]]) ? `<p class="lead"><a href="#/week/${year}/${weekOfGame(GAMES[regIds[0]])}">Week ${weekOfGame(GAMES[regIds[0]])} player stats →</a></p>` : ''}
     <h3 class="hsub">Games</h3>
     ${gamesHTML}
     ${hasLines ? `<h3 class="hsub">${esc(histName(teamA.full,year))}</h3>
@@ -6771,12 +6835,12 @@ const phaseToggleHTML = () => `<div class="segs post" role="group" aria-label="P
    entirely for the division All-Star page's roster, which combines box
    scores across many years with no per-appearance year kept at this point in
    the pipeline, so there's no sound baseline to normalize against there. */
-function rosterBatting(roster, ph, label, weights, photos){
+function rosterBatting(roster, ph, label, weights, photos, crownName){
   const rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>d.G_bat>0 || d.PA>0);
   if(!rows.length) return '';
   rows.sort((a,b)=>b.PA-a.PA);
   const cols=[
-    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button></span>`},
+    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button>${crownName && d.name===crownName ? POTW_CROWN : ''}</span>`},
     {l:'G',f:d=>d.G_bat},{l:'PA',f:d=>d.PA},{l:'AB',f:d=>d.AB},{l:'R',f:d=>d.R},{l:'H',f:d=>d.H},
     {l:'2B',f:d=>d['2B']},{l:'3B',f:d=>d['3B']},{l:'HR',f:d=>d.HR},{l:'RBI',f:d=>d.RBI},
     {l:'BB',f:d=>d.BB},{l:'K',f:d=>d.K},
@@ -6785,12 +6849,12 @@ function rosterBatting(roster, ph, label, weights, photos){
     {l:'OPS+',m:1,f:d=>{const v=weights?opsPlusFor(d,weights):NaN;return isFinite(v)?String(v):'—';}}];
   return statTable('Batting'+(label?' · '+label:''), cols, rows, sumRows(rows), 'Team', '', true);
 }
-function rosterPitching(roster, ph, label, weights, photos){
+function rosterPitching(roster, ph, label, weights, photos, crownName){
   let rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>d.IPouts>0);
   if(!rows.length) return '';
   rows.sort((a,b)=>b.IPouts-a.IPouts);
   const cols=[
-    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button></span>`},
+    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button>${crownName && d.name===crownName ? POTW_CROWN : ''}</span>`},
     {l:'G',f:d=>d.G_pit},{l:'GS',f:d=>(d.est||d.noGS)?'—':d.GS_pit},{l:'IP',m:1,f:d=>ipStr(d.IPouts)},{l:'W',f:d=>d.W},{l:'L',f:d=>d.L},
     {l:'SV',f:d=>d.SV},{l:'CG',f:d=>d.CG},{l:'H',f:d=>d.pH},{l:'R',f:d=>d.pR},{l:'ER',f:d=>d.ER},
     {l:'BB',f:d=>d.pBB},{l:'K',f:d=>d.pK},
@@ -8238,7 +8302,7 @@ function renderGames(){
   const rowOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
     const tm = (team, win, cls) => `<span class="gsr ${cls}${win?' win':''}">${gamesTeamCell(team, yr)}</span>`;
     return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b class="gsa${a<h?' lose':''}">${a}</b><i>–</i><b class="gsh${h<a?' lose':''}">${h}</b></span>${tm(g.home.team, h>a, 'hm')}
-      <span class="gsx">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}<span class="gtg">${gTag(g)}</span>${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></div>`; };
+      <span class="gsx">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}${g.phase==='Regular' && weekOfGame(g) ? `<a class="gtg gtgl" href="#/week/${yr}/${weekOfGame(g)}">Week ${weekOfGame(g)} stats</a>` : `<span class="gtg">${gTag(g)}</span>`}${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></div>`; };
   byDay.forEach(day=>{ const first = {}; day.ids.forEach(id=>{ const k = window._gGrp[id]; if(!(k in first) || gOrd(id, first[k])<0) first[k] = id; });
     day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
   const dayBlocks = byDay.map(({d, ids})=>`<section class="gday"><h3 class="gdh"><span>${dayHead(d)}</span><span class="gdn">${ids.length} game${ids.length===1?'':'s'}</span></h3>
@@ -15354,6 +15418,7 @@ function dispatch(h){
   if(h === '#/standings') return renderStandings();
   if((m = h.match(/^#\/div\/(.+)$/))) return renderDivision(decodeURIComponent(m[1]));
   if((m = h.match(/^#\/series\/(\d+)\/(\w+)$/))) return renderSeries(+m[1], m[2]);
+  if((m = h.match(/^#\/week\/(\d+)\/(\d)$/))) return renderWeek(+m[1], +m[2]);
   if(h === '#/leaders'){ leadYear = null; leadTeam = null; return renderLeaders(); }
   if(h === '#/records') return renderRecords();
   if(h === '#/champs') return renderChampsPage();
