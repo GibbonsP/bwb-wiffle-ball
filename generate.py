@@ -1412,6 +1412,7 @@ table.h2hsub thead th{padding:7px 10px}
 .wkstats td,.wkstats th{vertical-align:middle}
 .wk-ser{text-align:center}.wk-tm{justify-content:center}.wk-tm>span:not(.llogo){flex:1;text-align:left}
 .wk-pos{text-align:center}
+.wk-ff{display:block;margin-top:6px;font-size:.74rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--clay);text-align:center}
 .wkpage .phead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
 .wkpage .wk-potw{justify-content:center;max-width:none;margin:14px 0 18px}.wkpage .chips{justify-content:center}
 .wkpage .hsub{text-align:center;border-left:0;padding-left:0;display:flex;flex-direction:column;align-items:center;gap:8px}.wkpage .hsub::after{content:"";display:block;width:44px;height:3px;background:var(--clay)}.wkpage .hsub::before{display:none}
@@ -5848,6 +5849,11 @@ function playoffBracket(year){
 const POTW_CROWN = '<svg class="potwc" viewBox="0 0 24 24" role="img" aria-label="Player of the Week"><title>Player of the Week</title><path d="M3 18h18l1.5-10-5.2 4.2L12 4 6.7 12.2 1.5 8z" fill="#e8b92f" stroke="#9a6f0c" stroke-width="1.2" stroke-linejoin="round"/><rect x="3.5" y="19.5" width="17" height="2.6" rx="1.2" fill="#e8b92f" stroke="#9a6f0c" stroke-width="1.2"/></svg>';
 /* One week of the regular season (2022 on): its series, and every player's batting and pitching for just
    that week's games, with a gold crown beside the Player of the Week. Weeks come from SERIES_WEEKS. */
+/* a forfeit is recorded as a 3-0 game with no plate appearances and no outs on either side */
+function isForfeitGame(g){
+  const pa = s => (s.bat||[]).reduce((t,b)=>t+(b.ab||0)+(b.bb||0)+(b.hbp||0),0), po = s => (s.pit||[]).reduce((t,p)=>t+(p.ip||0),0);
+  return pa(g.away)+pa(g.home)+po(g.away)+po(g.home)===0;
+}
 function renderWeek(year, wk){
   setNav('games');
   const wkList = SERIES_WEEKS[year];
@@ -5872,7 +5878,8 @@ function renderWeek(year, wk){
       <span class="wk-pos">${pos&&pos.player?`Player of the Series: <b>${esc(pos.player)}</b>`:'No Player of the Series'}</span></a>`;
   }).join('');
   const acc = {};
-  gids.forEach(id=>{ const g = GAMES[id];
+  const playedIds = gids.filter(id=>!isForfeitGame(GAMES[id])), ffCount = gids.length - playedIds.length;
+  playedIds.forEach(id=>{ const g = GAMES[id];
     [g.away, g.home].forEach(side=>{
       (side.bat||[]).forEach(b=>{ (acc[b.n] = acc[b.n] || {name:b.n, rows:[]}).rows.push(gameBatRow(b)); });
       (side.pit||[]).forEach(p=>{ (acc[p.n] = acc[p.n] || {name:p.n, rows:[]}).rows.push(gamePitRow(p)); });
@@ -5898,7 +5905,7 @@ function renderWeek(year, wk){
     <button class="back" id="back">← Games</button>
     <div class="wkpage">
     <div class="phead"><h2>${year} Week ${wk}</h2>
-      <span class="yrs">${gids.length} games · ${wkList[wk-1].length} series · ${dates.map(dateLabel).join(', ')}</span></div>
+      <span class="yrs">${playedIds.length} games · ${wkList[wk-1].length} series · ${dates.map(dateLabel).join(', ')}</span></div>
     ${potw?`<p class="lead wk-potw">${POTW_CROWN}<span>Player of the Week: <button class="pname" data-p="${esc(potw)}">${esc(potw)}</button></span></p>`:''}
     ${chips}
     <h3 class="hsub">Series</h3>
@@ -5908,7 +5915,7 @@ function renderWeek(year, wk){
     ${rosterBatting(roster, 'week', 'Week '+wk, weekOpsPlus, true, potw, seasonOps, true)}
     ${rosterPitching(roster, 'week', 'Week '+wk, weekEraPlus, true, potw, true, seasonEraPlus)}
     </div>
-    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week. Pitching <b>Diff</b> is Wtd ERA+ minus ERA+.</p></div>`;
+    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week. Pitching <b>Diff</b> is Wtd ERA+ minus ERA+. A “—” means the stat can't be worked out (no at-bats or no outs).</p></div>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   document.querySelectorAll('table.sortable').forEach(makeSortable);
@@ -6884,7 +6891,7 @@ function weekLeaderCols(cols, rows, specs, qual){
   });
 }
 function rosterBatting(roster, ph, label, weights, photos, crownName, seasonOps, leaders){
-  const rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>d.G_bat>0 || d.PA>0);
+  const rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>leaders ? d.PA>0 : (d.G_bat>0 || d.PA>0));   // week pages list only players who came to the plate
   if(!rows.length) return '';
   rows.sort((a,b)=>b.PA-a.PA);
   const cols=[
