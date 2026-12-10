@@ -5872,11 +5872,8 @@ function renderWeek(year, wk){
   const wkTot = sumRows(roster.map(r=>r.week).filter(d=>d && d.PA>0));
   const lgO = obp(wkTot), lgS = slg(wkTot);
   const weekOpsPlus = d => (d && d.AB && lgO && lgS) ? Math.round(100*(obp(d)/lgO + slg(d)/lgS - 1)) : NaN;
-  /* a player's OPS+ over his whole regular season that year (this week included), against that season's league average */
-  const _sOps = {};
-  const seasonOps = name => { if(name in _sOps) return _sOps[name]; const pl = P[name]; let v = NaN;
-    if(pl){ const rows = collectPlayerGames(pl, 'Regular').filter(r=>r.bat && +r.g.date.slice(0,4)===year).map(r=>gameBatRow(r.bat)); if(rows.length) v = opsPlusFor(sumRows(rows), weights); }
-    return (_sOps[name] = v); };
+  /* Wtd OPS+: the same week's OBP and SLG, but measured against the whole season's league average */
+  const seasonOps = d => opsPlusFor(d, weights);
   const chips = `<div class="chips">${[1,2,3,4,5].map(w=>`<a class="wkchip" href="#/week/${year}/${w}" aria-current="${w===wk}">Week ${w}</a>`).join('')}</div>`;
   app.innerHTML = `
     <button class="back" id="back">← Games</button>
@@ -5889,7 +5886,7 @@ function renderWeek(year, wk){
     <h3 class="hsub">Player stats</h3>
     ${rosterBatting(roster, 'week', 'Week '+wk, weekOpsPlus, true, potw, seasonOps)}
     ${rosterPitching(roster, 'week', 'Week '+wk, pitWeights, true, potw)}
-    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week. OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ compares against ${year}'s regular-season league average. <b>Wtd OPS+</b> (weighted OPS+) is the player's OPS+ over the whole ${year} regular season (against that season's league average), and <b>Diff</b> is this week's OPS+ minus that — green means a hotter week than his season, red a colder one.</p>`;
+    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week. OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ compares against ${year}'s regular-season league average. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+.</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   document.querySelectorAll('table.sortable').forEach(makeSortable);
@@ -6862,12 +6859,12 @@ function rosterBatting(roster, ph, label, weights, photos, crownName, seasonOps)
     {l:'AVG',m:1,f:d=>rate(avg(d))},{l:'OBP',m:1,f:d=>rate(obp(d))},
     {l:'SLG',m:1,f:d=>rate(slg(d))},{l:'OPS',m:1,f:d=>rate(ops(d))},
     {l:'OPS+',m:1,f:d=>{const v=typeof weights==='function'?weights(d):weights?opsPlusFor(d,weights):NaN;return isFinite(v)?String(v):'—';}}];
-  /* week pages: the player's OPS+ over the whole season, and how far this stretch sits above (+) or below (−) it */
+  /* week pages: the same week's line measured against the whole season's league average (Wtd OPS+), and the gap
+     between that and the week-only OPS+ (Diff = Wtd OPS+ minus OPS+) */
   if(seasonOps){
     const wk = d=>typeof weights==='function'?weights(d):weights?opsPlusFor(d,weights):NaN;
-    cols.push({l:'Wtd OPS+',m:1,f:d=>{ if(!d.name) return '—'; const v=seasonOps(d.name); return isFinite(v)?String(v):'—'; }},
-      {l:'Diff',m:1,f:d=>{ if(!d.name) return '—'; const a=wk(d), b=seasonOps(d.name); if(!isFinite(a)||!isFinite(b)) return '—'; const x=a-b;
-        return x>0?`<span class="msup">+${x}</span>`:x<0?`<span class="msdown">−${-x}</span>`:'0'; }});
+    cols.push({l:'Wtd OPS+',m:1,f:d=>{ const v=seasonOps(d); return isFinite(v)?String(v):'—'; }},
+      {l:'Diff',m:1,f:d=>{ const a=seasonOps(d), b=wk(d); if(!isFinite(a)||!isFinite(b)) return '—'; const x=a-b; return x>0?'+'+x:x<0?'−'+(-x):'0'; }});
   }
   return statTable('Batting'+(label?' · '+label:''), cols, rows, sumRows(rows), 'Team', '', true);
 }
