@@ -13095,6 +13095,12 @@ function svpRankPanelWire(){
 const glIcon = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
     <polyline points="6,46 24,30 38,40 58,14" stroke="#1f9d55"/><polyline points="45,13 58,14 57,27" stroke="#1f9d55"/>
     <polyline points="72,16 90,30 104,22 124,48" stroke="#d22d49"/><polyline points="124,35 124,48 111,48" stroke="#d22d49"/></svg>`;
+/* thumbnail for Player Weeks: a rising cloud of weeks around the Diff = 0 line, with a few gold Player of the Week dots */
+const pwIcon = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true" stroke-linecap="round">
+    <line x1="14" y1="54" x2="116" y2="10" style="stroke:var(--clay)" stroke-width="2" stroke-dasharray="5 4"/>
+    <g style="fill:var(--accent)" fill-opacity=".65"><circle cx="20" cy="52" r="3"/><circle cx="30" cy="44" r="3"/><circle cx="36" cy="51" r="3"/><circle cx="46" cy="40" r="3"/><circle cx="54" cy="45" r="3"/>
+      <circle cx="62" cy="32" r="3"/><circle cx="72" cy="38" r="3"/><circle cx="80" cy="26" r="3"/><circle cx="90" cy="33" r="3"/><circle cx="98" cy="20" r="3"/><circle cx="108" cy="24" r="3"/></g>
+    <g fill="#d4a017" style="stroke:var(--ink)" stroke-width="1.2"><circle cx="57" cy="36" r="4.6"/><circle cx="85" cy="22" r="4.6"/><circle cx="106" cy="11" r="4.6"/></g></svg>`;
 const reIcon = `<svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
     <path d="M46,50 L70,30 L46,8 L22,30 Z" fill="none" style="stroke:var(--line-strong)" stroke-width="3"/>
     <polygon points="46,60 38,53 38,48 54,48 54,53" style="fill:var(--card);stroke:var(--accent)" stroke-width="3"/>
@@ -13125,7 +13131,7 @@ function renderSavantHub(){
       + card('#/savant/compare','Season Comparison','Pick any qualified season and find the three most similar ones from any year.',pv.comp)
       + card('#/savant/form','Rolling Form','Game-by-game hot and cold stretches against the league average.',pv.form)
       + card('#/savant/gains','Gains &amp; Losses','How far a player’s OPS, ERA, wOBA or another stat climbs in each hot streak and falls in each cold one, game after game through a season.',glIcon)
-      + card('#/savant/weeks','Player Weeks','Every individual week since 2022 in one table and chart, for hitters and pitchers: Peter Fraioli’s Week 4 in 2025 next to every other week.')
+      + card('#/savant/weeks','Player Weeks','Every individual week since 2022 in one table and chart, for hitters and pitchers: Peter Fraioli’s Week 4 in 2025 next to every other week.', pwIcon)
       + card('#/savant/war','WAR','Wins above replacement: hitting, pitching and fielding in one number, for every season and career.',pv.war)
       + card('#/savant/gamescore','Game Score','One number for how good a player’s game was, hitting, pitching and fielding together. The best games ever and a game-by-game log.',pv.gs))}
     ${group('League', 'How the whole league has changed.',
