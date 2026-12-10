@@ -1398,7 +1398,7 @@ table.h2hsub thead th{padding:7px 10px}
 .gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .gcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px 8px;box-shadow:0 1px 2px rgba(13,27,46,.05)}
 .gct{display:flex;justify-content:space-between;align-items:center;min-height:20px;margin-bottom:6px}
-.gtg{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gtg{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .gser{font-size:.74rem;font-weight:600}
 .gtm{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);color:var(--muted)}
 .gtm:first-of-type{border-top:0}
@@ -1407,7 +1407,7 @@ table.h2hsub thead th{padding:7px 10px}
 .gtm.win{color:var(--ink)}.gtm.win .gsc{color:var(--ink);font-weight:800}
 .gtm.win .gtn .pname{font-weight:800}
 .gcf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;padding-top:7px;border-top:1px solid var(--line);font-size:.74rem}
-.gfin{color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.68rem}
+.gfin{color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem}
 .gsrows{display:flex;flex-direction:column;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:var(--card);overflow:hidden}
 .gsrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:12px 16px;border-top:1px solid var(--line)}
 .gsrow:first-child{border-top:0}
@@ -1415,10 +1415,16 @@ table.h2hsub thead th{padding:7px 10px}
 .gsr.aw{justify-content:flex-end;text-align:right}.gsr.aw .tmcell{flex-direction:row-reverse}
 .gsr .pname{font-weight:600}.gsr.win{color:var(--ink)}.gsr.win .pname{font-weight:800}
 .gsmid{display:flex;align-items:center;gap:8px;font-family:var(--mono,ui-monospace,monospace);font-size:1.15rem}
-.gsmid i{color:var(--muted);font-style:normal}.gsmid b{min-width:1.4em;text-align:center}
+.gsmid b.lose{color:var(--muted);font-weight:600}.gsmid i{color:var(--muted);font-style:normal}.gsmid b{min-width:1.4em;text-align:center}
 .ggm{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--line);border-radius:999px;padding:2px 9px}
 .gsx{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;font-size:.74rem;margin-top:-4px}
-@media(max-width:560px){.gsrow{grid-template-columns:1fr;gap:6px}.gsr.aw{justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}.gsmid{justify-content:flex-start}.gsx{justify-content:flex-start}}
+@media(max-width:560px){
+.gsrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"aw as" "hm hs" "x x";gap:8px 14px;padding:12px 14px}
+.gsmid{display:contents}.gsmid i{display:none}
+.gsa,.gsh{text-align:right;font-size:1.2rem;min-width:1.6em}.gsa{grid-area:as}.gsh{grid-area:hs}
+.gsr.aw{grid-area:aw;justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}
+.gsr.hm{grid-area:hm}
+.gsx{grid-area:x;justify-content:flex-start;margin-top:0}}
 .tchips{margin:-10px 0 18px}
 .tchips button{display:inline-flex;align-items:center;gap:6px}
 .tchips button img{width:18px;height:18px;object-fit:contain}
@@ -8231,7 +8237,7 @@ function renderGames(){
   const byDay = []; list.forEach(id=>{ const d = GAMES[id].date; const last = byDay[byDay.length-1]; if(last && last.d===d) last.ids.push(id); else byDay.push({d, ids:[id]}); });
   const rowOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
     const tm = (team, win, cls) => `<span class="gsr ${cls}${win?' win':''}">${gamesTeamCell(team, yr)}</span>`;
-    return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b>${a}</b><i>–</i><b>${h}</b></span>${tm(g.home.team, h>a, 'hm')}
+    return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b class="gsa${a<h?' lose':''}">${a}</b><i>–</i><b class="gsh${h<a?' lose':''}">${h}</b></span>${tm(g.home.team, h>a, 'hm')}
       <span class="gsx">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}<span class="gtg">${gTag(g)}</span>${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></div>`; };
   byDay.forEach(day=>{ const first = {}; day.ids.forEach(id=>{ const k = window._gGrp[id]; if(!(k in first) || gOrd(id, first[k])<0) first[k] = id; });
     day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
