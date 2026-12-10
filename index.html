@@ -5656,6 +5656,23 @@ function regSeriesIndex(){
   });
   return (_regSer = {byKey, byGid});
 }
+/* the playoff series (round-1 side or the World Series) a postseason game belongs to, as the series page's key, or null */
+const _poSerKey = {};
+function playoffSeriesKey(gid, year){
+  const p = PLAYOFFS[String(year)]; if(!p) return null;
+  if(!(year in _poSerKey)){
+    const m = {};
+    const add = (key, a, b)=>{ if(a && b) seriesGids(year, a, b).forEach(id=>{ m[id] = key; }); };
+    ['brookside','brentwood'].forEach(side=>{
+      const sd = p[side]; if(!sd || !sd.seeds || sd.seeds.length<2) return;
+      add(side, sd.seeds[0].full, sd.seeds[1].full);
+    });
+    const fin = ['brookside','brentwood'].map(sk=>{ const sd=p[sk]||{}; const w=(sd.seeds||[]).find(s=>s.nick===sd.winner); return w && w.full; });
+    add('final', fin[0], fin[1]);
+    _poSerKey[year] = m;
+  }
+  return _poSerKey[year][gid] || null;
+}
 function seriesGids(year, teamA, teamB){
   if(!teamA || !teamB) return [];
   const pair = new Set([teamA, teamB]);
@@ -8411,7 +8428,7 @@ function boxScore(gid){
   app.innerHTML=`
     <button class="back" id="back">← All games</button>
     <div class="phead"><h2>${muTeam(g.away.team,yr)}<span class="vs">${a}–${hh}</span>${muTeam(g.home.team,yr)}</h2></div>
-    <p class="pmeta">${esc(g.div)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${regSeriesIndex().byGid[gid]?` · <a href="#/series/${yr}/${regSeriesIndex().byGid[gid]}">Full series →</a>`:''}</p>
+    <p class="pmeta">${esc(g.div)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${(k=>k?` · <a href="#/series/${yr}/${k}">Full series →</a>`:'')(g.phase==='Playoffs' ? playoffSeriesKey(gid, yr) : regSeriesIndex().byGid[gid])}</p>
     ${lineScore(g, yr)}
     <div class="bxgrid">${boxSide(g,'away',yr)}${boxSide(g,'home',yr)}</div>
     <p class="note">The line score is the recorded official result. Batting and pitching lines are the
