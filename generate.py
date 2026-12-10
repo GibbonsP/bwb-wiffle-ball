@@ -5884,12 +5884,13 @@ function weekCompute(year, wk){
   const ck = year+'-'+wk; if(_wkCache[ck]) return _wkCache[ck];
   const gids = GIDS.filter(id=>{ const g = GAMES[id]; return +g.date.slice(0,4)===year && weekOfGame(g)===wk && !isForfeitGame(g); })
     .sort((a,b)=>(GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date));
-  const acc = {}, tm = {};
+  const acc = {}, tm = {}, opp = {bat:{}, pit:{}};
   const seen = (n, t) => { const o = (tm[n] = tm[n] || {}); o[t] = (o[t]||0) + 1; };
   gids.forEach(id=>{ const g = GAMES[id];
     [g.away, g.home].forEach(side=>{
-      (side.bat||[]).forEach(b=>{ (acc[b.n] = acc[b.n] || {name:b.n, rows:[]}).rows.push(gameBatRow(b)); seen(b.n, side.team); });
-      (side.pit||[]).forEach(p=>{ (acc[p.n] = acc[p.n] || {name:p.n, rows:[]}).rows.push(gamePitRow(p)); seen(p.n, side.team); });
+      const other = side===g.away ? g.home.team : g.away.team;
+      (side.bat||[]).forEach(b=>{ (acc[b.n] = acc[b.n] || {name:b.n, rows:[]}).rows.push(gameBatRow(b)); seen(b.n, side.team); (opp.bat[b.n] = opp.bat[b.n] || []).push(other); });
+      (side.pit||[]).forEach(p=>{ (acc[p.n] = acc[p.n] || {name:p.n, rows:[]}).rows.push(gamePitRow(p)); seen(p.n, side.team); (opp.pit[p.n] = opp.pit[p.n] || []).push(other); });
     }); });
   const roster = Object.values(acc).map(a=>({name:a.name, week:sumRows(a.rows)}));
   const weights = [{year, pa:1, post:false}];
@@ -5908,7 +5909,7 @@ function weekCompute(year, wk){
   /* Wtd OPS+: the same week's OBP and SLG, but measured against the whole season's league average */
   const seasonOps = d => opsPlusFor(d, weights);
   const potw = ((SERIES_AWARDS[String(year)]||{})[wk]||{}).potw || null;
-  return _wkCache[ck] = {gids, roster, tm, weekOpsPlus, weekEraPlus, seasonOps, seasonEraPlus, lgEraWk, lgEraSeason, potw};
+  return _wkCache[ck] = {gids, roster, tm, opp, weekOpsPlus, weekEraPlus, seasonOps, seasonEraPlus, lgEraWk, lgEraSeason, potw};
 }
 function renderWeek(year, wk){
   setNav('games');
@@ -14918,6 +14919,17 @@ function svpSyncURL(){
 let svpSyncT = null;
 ['change','click','input'].forEach(ev=>app.addEventListener(ev, ()=>{ clearTimeout(svpSyncT); svpSyncT = setTimeout(svpSyncURL, 60); }));
 /* ---- Player Weeks (Savant): every player's individual week, 2022 on, side by side in one table and chart ---- */
+/* how good each club was over a whole regular season, measured against that season's league: its hitting (OPS+) and its pitching (ERA+) */
+const _tpCache = {};
+function seasonTeamProfiles(year){
+  if(_tpCache[year]) return _tpCache[year];
+  const bat = {}, pit = {}, out = {};
+  GIDS.forEach(id=>{ const g = GAMES[id]; if(g.phase!=='Regular' || +g.date.slice(0,4)!==year || isForfeitGame(g)) return;
+    [g.away, g.home].forEach(side=>{ (bat[side.team] = bat[side.team] || []).push(...(side.bat||[]).map(gameBatRow)); (pit[side.team] = pit[side.team] || []).push(...(side.pit||[]).map(gamePitRow)); }); });
+  const bw = [{year, pa:1, post:false}], pw = [{year, outs:1, post:false}];
+  Object.keys(bat).forEach(t=>{ out[t] = {hit:opsPlusFor(sumRows(bat[t]), bw), pit:eraPlusFor(sumRows(pit[t]), pw)}; });
+  return _tpCache[year] = out;
+}
 const svpWk = {mode:'bat', year:'all', minPA:6, minOuts:9, q:'', potw:false, sk:'OPS+', sd:-1, show:100, x:'PA', y:'OPS+'};
 let _wkRows = null;
 function wkAllRows(){
@@ -14930,8 +14942,9 @@ function wkAllRows(){
         const d = r.week; if(!d) return;
         const tms = c.tm[r.name] || {}, team = Object.keys(tms).sort((a,b)=>tms[b]-tms[a])[0] || '';
         const base = {name:r.name, year, wk, team, d, potw:c.potw===r.name, ord:year*10+wk};
-        if(d.PA>0){ const o = c.weekOpsPlus(d), w = c.seasonOps(d); bat.push({...base, ops1:o, ops2:w, odiff:(isFinite(o)&&isFinite(w))?w-o:NaN}); }
-        if(d.IPouts>0 || d.ER>0){ const e = c.weekEraPlus(d), w = c.seasonEraPlus(d); pit.push({...base, era1:e, era2:w, ediff:(isFinite(e)&&isFinite(w))?w-e:NaN}); }
+        const prof = seasonTeamProfiles(year), avgOf = (list, k) => { const v = (list||[]).map(t=>prof[t] ? prof[t][k] : NaN).filter(isFinite); return v.length ? Math.round(v.reduce((a,b)=>a+b,0)/v.length) : NaN; };
+        if(d.PA>0){ const o = c.weekOpsPlus(d), w = c.seasonOps(d); const ol = c.opp.bat[r.name]; bat.push({...base, ops1:o, ops2:w, odiff:(isFinite(o)&&isFinite(w))?w-o:NaN, opp:avgOf(ol,'pit'), opps:[...new Set(ol||[])]}); }
+        if(d.IPouts>0 || d.ER>0){ const e = c.weekEraPlus(d), w = c.seasonEraPlus(d); const ol = c.opp.pit[r.name]; pit.push({...base, era1:e, era2:w, ediff:(isFinite(e)&&isFinite(w))?w-e:NaN, opp:avgOf(ol,'hit'), opps:[...new Set(ol||[])]}); }
       });
     }
   });
@@ -14939,13 +14952,13 @@ function wkAllRows(){
 }
 const wkSigned = x => !isFinite(x) ? '—' : x>0 ? '+'+x : x<0 ? '−'+(-x) : '0';
 const WK_BAT = [
-  {l:'OPS+',v:r=>r.ops1,f:r=>isFinite(r.ops1)?String(r.ops1):'—'},{l:'Wtd OPS+',v:r=>r.ops2,f:r=>isFinite(r.ops2)?String(r.ops2):'—'},{l:'Diff',v:r=>r.odiff,f:r=>wkSigned(r.odiff)},
+  {l:'OPS+',v:r=>r.ops1,f:r=>isFinite(r.ops1)?String(r.ops1):'—'},{l:'Wtd OPS+',v:r=>r.ops2,f:r=>isFinite(r.ops2)?String(r.ops2):'—'},{l:'Diff',v:r=>r.odiff,f:r=>wkSigned(r.odiff)},{l:'Opp ERA+',v:r=>r.opp,f:r=>isFinite(r.opp)?String(r.opp):'—'},
   {l:'G',v:r=>r.d.G_bat,f:r=>r.d.G_bat},{l:'PA',v:r=>r.d.PA,f:r=>r.d.PA},{l:'AB',v:r=>r.d.AB,f:r=>r.d.AB},{l:'R',v:r=>r.d.R,f:r=>r.d.R},
   {l:'H',v:r=>r.d.H,f:r=>r.d.H},{l:'2B',v:r=>r.d['2B'],f:r=>r.d['2B']},{l:'3B',v:r=>r.d['3B'],f:r=>r.d['3B']},{l:'HR',v:r=>r.d.HR,f:r=>r.d.HR},
   {l:'RBI',v:r=>r.d.RBI,f:r=>r.d.RBI},{l:'BB',v:r=>r.d.BB,f:r=>r.d.BB},{l:'K',v:r=>r.d.K,f:r=>r.d.K},
   {l:'AVG',v:r=>avg(r.d),f:r=>rate(avg(r.d))},{l:'OBP',v:r=>obp(r.d),f:r=>rate(obp(r.d))},{l:'SLG',v:r=>slg(r.d),f:r=>rate(slg(r.d))},{l:'OPS',v:r=>ops(r.d),f:r=>rate(ops(r.d))}];
 const WK_PIT = [
-  {l:'ERA+',v:r=>r.era1,f:r=>infStr(r.era1)},{l:'Wtd ERA+',v:r=>r.era2,f:r=>infStr(r.era2)},{l:'Diff',v:r=>r.ediff,f:r=>wkSigned(r.ediff)},
+  {l:'ERA+',v:r=>r.era1,f:r=>infStr(r.era1)},{l:'Wtd ERA+',v:r=>r.era2,f:r=>infStr(r.era2)},{l:'Diff',v:r=>r.ediff,f:r=>wkSigned(r.ediff)},{l:'Opp OPS+',v:r=>r.opp,f:r=>isFinite(r.opp)?String(r.opp):'—'},
   {l:'G',v:r=>r.d.G_pit,f:r=>r.d.G_pit},{l:'IP',v:r=>r.d.IPouts,f:r=>ipStr(r.d.IPouts)},{l:'W',v:r=>r.d.W,f:r=>r.d.W},{l:'L',v:r=>r.d.L,f:r=>r.d.L},
   {l:'H',v:r=>r.d.pH,f:r=>r.d.pH},{l:'R',v:r=>r.d.pR,f:r=>r.d.pR},{l:'ER',v:r=>r.d.ER,f:r=>r.d.ER},{l:'BB',v:r=>r.d.pBB,f:r=>r.d.pBB},{l:'K',v:r=>r.d.pK,f:r=>r.d.pK},
   {l:'ERA',v:r=>r.d.IPouts===0?Infinity:era(r.d),f:r=>r.d.IPouts===0?'∞':two(era(r.d))},
@@ -14962,27 +14975,36 @@ function wkNiceTicks(lo, hi, n){
   for(let t=Math.ceil(lo/step)*step; t<=hi+1e-9; t+=step) out.push(Math.round(t/step)*step);
   return {ticks:out, step};
 }
-/* each dot is one player's week: the week's own OPS+ (or ERA+) across, the same line against the whole season's league up the side.
-   Worse is bottom left, better is top right, and the distance from the dashed line is the Diff. */
-function wkPairSVG(pts, xl, yl, W){
-  const H = W<560 ? 340 : 480, m = {l:W<560?46:58, r:16, t:16, b:50};
+/* four quadrants. Across: how good the opposition was that week (100 = an average club, more = tougher). Up: how the player did
+   (Wtd OPS+ / Wtd ERA+, 100 = average). Top right = produced against tough opposition, bottom left = struggled against soft opposition. */
+function wkQuadSVG(pts, xl, yl, quad, W, xlog, ylog){
+  const H = W<560 ? 380 : 500, m = {l:W<560?46:58, r:16, t:16, b:50};
   if(!pts.length) return '<p class="smeta">No weeks match these filters.</p>';
-  let lo = Math.min(...pts.map(p=>Math.min(p.x,p.y))), hi = Math.max(...pts.map(p=>Math.max(p.x,p.y))); if(lo===hi){ lo -= 1; hi += 1; }
-  const pad = (hi-lo)*.05; lo -= pad; hi += pad;
-  const X = v => m.l + (v-lo)/(hi-lo)*(W-m.l-m.r), Y = v => H-m.b - (v-lo)/(hi-lo)*(H-m.t-m.b);
-  const tk = wkNiceTicks(lo, hi, W<560?5:8);
-  const gy = tk.ticks.map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)"/><text x="${m.l-8}" y="${(Y(t)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(t)}</text>`).join('');
-  const gx = tk.ticks.map(t=>`<line y1="${m.t}" y2="${H-m.b}" x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" stroke="var(--line)" opacity=".5"/><text x="${X(t).toFixed(1)}" y="${H-m.b+16}" text-anchor="middle" font-size="11" fill="var(--muted)">${Math.round(t)}</text>`).join('');
+  /* ERA+ is lopsided (a great week can be 1000+ while a poor one is stuck near 0), so those axes use a log scale: 50, 100 and 200 are evenly spaced */
+  const rng = (vals, lg) => { let lo = Math.min(100, ...vals), hi = Math.max(100, ...vals);
+    if(lg){ const a = Math.log(lo), c = Math.log(hi), pad = (c-a)*.06 || .05; return [Math.exp(a-pad), Math.exp(c+pad)]; }
+    const pad = (hi-lo)*.06 || 5; return [lo-pad, hi+pad]; };
+  const [x0,x1] = rng(pts.map(p=>p.x), xlog), [y0,y1] = rng(pts.map(p=>p.y), ylog);
+  const fx = xlog ? Math.log : v=>v, fy = ylog ? Math.log : v=>v;
+  const X = v => m.l + (fx(v)-fx(x0))/(fx(x1)-fx(x0))*(W-m.l-m.r), Y = v => H-m.b - (fy(v)-fy(y0))/(fy(y1)-fy(y0))*(H-m.t-m.b);
+  const logTicks = (lo, hi, max) => { const all = [10,20,25,30,40,50,60,75,100,125,150,200,250,300,400,500,600,800,1000,1500,2000].filter(t=>t>=lo && t<=hi);
+    return all.length>max ? all.filter((t,i)=>t===100 || i%2===0) : all; };
+  const tx = {ticks: xlog ? logTicks(x0,x1,W<560?5:9) : wkNiceTicks(x0,x1,W<560?5:8).ticks}, ty = {ticks: ylog ? logTicks(y0,y1,8) : wkNiceTicks(y0,y1,6).ticks};
+  const gx = tx.ticks.map(t=>`<line y1="${m.t}" y2="${H-m.b}" x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" stroke="var(--line)" opacity=".5"/><text x="${X(t).toFixed(1)}" y="${H-m.b+16}" text-anchor="middle" font-size="11" fill="var(--muted)">${Math.round(t)}</text>`).join('');
+  const gy = ty.ticks.map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)" opacity=".5"/><text x="${m.l-8}" y="${(Y(t)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(t)}</text>`).join('');
+  const q = {tr:0, tl:0, br:0, bl:0}; pts.forEach(p=>{ q[(p.y>=100?'t':'b')+(p.x>=100?'r':'l')]++; });
   const dot = (p,win) => `<circle data-i="${p.i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${win?6:3.8}" fill="${win?'#d4a017':'var(--accent)'}" fill-opacity="${win?1:.6}" stroke="${win?'var(--ink)':'var(--card)'}" stroke-width="${win?1.4:.6}"/>`;
+  const lab = (x, y, anchor, t, n) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${W<560?10.5:11.5}" font-weight="700" fill="var(--muted)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(t)}</text><text x="${x}" y="${y+14}" text-anchor="${anchor}" font-size="11" fill="var(--muted)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${n} week${n===1?'':'s'}</text>`;
+  const px = X(100), py = Y(100);
   return `<svg class="wkrank" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(yl)} against ${esc(xl)} for every player week" style="width:100%;height:auto;display:block">
-    ${gy}${gx}<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--line-strong)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line-strong)"/>
-    <line x1="${X(lo).toFixed(1)}" y1="${Y(lo).toFixed(1)}" x2="${X(hi).toFixed(1)}" y2="${Y(hi).toFixed(1)}" stroke="var(--clay)" stroke-width="1.5" stroke-dasharray="6 5"/>
-    <text x="${W-m.r-6}" y="${H-m.b-8}" text-anchor="end" font-size="11" font-weight="600" fill="var(--clay)">Dashed line: Diff = 0</text>
-    <text x="${m.l+6}" y="${H-m.b-8}" font-size="11" font-weight="700" fill="var(--muted)" stroke="var(--card)" stroke-width="4" paint-order="stroke">↙ Worse</text>
-    <text x="${W-m.r-6}" y="${m.t+12}" text-anchor="end" font-size="11" font-weight="700" fill="var(--muted)" stroke="var(--card)" stroke-width="4" paint-order="stroke">Better ↗</text>
-    <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(xl)} · that week's league</text>
-    <text transform="translate(14 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(yl)} · the season's league</text>
-    ${pts.filter(p=>!p.r.potw).map(p=>dot(p,false)).join('')}${pts.filter(p=>p.r.potw).map(p=>dot(p,true)).join('')}</svg>`;
+    <rect x="${px.toFixed(1)}" y="${m.t}" width="${(W-m.r-px).toFixed(1)}" height="${(py-m.t).toFixed(1)}" fill="#d4a017" fill-opacity=".07"/>
+    ${gx}${gy}<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--line-strong)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line-strong)"/>
+    <line x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--clay)" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <line x1="${m.l}" x2="${W-m.r}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--clay)" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(xl)} · ${esc(quad.xnote)}${xlog?' · log scale':''}</text>
+    <text transform="translate(14 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(yl)} · ${esc(quad.ynote)}${ylog?' · log scale':''}</text>
+    ${pts.filter(p=>!p.r.potw).map(p=>dot(p,false)).join('')}${pts.filter(p=>p.r.potw).map(p=>dot(p,true)).join('')}
+    ${lab(m.l+8, m.t+14, 'start', quad.tl, q.tl)}${lab(W-m.r-8, m.t+14, 'end', quad.tr, q.tr)}${lab(m.l+8, H-m.b-24, 'start', quad.bl, q.bl)}${lab(W-m.r-8, H-m.b-24, 'end', quad.br, q.br)}</svg>`;
 }
 function wkBarsSVG(rows, col, W){
   const list = rows.map(r=>({r, v:col.v(r)})).filter(o=>isFinite(o.v)).slice(0, 15);
@@ -15017,7 +15039,7 @@ function renderSavantWeeks(){
       <label>Player <input id="wkQ" type="search" placeholder="Search a name" value="${esc(S.q)}"></label>
       <label class="wkchk"><input id="wkPotw" type="checkbox"${S.potw?' checked':''}> Player of the Week only</label>
     </div>
-    <h3 class="hsub">${bat?'OPS+ vs Wtd OPS+':'ERA+ vs Wtd ERA+'}</h3>
+    <h3 class="hsub">${bat?'Hitters vs the pitching they faced':'Pitchers vs the hitting they faced'}</h3>
     <div id="wkChart" class="wkchart"></div><p class="smeta" id="wkRead"></p>
     <h3 class="hsub">Top 15 · <span id="wkBarsLab"></span></h3>
     <div id="wkBars" class="wkchart"></div>
@@ -15030,16 +15052,20 @@ function renderSavantWeeks(){
     rows.sort((a,b)=>{ const x = sc.v(a), y = sc.v(b), nx = Number.isNaN(x), ny = Number.isNaN(y);
       if(nx||ny) return nx&&ny ? 0 : nx ? 1 : -1;
       return (x===y ? 0 : (x<y?-1:1)*S.sd) || tie(b)-tie(a) || a.ord-b.ord; });
-    /* chart: the week's own measure against the season's, so Diff is the distance from the dashed line */
-    const xl = bat?'OPS+':'ERA+', yl = bat?'Wtd OPS+':'Wtd ERA+', cxx = col(xl), cyy = col(yl), cdd = col('Diff');
+    /* chart: four quadrants of opposition strength against how the player did */
+    const xl = bat?'Opp ERA+':'Opp OPS+', yl = bat?'Wtd OPS+':'Wtd ERA+', cxx = col(xl), cyy = col(yl);
+    const quad = bat ? {xnote:'the pitching he faced, season ERA+ (100 = average)', ynote:'his week vs the season’s league (100 = average)',
+        tl:'Hit well vs weaker pitching', tr:'Hit well vs better pitching', bl:'Struggled vs weaker pitching', br:'Struggled vs better pitching'}
+      : {xnote:'the hitting he faced, season OPS+ (100 = average)', ynote:'his week vs the season’s league (100 = average)',
+        tl:'Pitched well vs weaker hitting', tr:'Pitched well vs better hitting', bl:'Got hit by weaker hitting', br:'Got hit by better hitting'};
     const pts = rows.map((r,i)=>({r, i, x:cxx.v(r), y:cyy.v(r)})).filter(p=>isFinite(p.x) && isFinite(p.y));
     const cw = Math.max(320, Math.round(document.getElementById('wkChart').clientWidth - 20));
-    document.getElementById('wkChart').innerHTML = wkPairSVG(pts, xl, yl, cw) + '<div class="wkTip" hidden></div>';
-    document.getElementById('wkRead').textContent = `${pts.length} ${bat?'hitter':'pitcher'} weeks, one dot each. Across is ${xl} against that week's league; up is ${yl}, the same line against the whole season's league. Worse is at the bottom left and better at the top right, and the distance from the dashed line is the Diff (${yl} minus ${xl}).${rows.length>pts.length?` ${rows.length-pts.length} weeks with an infinite or missing value can't be placed and are left off.`:''} Gold dots are Player of the Week winners; hover a dot for the player and week, click it to open that week.`;
+    document.getElementById('wkChart').innerHTML = wkQuadSVG(pts, xl, yl, quad, cw, bat, !bat) + '<div class="wkTip" hidden></div>';
+    document.getElementById('wkRead').textContent = `${pts.length} ${bat?'hitter':'pitcher'} weeks, one dot each. Across is how good the ${bat?'pitching':'hitting'} ${bat?'he':'he'} faced was (the opposing clubs' full-season ${bat?'ERA+':'OPS+'}, averaged over the games he played that week); up is ${yl}. The dashed lines mark an average opponent and an average week, and the top right is the best place to be: a big week against a tough opponent.${rows.length>pts.length?` ${rows.length-pts.length} weeks with an infinite or missing value can't be placed and are left off.`:''} Gold dots are Player of the Week winners; hover a dot for the player, week and opponents, click it to open that week.`;
     const svg = document.querySelector('.wkrank'), tip = document.querySelector('.wkTip');
     if(svg){
       svg.addEventListener('mouseover', e=>{ const c = e.target.closest('circle[data-i]'); if(!c) return; const p = pts.find(q=>q.i===+c.dataset.i); if(!p) return;
-        tip.innerHTML = `<b>${esc(p.r.name)}</b>${p.r.potw?' 👑':''}<br>${p.r.year} Week ${p.r.wk} · ${esc(histNick(p.r.team, p.r.year))}<br>${xl} ${esc(cxx.f(p.r))} · ${yl} ${esc(cyy.f(p.r))} · Diff ${esc(cdd.f(p.r))}`;
+        tip.innerHTML = `<b>${esc(p.r.name)}</b>${p.r.potw?' 👑':''}<br>${p.r.year} Week ${p.r.wk} · ${esc(histNick(p.r.team, p.r.year))}<br>vs ${p.r.opps.map(t=>esc(histNick(t, p.r.year))).join(', ')}<br>${xl} ${esc(cxx.f(p.r))} · ${yl} ${esc(cyy.f(p.r))}`;
         tip.hidden = false; const wr = tip.parentElement.getBoundingClientRect(), cr = c.getBoundingClientRect();
         const ccx = cr.left+cr.width/2-wr.left, ccy = cr.top+cr.height/2-wr.top; let left = ccx+14; if(left+tip.offsetWidth>wr.width-4) left = ccx-14-tip.offsetWidth;
         tip.style.left = Math.max(4,left)+'px'; tip.style.top = Math.max(4, Math.min(ccy-tip.offsetHeight/2, wr.height-tip.offsetHeight-4))+'px'; });
