@@ -5649,7 +5649,7 @@ function regSeriesIndex(){
   const grp = {};
   GIDS.forEach(id=>{
     const g = GAMES[id];
-    if(g.phase!=='Regular' || g.noBox || g.away.team===g.home.team) return;
+    if(g.phase!=='Regular' || g.noBox || g.away.team===g.home.team || +g.date.slice(0,4)<2020) return;   // triple-headers began in 2020
     const k = g.date+'|'+[g.away.team, g.home.team].sort().join('|');
     (grp[k] = grp[k] || []).push(id);
   });
