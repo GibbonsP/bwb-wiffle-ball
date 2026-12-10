@@ -13131,7 +13131,7 @@ function renderSavantHub(){
       + card('#/savant/compare','Season Comparison','Pick any qualified season and find the three most similar ones from any year.',pv.comp)
       + card('#/savant/form','Rolling Form','Game-by-game hot and cold stretches against the league average.',pv.form)
       + card('#/savant/gains','Gains &amp; Losses','How far a player’s OPS, ERA, wOBA or another stat climbs in each hot streak and falls in each cold one, game after game through a season.',glIcon)
-      + card('#/savant/weeks','Player Weeks','Every individual week since 2022 in one table and chart, for hitters and pitchers: Peter Fraioli’s Week 4 in 2025 next to every other week.', pwIcon)
+      + card('#/savant/weeks','Player Weeks','Every individual week since 2022 in one table and chart, for hitters and pitchers. Compare each week against that week’s league and against the whole season.', pwIcon)
       + card('#/savant/war','WAR','Wins above replacement: hitting, pitching and fielding in one number, for every season and career.',pv.war)
       + card('#/savant/gamescore','Game Score','One number for how good a player’s game was, hitting, pitching and fielding together. The best games ever and a game-by-game log.',pv.gs))}
     ${group('League', 'How the whole league has changed.',
@@ -14999,7 +14999,7 @@ function renderSavantWeeks(){
   const axis = sel => cols.map(c=>opt(c.l, sel, c.l)).join('');
   svpShell('weeks', `
     <div class="chips svpmodes"><button data-wkm="bat" aria-pressed="${bat}">Hitting</button><button data-wkm="pit" aria-pressed="${!bat}">Pitching</button></div>
-    <p class="gsdef"><b>Player Weeks</b> puts every player's individual week side by side — Peter Fraioli's Week 4 in 2025 next to his Week 2 in 2023 and everyone else's. Weeks started in 2022, and forfeited games are left out. <b>OPS+</b> / <b>ERA+</b> measure a week against that week's league, <b>Wtd OPS+</b> / <b>Wtd ERA+</b> measure the same week against the whole season's league, and <b>Diff</b> is Wtd minus the week's own. Gold marks a Player of the Week.</p>
+    <p class="gsdef"><b>Player Weeks</b> puts every player's individual week side by side, from any week of any season. Weeks started in 2022, and forfeited games are left out. <b>OPS+</b> / <b>ERA+</b> measure a week against that week's league, <b>Wtd OPS+</b> / <b>Wtd ERA+</b> measure the same week against the whole season's league, and <b>Diff</b> is Wtd minus the week's own. Gold marks a Player of the Week.</p>
     <div class="svpform">
       <label>Season <select id="wkYear">${opt('all',S.year,'All seasons')}${years.map(y=>opt(y,S.year,y)).join('')}</select></label>
       ${bat ? `<label>Minimum PA <select id="wkMin">${[1,3,6,8,10,12].map(n=>opt(n,S.minPA,n+'+')).join('')}</select></label>`
