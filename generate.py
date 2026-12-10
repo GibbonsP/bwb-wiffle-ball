@@ -3537,7 +3537,10 @@ function statTable(title, cols, rows, career, totLabel, cls, sortable, extra){
   const cell = (c,d) => (d.tot && c.l==='Tm')
     ? `<button type="button" class="tmx" aria-expanded="true" title="Show or hide each club">${d.nTeams}TM</button>` : c.f(d);
   const tr = d => `<tr class="${d.tot?'totrow':d.split?'splitrow':''}${d.est?' estrow':''}">`+cols.map(c=>`<td class="${cc(c)}">${cell(c,d)}</td>`).join('')+'</tr>';
-  const foot = '<tr>'+cols.map((c,i)=>`<td class="${cc(c)}">${i===0?totLabel:(c.noTot?'':c.f(career))}</td>`).join('')+'</tr>';
+  /* a player's total row names how many seasons it covers in the Tm column ("20 Yrs") */
+  const nYrs = new Set(rows.filter(d=>d.year!=null && !d.split).map(d=>d.year)).size;
+  const yrsLbl = nYrs ? `${nYrs} Yr${nYrs===1?'':'s'}` : '';
+  const foot = '<tr>'+cols.map((c,i)=>`<td class="${cc(c)}">${i===0?totLabel:(c.l==='Tm'&&yrsLbl&&c.noTot?yrsLbl:(c.noTot?'':c.f(career)))}</td>`).join('')+'</tr>';
   return `<section class="stat ${cls||''}"><h4>${title}</h4><div class="tscroll"><table class="detail${sortable?' sortable':''}">
     <thead><tr>${th}</tr></thead>
     <tbody>${rows.map(tr).join('')}</tbody>
