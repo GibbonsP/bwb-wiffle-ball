@@ -941,7 +941,8 @@ sup.seed.x{color:var(--clay)}
 .pbround{margin:0;font-family:"Oswald","Arial Narrow",sans-serif;font-size:.72rem;
   letter-spacing:.09em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .pbicon{height:160px;width:auto}
-.yrs .serlogo{height:56px;width:auto;max-width:44vw;vertical-align:middle;margin-right:10px}
+.serrow{display:flex;align-items:center;gap:16px}.serrow .phead{flex:1;min-width:0}.serrow .serlogo{height:104px;width:auto;max-width:34%;object-fit:contain;margin-left:auto;flex:none}
+@media (max-width:600px){.serrow .serlogo{height:64px;max-width:30%}}
 .pb-conn{grid-row:2;display:flex;align-items:center;justify-content:center;
   color:var(--line-strong);font-size:1.4rem;line-height:1;font-weight:700}
 .pb-conn::before{content:"❯"}
@@ -5802,7 +5803,7 @@ function renderSeries(year, roundKey){
   if(!teamA || !teamB || !teamA.full || !teamB.full){ location.hash='#/standings'; return; }
   /* the World Series or postseason logo for that year leads the round label */
   const rlSrc = regIds ? null : (roundKey==='final' ? (DB.worldSeriesLogos||{})[year] : (DB.postseasonLogos||{})[year]);
-  const roundLogo = rlSrc ? `<img loading="lazy" decoding="async" class="serlogo" src="${rlSrc}" alt="">` : '';
+  const roundLogo = rlSrc ? `<img loading="lazy" decoding="async" class="serlogo" src="${rlSrc.replace('.webp','-c.webp')}" alt="">` : '';   // -c = the same logo cropped to its artwork
 
   const gids = regIds || seriesGids(year, teamA.full, teamB.full);
   const phaseKey = regIds ? 'Regular' : 'Playoffs';
@@ -5813,10 +5814,10 @@ function renderSeries(year, roundKey){
     const winnerName = winnerFull ? histName(winnerFull, year) : null;
     app.innerHTML = `
       <button class="back" id="back">← Standings</button>
-      <div class="phead">
+      <div class="serrow"><div class="phead">
         <h2 class="serh">${serHeadTeam(teamA.full, year)}<span class="vs">vs</span>${serHeadTeam(teamB.full, year)}</h2>
-        <span class="yrs">${roundLogo}${year} ${esc(roundLabel)}${winnerName?` · ${esc(winnerName)} won`:''}</span>
-      </div>
+        <span class="yrs">${year} ${esc(roundLabel)}${winnerName?` · ${esc(winnerName)} won`:''}</span>
+      </div>${roundLogo}</div>
       <p class="empty">No box scores on record for this series — this era predates per-game logging.</p>`;
     document.getElementById('back').addEventListener('click',()=>{ location.hash='#/standings'; });
     app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{
@@ -5936,13 +5937,13 @@ function renderSeries(year, roundKey){
   }
   const hero = `<div class="phead">
       <h2 class="serh">${serHeadTeam(teamA.full, year)}<span class="vs">${aWins}–${bWins}</span>${serHeadTeam(teamB.full, year)}</h2>
-      <span class="yrs">${roundLogo}${year} ${esc(roundLabel)}${regIds?` · ${esc(dateLabel(GAMES[gids[0]].date))}`:''}${winnerName?` · ${esc(winnerName)} won`:''}</span>
+      <span class="yrs">${year} ${esc(roundLabel)}${regIds?` · ${esc(dateLabel(GAMES[gids[0]].date))}`:''}${winnerName?` · ${esc(winnerName)} won`:''}</span>
     </div>`;
 
   const hasLines = gameRows.some(({g})=>[g.away,g.home].some(sd=>(sd.bat||[]).length||(sd.pit||[]).length));
   app.innerHTML = `
     <button class="back" id="back">${regIds?'← All games':'← Standings'}</button>
-    ${hero}${posHTML}
+    <div class="serrow">${hero}${roundLogo}</div>${posHTML}
     <h3 class="hsub">Games</h3>
     ${gamesHTML}
     ${hasLines ? `<h3 class="hsub">${esc(histName(teamA.full,year))}</h3>
