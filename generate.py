@@ -14934,7 +14934,7 @@ function seasonTeamProfiles(year){
   Object.keys(out).sort((a,b)=>out[a].era-out[b].era).forEach((t,i)=>{ out[t].pitRank = i+1; });
   return _tpCache[year] = out;
 }
-const svpWk = {mode:'bat', year:'all', minPA:6, minOuts:9, q:'', potw:false, sk:'OPS+', sd:-1, show:100, x:'PA', y:'OPS+'};
+const svpWk = {mode:'bat', year:'all', minPA:1, minOuts:1, q:'', potw:false, sk:'OPS+', sd:-1, show:100, x:'PA', y:'OPS+'};
 let _wkRows = null;
 /* how strong the opponents in a week were, from their whole regular season (the same scale as the Gains & Losses graph): hitting = runs scored per game as a % of the league's,
    pitching = 200 minus runs allowed per game as a % of the league's, so 100 is average on both and higher is better on both. Averaged over the games the player played that week. */
@@ -15070,7 +15070,7 @@ function renderSavantWeeks(){
       return (x===y ? 0 : (x<y?-1:1)*S.sd) || tie(b)-tie(a) || a.ord-b.ord; });
     /* chart: every week is a dot, OPS+/ERA+ against Wtd OPS+/Wtd ERA+, coloured by how tough the opposition was */
     const x1 = bat?'OPS+':'ERA+', y1 = bat?'Wtd OPS+':'Wtd ERA+', cx1 = col(x1), cyy = col(y1), tough = bat?'pitching':'hitting';
-    const pts = rows.map((r,i)=>({r, i, x:cx1.v(r), y:cyy.v(r), opp:bat?r.op:r.oh})).filter(p=>isFinite(p.x) && isFinite(p.y) && p.x>0 && p.y>0 && isFinite(p.opp));
+    const pts = rows.map((r,i)=>({r, i, x:cx1.v(r), y:cyy.v(r), opp:bat?r.op:r.oh})).filter(p=>isFinite(p.x) && isFinite(p.y) && (bat || (p.x>0 && p.y>0)) && isFinite(p.opp));
     const cw = Math.max(320, Math.round(document.getElementById('wkChart').clientWidth - 20));
     document.getElementById('wkChart').innerHTML = wkQuadSVG(pts, bat, cw) + '<div class="wkTip" hidden></div><div class="wkkey"><span><i style="background:var(--tough,#2563eb)"></i>Tough '+tough+' faced (100+)</span><span><i style="background:var(--soft,#ea8a00)"></i>Soft '+tough+' faced (under 100)</span><span><i class="pw"></i>Player of the Week</span></div>';
     document.getElementById('wkRead').textContent = `${pts.length} ${bat?'hitter':'pitcher'} weeks, one dot each. Across is ${x1} (the week against that week's league), up is ${y1} (the same week against the whole season's league), with 100 as average on both, so the worst weeks are bottom left and the best top right. The dotted diagonal is where the two agree; a dot above it is a week played in a league that ${bat?'hit':'pitched'} worse than its season. Blue dots faced tough ${tough} over their whole season (100+) and orange faced soft ${tough}; gold dots are Player of the Week winners.${bat?'':' The pitching scale is logarithmic.'}${rows.length>pts.length?` ${rows.length-pts.length} weeks with an infinite, zero or missing value can't be placed and are left off.`:''} Hover a dot for the week and opponents; click it to open that week.`;
