@@ -8164,9 +8164,10 @@ function renderGames(){
     <button data-gv="list" aria-pressed="true">Games</button>
     <button data-gv="fields" aria-pressed="false">Fields</button></div>`;
   /* round filter: Weeks 1–5 of the regular season (2022 on), the Wildcard Round (2024), the Divisional Round (2025 on), the World Series */
-  const ROUNDS = [['wk1','Week 1'],['wk2','Week 2'],['wk3','Week 3'],['wk4','Week 4'],['wk5','Week 5'],['wc','Wildcard Round'],['div','Divisional Round'],['ws','World Series']];
+  const ROUNDS = [['wk1','Week 1'],['wk2','Week 2'],['wk3','Week 3'],['wk4','Week 4'],['wk5','Week 5'],['wc','Wildcard Round'],['div','Divisional Round'],['ws','World Series'],['asg','All-Star Game']];
   const roundOf = id => { const g = GAMES[id];
     if(g.phase==='Regular'){ const w = weekOfGame(g); return w ? 'wk'+w : null; }
+    if(g.phase==='AllStar') return 'asg';
     if(g.phase!=='Playoffs') return null;
     const t = gameTag(g), y = +g.date.slice(0,4);
     return t==='World Series' ? 'ws' : t==='Wild Card' ? (y===2024 ? 'wc' : null) : t==='Divisional Series' ? 'div' : null; };
