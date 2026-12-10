@@ -1391,8 +1391,6 @@ table.h2hsub thead th{padding:7px 10px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 22px}
 .chips + .chips{margin-top:-12px}
-.chips + .glay{margin-top:-8px}
-.glay{margin:0 0 18px}
 .gday{margin:0 0 22px}
 .gdh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px;padding:9px 14px;background:var(--navy,#0d1b2e);color:#fff;border-radius:8px 8px 0 0;font-size:.95rem;letter-spacing:.01em;border-bottom:2px solid var(--accent)}
 .gdn{font-size:.72rem;font-weight:600;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
@@ -1418,6 +1416,7 @@ table.h2hsub thead th{padding:7px 10px}
 .gsr .pname{font-weight:600}.gsr.win{color:var(--ink)}.gsr.win .pname{font-weight:800}
 .gsmid{display:flex;align-items:center;gap:8px;font-family:var(--mono,ui-monospace,monospace);font-size:1.15rem}
 .gsmid i{color:var(--muted);font-style:normal}.gsmid b{min-width:1.4em;text-align:center}
+.ggm{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--line);border-radius:999px;padding:2px 9px}
 .gsx{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;font-size:.74rem;margin-top:-4px}
 @media(max-width:560px){.gsrow{grid-template-columns:1fr;gap:6px}.gsr.aw{justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}.gsmid{justify-content:flex-start}.gsx{justify-content:flex-start}}
 .tchips{margin:-10px 0 18px}
@@ -7446,7 +7445,7 @@ function renderHistoricalTeam(d){
 const GAMES = DB.games || {};
 const gkey = g => (GAMES[g].dt || GAMES[g].date) + '|' + g;
 const GIDS = Object.keys(GAMES).sort((a,b)=>gkey(b).localeCompare(gkey(a)));
-let gYear=null, gField=null, gRound=null, gLayout='table';
+let gYear=null, gField=null, gRound=null;
 let recordsEra='all';
 let recordsTab='season';
 
@@ -8219,44 +8218,30 @@ function renderGames(){
       : histTeamLink(team, y);
     return `<span class="tmcell">${logoIcon(logo)}${link}</span>`;
   };
-  const body=list.map(id=>{
-    const g=GAMES[id], a=g.away.R, hh=g.home.R, yr=+g.date.slice(0,4);
-    return `<tr>
-      <td class="lft">${g.noBox ? `<span class="mono">${g.date}</span>` : `<button class="pname" data-g="${id}">${g.date}</button>`}<span class="mloc">${g.loc?' · '+esc(g.loc):''}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:''}${regSeriesIndex().byGid[id]&&regSeriesIndex().byKey[regSeriesIndex().byGid[id]][0]==id?` · <a href="#/series/${yr}/${regSeriesIndex().byGid[id]}">Series</a>`:''}</span></td>
-      <td class="lft ${a>hh?'wteam':''}">${gamesTeamCell(g.away.team, yr)}</td>
-      <td class="mono b">${a}–${hh}</td>
-      <td class="lft ${hh>a?'wteam':''}">${gamesTeamCell(g.home.team, yr)}</td>
-      <td class="lft">${g.loc?esc(g.loc):'TBA'}</td>
-      <td class="lft">${g.date.slice(0,4)}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:(weekOfGame(g)?` <span class="gtag">Week ${weekOfGame(g)}</span>`:'')}</td></tr>`;
-  }).join('');
-  /* NFL-style layouts: games grouped under a date bar, as cards or as centred scoreboard rows */
-  const layoutSw = `<div class="segs glay" role="group" aria-label="Layout">
-    ${[['table','Table'],['cards','Cards'],['rows','Scoreboard']].map(([k,l])=>`<button data-gl="${k}" aria-pressed="${gLayout===k}">${l}</button>`).join('')}</div>`;
+  /* Scoreboard: games grouped under a date bar, each one a centred row. */
   const dayHead = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); };
   const gTag = g => g.phase==='Regular' ? (weekOfGame(g) ? `Week ${weekOfGame(g)}` : 'Regular Season') : esc(gameTag(g));
   const serLink = (id, yr) => { const ix = regSeriesIndex(); return ix.byGid[id] && ix.byKey[ix.byGid[id]][0]==id ? `<a class="gser" href="#/series/${yr}/${ix.byGid[id]}">Series →</a>` : ''; };
-  const sideCell = (team, yr, runs, win) => `<div class="gtm${win?' win':''}"><span class="gtn">${gamesTeamCell(team, yr)}</span><b class="gsc">${runs}</b></div>`;
+  /* two or more games between the same clubs on one day are a series played in order: Game 1, Game 2, Game 3 */
+  const gOrd = (a,b)=>((GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date)) || (+a - +b);
+  if(!window._gNum){ const grp = {}; GIDS.forEach(id=>{ const g = GAMES[id]; const k = g.date+'|'+[g.away.team,g.home.team].sort().join('|'); (grp[k] = grp[k]||[]).push(id); });
+    window._gNum = {}; window._gGrp = {};
+    Object.entries(grp).forEach(([k,ids])=>{ ids.sort(gOrd); ids.forEach((id,i)=>{ window._gGrp[id] = k; if(ids.length>1) window._gNum[id] = i+1; }); }); }
   const byDay = []; list.forEach(id=>{ const d = GAMES[id].date; const last = byDay[byDay.length-1]; if(last && last.d===d) last.ids.push(id); else byDay.push({d, ids:[id]}); });
-  const cardOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
-    return `<article class="gcard"><div class="gct"><span class="gtg">${gTag(g)}</span>${serLink(id, yr)}</div>
-      ${sideCell(g.away.team, yr, a, a>h)}${sideCell(g.home.team, yr, h, h>a)}
-      <div class="gcf"><span class="gfin">Final${g.loc?' · '+esc(g.loc):''}</span>${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</div></article>`; };
   const rowOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
     const tm = (team, win, cls) => `<span class="gsr ${cls}${win?' win':''}">${gamesTeamCell(team, yr)}</span>`;
     return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b>${a}</b><i>–</i><b>${h}</b></span>${tm(g.home.team, h>a, 'hm')}
-      <span class="gsx"><span class="gtg">${gTag(g)}</span>${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></div>`; };
+      <span class="gsx">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}<span class="gtg">${gTag(g)}</span>${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></div>`; };
+  byDay.forEach(day=>{ const first = {}; day.ids.forEach(id=>{ const k = window._gGrp[id]; if(!(k in first) || gOrd(id, first[k])<0) first[k] = id; });
+    day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
   const dayBlocks = byDay.map(({d, ids})=>`<section class="gday"><h3 class="gdh"><span>${dayHead(d)}</span><span class="gdn">${ids.length} game${ids.length===1?'':'s'}</span></h3>
-    ${gLayout==='cards' ? `<div class="gcards">${ids.map(cardOf).join('')}</div>` : `<div class="gsrows">${ids.map(rowOf).join('')}</div>`}</section>`).join('') || '<p class="mut">No games match this year and round.</p>';
-  app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${layoutSw}${fieldNote}
-    ${gLayout!=='table' ? dayBlocks : ''}
-    <div class="tscroll"${gLayout!=='table'?' hidden':''}><table class="dir glog"><thead><tr><th class="lft">Date</th><th class="lft">Away</th>
-    <th class="mono b">R</th><th class="lft">Home</th><th class="lft">Field</th><th class="lft">Season</th></tr></thead>
-    <tbody>${body||'<tr><td class="lft" colspan="6"><span class="mut">No games match this year and round.</span></td></tr>'}</tbody></table></div>
+    <div class="gsrows">${ids.map(rowOf).join('')}</div></section>`).join('') || '<p class="mut">No games match this year and round.</p>';
+  app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}
+    ${dayBlocks}
     ${gRound==='wc'?'<p class="note">Wild Card: first-round games of the 2024 postseason.</p>':gRound==='div'?'<p class="note">Divisional Series: first-round games from the 2025 postseason on.</p>':/^wk/.test(gRound||'')?'<p class="note">Weeks follow the league\'s matchup sheet, 2022 on (when Player of the Week and Series began).</p>':''}
     ${list.some(id=>GAMES[id].noBox) ? `<p class="note">${[...new Set(list.filter(id=>GAMES[id].noBox).map(id=>GAMES[id].date.slice(0,4)))].sort().join(' and ')} games are final scores only — no box scores were kept, so they have no box score page, and the field each was played at is unknown.</p>` : ''}`;
   app.querySelectorAll('[data-gv]').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.gv==='fields') location.hash = '#/games/fields'; }));
   const gfc = document.getElementById('gfClear'); if(gfc) gfc.addEventListener('click',()=>{ gField=null; renderGames(); });
-  app.querySelectorAll('[data-gl]').forEach(b=>b.addEventListener('click',()=>{ gLayout=b.dataset.gl; renderGames(); }));
   app.querySelectorAll('.chips button[data-gy]').forEach(b=>b.addEventListener('click',()=>{ gYear=b.dataset.gy; renderGames(); }));
   app.querySelectorAll('.chips button[data-gr]').forEach(b=>b.addEventListener('click',()=>{ gRound = gRound===b.dataset.gr ? null : b.dataset.gr; renderGames(); }));
   app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/g/'+b.dataset.g; }));
