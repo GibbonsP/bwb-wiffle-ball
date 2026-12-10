@@ -15031,14 +15031,16 @@ function wkBarsSVG(rows, col, W){
   if(!list.length) return '';
   const fin = list.map(o=>o.v).filter(isFinite), hi = Math.max(0, ...fin), lo = Math.min(0, ...fin);
   const rowH = 28, L = W<560 ? 148 : 230, R = 56, H = list.length*rowH + 8, span = (hi-lo) || 1, maxLab = W<560 ? 21 : 34;
-  const X = v => L + (Math.min(Math.max(v, lo), hi)-lo)/span*(W-L-R);
+  const P0 = L + (lo<0 ? 54 : 0);   /* negative bars grow left of zero and put their number on their left, so keep that room clear of the player names */
+  const X = v => P0 + (Math.min(Math.max(v, lo), hi)-lo)/span*(W-P0-R);
   const bars = list.map((o,i)=>{ const y = 4 + i*rowH, v = isFinite(o.v) ? o.v : (o.v>0 ? hi : lo);
     const x0 = X(0), x1 = X(v), bx = Math.min(x0,x1), bw = Math.max(2, Math.abs(x1-x0));
     const lab = W<560 ? `${o.r.name.split(' ').slice(-1)[0]} · W${o.r.wk} ’${String(o.r.year).slice(2)}` : `${o.r.name} · W${o.r.wk} ${o.r.year}`;
     return `<a href="#/week/${o.r.year}/${o.r.wk}"><g><text x="${L-10}" y="${y+rowH/2+4}" text-anchor="end" font-size="12.5" fill="var(--ink)" ${o.r.potw?'font-weight="700"':''}>${esc(lab.length>maxLab?lab.slice(0,maxLab-1)+'…':lab)}</text>
       <rect x="${bx.toFixed(1)}" y="${y+4}" width="${bw.toFixed(1)}" height="${rowH-10}" rx="3" fill="${o.r.potw?'#d4a017':'var(--accent)'}" fill-opacity="${o.r.potw?1:.85}"/>
       <text x="${(o.v>=0?bx+bw+8:bx-8).toFixed(1)}" y="${y+rowH/2+4}" text-anchor="${o.v>=0?'start':'end'}" font-size="12" font-weight="700" fill="var(--ink)">${esc(col.f(o.r))}</text></g></a>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top 15 weeks by ${esc(col.l)}" style="width:100%;height:auto;display:block">${bars}</svg>`;
+  const zero = lo<0 ? `<line x1="${X(0).toFixed(1)}" x2="${X(0).toFixed(1)}" y1="2" y2="${H-2}" stroke="var(--line-strong)" stroke-width="1.2"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top 15 weeks by ${esc(col.l)}" style="width:100%;height:auto;display:block">${zero}${bars}</svg>`;
 }
 function renderSavantWeeks(){
   const S = svpWk, bat = S.mode==='bat', cols = bat ? WK_BAT : WK_PIT;
