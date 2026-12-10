@@ -5499,7 +5499,7 @@ function renderTeams(){
     const cr = cur && cur.record && cur.record.Regular, cp = cur && cur.record && cur.record.Playoffs;
     const curLine = cr ? `<div class="tmcard-cur"><b>${LATEST_YEAR}</b> ${cr.W}–${cr.L}${cr.T?'–'+cr.T:''}${cp?` · Playoffs ${cp.W}–${cp.L}`:''}</div>` : '';
     const CARD_COLOR = {'Harris Kings':'#ff5a52','Brookside Panthers':'#a50f16'};
-    const cc = CARD_COLOR[key] || teamAccent(key, LATEST_YEAR) || 'var(--line-strong)';
+    const cc = CARD_COLOR[key] || (/^Brentwood Gladiators$|^Brookside Kraken$/.test(key) ? primaryAccent(key, LATEST_YEAR) : null) || teamAccent(key, LATEST_YEAR) || 'var(--line-strong)';   // Gladiators purple, Kraken logo blue (not their gold / pink)
     const ld = LEADERSHIP[key], isCur = c => !c.years || /Present|2026/.test(c.years);
     const coNow = ld ? (ld.coCaptains||[]).filter(isCur).map(c=>c.name) : [];
     const ldLine = ld ? `<span class="tmcard-ld"><span><b>Captain</b> ${esc(ld.captain)}</span>${coNow.length?` <i>·</i> <span><b>Co-Captain${coNow.length>1?'s':''}</b> ${coNow.map(esc).join(', ')}</span>`:''}</span>` : '';
