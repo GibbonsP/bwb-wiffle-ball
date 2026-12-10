@@ -12768,6 +12768,8 @@ function svpHubPreviews(){
     const gr = svpGSRows().filter(r=>!r.post && r.y===y).sort((a,b)=>b.v-a.v).slice(0,3);
     { const wr = warRows().slice().sort((a,b)=>b.war-a.war).slice(0,3);
       if(wr.length) out.war = `<div class="svhrank">${wr.map(r=>`<div><span>${esc(r.n)} ${r.y}</span><b>${warNum(r.war)}</b></div>`).join('')}</div>`; }
+    try{ const wb = wkAllRows().bat.filter(r=>r.d.PA>=6 && isFinite(r.ops1)).sort((a,b)=>b.ops1-a.ops1 || b.d.PA-a.d.PA).slice(0,3);
+      if(wb.length) out.weeks = `<div class="svhrank">${wb.map(r=>`<div><span>${esc(r.name.split(' ').slice(-1)[0])} · W${r.wk} ’${String(r.year).slice(2)}</span><b>${r.ops1}</b></div>`).join('')}</div>`; }catch(e){}
     if(gr.length) out.gs = `<div class="svhrank">${gr.map(r=>`<div><span>${esc(r.n)}</span><b>${gsNum(r.v)}</b></div>`).join('')}</div>`;
   }catch(e){}
   try{
@@ -13137,7 +13139,7 @@ function renderSavantHub(){
       + card('#/savant/compare','Season Comparison','Pick any qualified season and find the three most similar ones from any year.',pv.comp)
       + card('#/savant/form','Rolling Form','Game-by-game hot and cold stretches against the league average.',pv.form)
       + card('#/savant/gains','Gains &amp; Losses','How far a player’s OPS, ERA, wOBA or another stat climbs in each hot streak and falls in each cold one, game after game through a season.',glIcon)
-      + card('#/savant/weeks','Player Weeks','Every individual week since 2022 in one table and chart, for hitters and pitchers. Compare each week against that week’s league and against the whole season.', pwIcon)
+      + card('#/savant/weeks','Player Weeks','Every individual week since 2022 in one table and chart, for hitters and pitchers. Compare each week against that week’s league and against the whole season.', pv.weeks || pwIcon)
       + card('#/savant/war','WAR','Wins above replacement: hitting, pitching and fielding in one number, for every season and career.',pv.war)
       + card('#/savant/gamescore','Game Score','One number for how good a player’s game was, hitting, pitching and fielding together. The best games ever and a game-by-game log.',pv.gs))}
     ${group('League', 'How the whole league has changed.',
