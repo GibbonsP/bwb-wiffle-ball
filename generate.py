@@ -14992,6 +14992,7 @@ function wkQuadSVG(pts, xl, yl, quad, W, xlog, ylog){
   const tx = {ticks: xlog ? logTicks(x0,x1,W<560?5:9) : wkNiceTicks(x0,x1,W<560?5:8).ticks}, ty = {ticks: ylog ? logTicks(y0,y1,8) : wkNiceTicks(y0,y1,6).ticks};
   const gx = tx.ticks.map(t=>`<line y1="${m.t}" y2="${H-m.b}" x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" stroke="var(--line)" opacity=".5"/><text x="${X(t).toFixed(1)}" y="${H-m.b+16}" text-anchor="middle" font-size="11" fill="var(--muted)">${Math.round(t)}</text>`).join('');
   const gy = ty.ticks.map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)" opacity=".5"/><text x="${m.l-8}" y="${(Y(t)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(t)}</text>`).join('');
+  const sm = W<560, QL = sm ? {tl:'Big week · soft opp', tr:'Big week · tough opp', bl:'Rough week · soft opp', br:'Rough week · tough opp'} : quad;
   const q = {tr:0, tl:0, br:0, bl:0}; pts.forEach(p=>{ q[(p.y>=100?'t':'b')+(p.x>=100?'r':'l')]++; });
   const dot = (p,win) => `<circle data-i="${p.i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${win?6:3.8}" fill="${win?'#d4a017':'var(--accent)'}" fill-opacity="${win?1:.6}" stroke="${win?'var(--ink)':'var(--card)'}" stroke-width="${win?1.4:.6}"/>`;
   const lab = (x, y, anchor, t, n) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${W<560?10.5:11.5}" font-weight="700" fill="var(--muted)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(t)}</text><text x="${x}" y="${y+14}" text-anchor="${anchor}" font-size="11" fill="var(--muted)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${n} week${n===1?'':'s'}</text>`;
@@ -15001,10 +15002,10 @@ function wkQuadSVG(pts, xl, yl, quad, W, xlog, ylog){
     ${gx}${gy}<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--line-strong)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line-strong)"/>
     <line x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--clay)" stroke-width="1.6" stroke-dasharray="6 5"/>
     <line x1="${m.l}" x2="${W-m.r}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--clay)" stroke-width="1.6" stroke-dasharray="6 5"/>
-    <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(xl)} · ${esc(quad.xnote)}${xlog?' · log scale':''}</text>
-    <text transform="translate(14 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(yl)} · ${esc(quad.ynote)}${ylog?' · log scale':''}</text>
+    <text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(xl)} · ${sm ? 'tougher opponent →' : esc(quad.xnote)}${xlog?' · log':''}</text>
+    <text transform="translate(14 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(yl)}${sm ? '' : ' · '+esc(quad.ynote)}${ylog?' · log scale':''}</text>
     ${pts.filter(p=>!p.r.potw).map(p=>dot(p,false)).join('')}${pts.filter(p=>p.r.potw).map(p=>dot(p,true)).join('')}
-    ${lab(m.l+8, m.t+14, 'start', quad.tl, q.tl)}${lab(W-m.r-8, m.t+14, 'end', quad.tr, q.tr)}${lab(m.l+8, H-m.b-24, 'start', quad.bl, q.bl)}${lab(W-m.r-8, H-m.b-24, 'end', quad.br, q.br)}</svg>`;
+    ${lab(m.l+8, m.t+14, 'start', QL.tl, q.tl)}${lab(W-m.r-8, m.t+14, 'end', QL.tr, q.tr)}${lab(m.l+8, H-m.b-24, 'start', QL.bl, q.bl)}${lab(W-m.r-8, H-m.b-24, 'end', QL.br, q.br)}</svg>`;
 }
 function wkBarsSVG(rows, col, W){
   const list = rows.map(r=>({r, v:col.v(r)})).filter(o=>isFinite(o.v)).slice(0, 15);
