@@ -1396,6 +1396,63 @@ table.h2hsub thead th{padding:7px 10px}
 .subtabs2 button[aria-pressed="true"]{border-color:var(--accent)}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 22px}
+.chips + .chips{margin-top:-12px}
+.potwc{width:15px;height:15px;display:inline-block;vertical-align:-2px;margin-left:6px;flex:none}
+.wk-potw{display:flex;align-items:center;gap:8px}.wk-potw .potwc{width:20px;height:20px;margin:0}
+.wkchip{border:1px solid var(--line-strong);background:var(--card);border-radius:999px;padding:6px 14px;font-size:.8rem;color:var(--ink);text-decoration:none}
+.wkchip[aria-current="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.wk-sers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin:0 0 6px}
+.wk-ser{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);text-decoration:none}
+.wk-ser:hover{border-color:var(--accent)}
+.wk-tm{display:flex;align-items:center;gap:10px;padding:5px 0;color:var(--muted)}.wk-tm .llogo{flex:none}.wk-tm>span:not(.llogo){flex:1;min-width:0}
+.wk-tm b{font-family:var(--mono,ui-monospace,monospace);font-size:1.1rem}.wk-tm.win{color:var(--ink);font-weight:700}
+.wkstats thead th:not(:first-child),.wkstats tbody td:not(:first-child),.wkstats tfoot td:not(:first-child),.wkstats tfoot th:not(:first-child){text-align:center;padding-left:6px;padding-right:6px;min-width:44px}
+.wkstats thead th:first-child,.wkstats tbody td:first-child{padding-left:14px;min-width:170px}
+.wkstats thead th{font-size:.7rem;letter-spacing:.04em}
+.wkstats td,.wkstats th{vertical-align:middle}
+.wk-ser{text-align:center}.wk-tm{justify-content:center}.wk-tm>span:not(.llogo){flex:1;text-align:left}
+.wk-pos{text-align:center}
+.wkpage .phead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.wkpage .wk-potw{justify-content:center;max-width:none;margin:14px 0 18px}.wkpage .chips{justify-content:center}
+.wkpage .hsub{text-align:center;border-left:0;padding-left:0;display:flex;flex-direction:column;align-items:center;gap:8px}.wkpage .hsub::after{content:"";display:block;width:44px;height:3px;background:var(--clay)}.wkpage .hsub::before{display:none}
+.wkpage .note{text-align:center;max-width:820px;margin-left:auto;margin-right:auto}
+.wkpage .wk-sers{max-width:1100px;margin-left:auto;margin-right:auto}
+.wk-pos{display:block;margin-top:6px;padding-top:7px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}.wk-pos b{color:var(--ink)}
+a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{text-decoration:underline}
+.gday{margin:0 0 22px}
+.gdh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px;padding:9px 14px;background:var(--navy,#0d1b2e);color:#fff;border-radius:8px 8px 0 0;font-size:.95rem;letter-spacing:.01em;border-bottom:2px solid var(--accent)}
+.gdn{font-size:.72rem;font-weight:600;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+.gdh + .gsrows{margin-top:-10px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px 8px;box-shadow:0 1px 2px rgba(13,27,46,.05)}
+.gct{display:flex;justify-content:space-between;align-items:center;min-height:20px;margin-bottom:6px}
+.gtg{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gser{font-size:.74rem;font-weight:600}
+.gtm{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);color:var(--muted)}
+.gtm:first-of-type{border-top:0}
+.gtm .gtn{flex:1;min-width:0}.gtm .gtn .pname,.gtm .gtn a{font-weight:600}
+.gtm .gsc{font-family:var(--mono,ui-monospace,monospace);font-size:1.25rem;min-width:1.6em;text-align:right;color:var(--muted);font-weight:600}
+.gtm.win{color:var(--ink)}.gtm.win .gsc{color:var(--ink);font-weight:800}
+.gtm.win .gtn .pname{font-weight:800}
+.gcf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;padding-top:7px;border-top:1px solid var(--line);font-size:.74rem}
+.gfin{color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem}
+.gsrows{display:flex;flex-direction:column;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:var(--card);overflow:hidden}
+.gsrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:12px 16px;border-top:1px solid var(--line)}
+.gsrow:first-child{border-top:0}
+.gsr{display:flex;align-items:center;gap:10px;color:var(--muted);min-width:0}
+.gsr.aw{justify-content:flex-end;text-align:right}.gsr.aw .tmcell{flex-direction:row-reverse}
+.gsr .pname{font-weight:600}.gsr.win{color:var(--ink)}.gsr.win .pname{font-weight:800}
+.gsmid{display:flex;align-items:center;gap:8px;font-family:var(--mono,ui-monospace,monospace);font-size:1.15rem}
+.gsmid b.lose{color:var(--muted);font-weight:600}.gsmid i{color:var(--muted);font-style:normal}.gsmid b{min-width:1.4em;text-align:center}
+.ggm{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--line);border-radius:999px;padding:2px 9px}
+.gsx{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;font-size:.74rem;margin-top:-4px}
+@media(max-width:560px){
+.gsrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"aw as" "hm hs" "x x";gap:8px 14px;padding:12px 14px}
+.gsmid{display:contents}.gsmid i{display:none}
+.gsa,.gsh{text-align:right;font-size:1.2rem;min-width:1.6em}.gsa{grid-area:as}.gsh{grid-area:hs}
+.gsr.aw{grid-area:aw;justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}
+.gsr.hm{grid-area:hm}
+.gsx{grid-area:x;justify-content:flex-start;margin-top:0}}
 .tchips{margin:-10px 0 18px}
 .tchips button{display:inline-flex;align-items:center;gap:6px}
 .tchips button img{width:18px;height:18px;object-fit:contain}
@@ -4707,7 +4764,8 @@ function accoladePills(pl){
     const k = seriesKeyForAward(e.year, e.teams), t = `${e.year} · Wk ${e.week}`;
     return k ? `<a class="apy" href="#/series/${e.year}/${k}">${t}</a>` : `<span class="apy">${t}</span>`; }).join('')}</div>`;
   if(sH.length) out.push(pill('Player of the Series', sH.length, '', serRows(sH)));
-  if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkRows(wH)));
+  const wkLinkRows = a => `<div class="apys">${a.slice().sort((x,y)=>y.year-x.year || y.week-x.week).map(e=>`<a class="apy" href="#/week/${e.year}/${e.week}">${e.year} · Wk ${e.week}</a>`).join('')}</div>`;
+  if(wH.length) out.push(pill('Player of the Week', wH.length, '', wkLinkRows(wH)));
   /* prestige order: the headline honors first, then the rest */
   const PO = ['MVP','CY Young','Hitting Triple Crown','Pitching Triple Crown','World Series','Postseason MVP',
     'All-Star','All-Star Game MVP','HR Derby Champion',
@@ -5786,6 +5844,75 @@ function playoffBracket(year){
    across just those games, baseball-reference-postseason-page style.
    roundKey matches exactly what a team page's Playoffs column links to:
    'brookside'/'brentwood' for a round-1 series, 'final' for the WS. */
+/* small gold crown that marks the Player of the Week in the week's stat tables */
+const POTW_CROWN = '<svg class="potwc" viewBox="0 0 24 24" role="img" aria-label="Player of the Week"><title>Player of the Week</title><path d="M3 18h18l1.5-10-5.2 4.2L12 4 6.7 12.2 1.5 8z" fill="#e8b92f" stroke="#9a6f0c" stroke-width="1.2" stroke-linejoin="round"/><rect x="3.5" y="19.5" width="17" height="2.6" rx="1.2" fill="#e8b92f" stroke="#9a6f0c" stroke-width="1.2"/></svg>';
+/* One week of the regular season (2022 on): its series, and every player's batting and pitching for just
+   that week's games, with a gold crown beside the Player of the Week. Weeks come from SERIES_WEEKS. */
+function renderWeek(year, wk){
+  setNav('games');
+  const wkList = SERIES_WEEKS[year];
+  if(!wkList || !wkList[wk-1]){ location.hash='#/games'; return; }
+  const gids = GIDS.filter(id=>{ const g = GAMES[id]; return +g.date.slice(0,4)===year && weekOfGame(g)===wk; })
+    .sort((a,b)=>(GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date));
+  const sheet = (SERIES_AWARDS[String(year)]||{})[wk] || {};
+  const potw = sheet.potw || null;
+  const dateLabel = iso => new Date(iso+'T12:00:00').toLocaleDateString('en-US',{month:'short', day:'numeric'});
+  const dates = [...new Set(gids.map(id=>GAMES[id].date))];
+  const ix = regSeriesIndex();
+  const serCards = wkList[wk-1].map(codes=>{
+    const key = seriesKeyForAward(year, codes);
+    const ids = key ? ix.byKey[key] : null;
+    if(!ids) return '';
+    const g0 = GAMES[ids[0]], A = g0.away.team, B = g0.home.team;
+    let aw = 0, bw = 0;
+    ids.forEach(id=>{ const g = GAMES[id]; const aR = g.away.team===A ? g.away.R : g.home.R, bR = g.away.team===A ? g.home.R : g.away.R; if(aR>bR) aw++; else if(bR>aR) bw++; });
+    const pos = (sheet.series||[]).find(x=>x.teams===codes);
+    const side = (t, win) => `<div class="wk-tm${win?' win':''}">${logoIcon(teamLogoForYear(t, year),'','llogo llogo-sm')}<span>${esc(histName(t, year))}</span><b>${t===A?aw:bw}</b></div>`;
+    return `<a class="wk-ser" href="#/series/${year}/${key}">${side(A, aw>bw)}${side(B, bw>aw)}
+      <span class="wk-pos">${pos&&pos.player?`Player of the Series: <b>${esc(pos.player)}</b>`:'No Player of the Series'}</span></a>`;
+  }).join('');
+  const acc = {};
+  gids.forEach(id=>{ const g = GAMES[id];
+    [g.away, g.home].forEach(side=>{
+      (side.bat||[]).forEach(b=>{ (acc[b.n] = acc[b.n] || {name:b.n, rows:[]}).rows.push(gameBatRow(b)); });
+      (side.pit||[]).forEach(p=>{ (acc[p.n] = acc[p.n] || {name:p.n, rows:[]}).rows.push(gamePitRow(p)); });
+    }); });
+  const roster = Object.values(acc).map(a=>({name:a.name, week:sumRows(a.rows)}));
+  const weights = [{year, pa:1, post:false}], pitWeights = [{year, outs:1, post:false}];
+  /* this week's OPS+ is measured against the league's own hitting in these games, so the week's league total is exactly 100 */
+  const wkTot = sumRows(roster.map(r=>r.week).filter(d=>d && d.PA>0));
+  const lgO = obp(wkTot), lgS = slg(wkTot);
+  const weekOpsPlus = d => (d && d.AB && lgO && lgS) ? Math.round(100*(obp(d)/lgO + slg(d)/lgS - 1)) : NaN;
+  /* ERA+ = 100 x the week's league ERA / the pitcher's ERA; Wtd ERA+ uses the whole season's league ERA instead */
+  const wkPitTot = sumRows(roster.map(r=>r.week).filter(d=>d && (d.IPouts>0 || d.ER>0)));
+  const lgEraWk = era(wkPitTot), lgEraSeason = leagueRatesFor(year, false).era;
+  const eraPlusAgainst = lg => d => { if(!d) return NaN;
+    if(d.IPouts===0) return d.ER>0 ? -Infinity : NaN;     // runs allowed without an out
+    const e = era(d); if(!isFinite(e)) return NaN;
+    return e>0 ? Math.round(100*lg/e) : Infinity; };       // a 0.00 ERA is infinite
+  const weekEraPlus = eraPlusAgainst(lgEraWk), seasonEraPlus = eraPlusAgainst(lgEraSeason);
+  /* Wtd OPS+: the same week's OBP and SLG, but measured against the whole season's league average */
+  const seasonOps = d => opsPlusFor(d, weights);
+  const chips = `<div class="chips">${[1,2,3,4,5].map(w=>`<a class="wkchip" href="#/week/${year}/${w}" aria-current="${w===wk}">Week ${w}</a>`).join('')}</div>`;
+  app.innerHTML = `
+    <button class="back" id="back">← Games</button>
+    <div class="wkpage">
+    <div class="phead"><h2>${year} Week ${wk}</h2>
+      <span class="yrs">${gids.length} games · ${wkList[wk-1].length} series · ${dates.map(dateLabel).join(', ')}</span></div>
+    ${potw?`<p class="lead wk-potw">${POTW_CROWN}<span>Player of the Week: <button class="pname" data-p="${esc(potw)}">${esc(potw)}</button></span></p>`:''}
+    ${chips}
+    <h3 class="hsub">Series</h3>
+    <div class="wk-sers">${serCards}</div>
+    <h3 class="hsub">Player stats</h3>
+    <div class="wkstats">
+    ${rosterBatting(roster, 'week', 'Week '+wk, weekOpsPlus, true, potw, seasonOps, true)}
+    ${rosterPitching(roster, 'week', 'Week '+wk, weekEraPlus, true, potw, true, seasonEraPlus)}
+    </div>
+    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week. Pitching <b>Diff</b> is Wtd ERA+ minus ERA+.</p></div>`;
+  document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
+  app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
+  document.querySelectorAll('table.sortable').forEach(makeSortable);
+}
 function renderSeries(year, roundKey){
   setNav(/^r\d+$/.test(roundKey) ? 'games' : 'standings');
   const isReg = /^r\d+$/.test(roundKey);
@@ -5797,7 +5924,7 @@ function renderSeries(year, roundKey){
     if(!regIds){ location.hash='#/games'; return; }
     const g0 = GAMES[regIds[0]];
     teamA = {full:g0.away.team}; teamB = {full:g0.home.team};
-    roundLabel = 'Regular Season Series';
+    { const wk = weekOfGame(g0); roundLabel = wk ? `Week ${wk} Series` : 'Regular Season Series'; }
   } else if(roundKey==='final'){
     const finalists = ['brookside','brentwood'].map(sk=>{
       const sd = p[sk] || {};
@@ -5957,7 +6084,7 @@ function renderSeries(year, roundKey){
   const hasLines = gameRows.some(({g})=>[g.away,g.home].some(sd=>(sd.bat||[]).length||(sd.pit||[]).length));
   app.innerHTML = `
     <button class="back" id="back">${regIds?'← All games':'← Standings'}</button>
-    <div class="serrow">${hero}${roundLogo}</div>${posHTML}
+    <div class="serrow">${hero}${roundLogo}</div>${posHTML}${regIds && weekOfGame(GAMES[regIds[0]]) ? `<p class="lead"><a href="#/week/${year}/${weekOfGame(GAMES[regIds[0]])}">Week ${weekOfGame(GAMES[regIds[0]])} player stats →</a></p>` : ''}
     <h3 class="hsub">Games</h3>
     ${gamesHTML}
     ${hasLines ? `<h3 class="hsub">${esc(histName(teamA.full,year))}</h3>
@@ -6742,32 +6869,77 @@ const phaseToggleHTML = () => `<div class="segs post" role="group" aria-label="P
    entirely for the division All-Star page's roster, which combines box
    scores across many years with no per-appearance year kept at this point in
    the pipeline, so there's no sound baseline to normalize against there. */
-function rosterBatting(roster, ph, label, weights, photos){
+/* bold the leader in each stat column of a one-week table (ties share). Counting stats need a positive total; rate stats
+   only count players who played enough that week (about the season's 60%-of-games / 12-IP bar, scaled to a 3-game week). */
+function weekLeaderCols(cols, rows, specs, qual){
+  return cols.map(c=>{
+    const sp = specs[c.l]; if(!sp) return c;
+    const [fn, kind] = sp; let best;
+    rows.forEach(d=>{ if(kind!=='c' && !qual(d)) return; const v = fn(d); if(Number.isNaN(v) || (kind==='c' && (!isFinite(v) || v<=0)) || v===-Infinity) return;
+      if(best===undefined || (kind==='rl' ? v<best : v>best)) best = v; });
+    if(best===undefined) return c;
+    const f = c.f;
+    return {...c, f:d=>{ const v = f(d); if(d.tot || !d.name || (kind!=='c' && !qual(d))) return v; const x = fn(d);
+      return (!Number.isNaN(x) && (x===best || Math.abs(x-best)<1e-9) && (kind!=='c' || x>0)) ? `<b class="ldr">${v}</b>` : v; }};
+  });
+}
+function rosterBatting(roster, ph, label, weights, photos, crownName, seasonOps, leaders){
   const rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>d.G_bat>0 || d.PA>0);
   if(!rows.length) return '';
   rows.sort((a,b)=>b.PA-a.PA);
   const cols=[
-    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button></span>`},
+    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button>${crownName && d.name===crownName ? POTW_CROWN : ''}</span>`},
     {l:'G',f:d=>d.G_bat},{l:'PA',f:d=>d.PA},{l:'AB',f:d=>d.AB},{l:'R',f:d=>d.R},{l:'H',f:d=>d.H},
     {l:'2B',f:d=>d['2B']},{l:'3B',f:d=>d['3B']},{l:'HR',f:d=>d.HR},{l:'RBI',f:d=>d.RBI},
     {l:'BB',f:d=>d.BB},{l:'K',f:d=>d.K},
     {l:'AVG',m:1,f:d=>rate(avg(d))},{l:'OBP',m:1,f:d=>rate(obp(d))},
     {l:'SLG',m:1,f:d=>rate(slg(d))},{l:'OPS',m:1,f:d=>rate(ops(d))},
-    {l:'OPS+',m:1,f:d=>{const v=weights?opsPlusFor(d,weights):NaN;return isFinite(v)?String(v):'—';}}];
-  return statTable('Batting'+(label?' · '+label:''), cols, rows, sumRows(rows), 'Team', '', true);
+    {l:'OPS+',m:1,f:d=>{const v=typeof weights==='function'?weights(d):weights?opsPlusFor(d,weights):NaN;return isFinite(v)?String(v):'—';}}];
+  /* week pages: the same week's line measured against the whole season's league average (Wtd OPS+), and the gap
+     between that and the week-only OPS+ (Diff = Wtd OPS+ minus OPS+) */
+  if(seasonOps){
+    const wk = d=>typeof weights==='function'?weights(d):weights?opsPlusFor(d,weights):NaN;
+    cols.push({l:'Wtd OPS+',m:1,f:d=>{ const v=seasonOps(d); return isFinite(v)?String(v):'—'; }},
+      {l:'Diff',m:1,f:d=>{ const a=seasonOps(d), b=wk(d); if(!isFinite(a)||!isFinite(b)) return '—'; const x=a-b; return x>0?'+'+x:x<0?'−'+(-x):'0'; }});
+  }
+  let bcols = cols;
+  if(leaders){
+    const wk = d=>typeof weights==='function'?weights(d):weights?opsPlusFor(d,weights):NaN;
+    bcols = weekLeaderCols(cols, rows, {G:[d=>d.G_bat,'c'],PA:[d=>d.PA,'c'],AB:[d=>d.AB,'c'],R:[d=>d.R,'c'],H:[d=>d.H,'c'],'2B':[d=>d['2B'],'c'],'3B':[d=>d['3B'],'c'],
+      HR:[d=>d.HR,'c'],RBI:[d=>d.RBI,'c'],BB:[d=>d.BB,'c'],K:[d=>d.K,'c'],AVG:[avg,'r'],OBP:[obp,'r'],SLG:[slg,'r'],OPS:[ops,'r'],'OPS+':[wk,'r'],
+      'Wtd OPS+':[d=>seasonOps?seasonOps(d):NaN,'r']}, d=>d.G_bat>=2);
+  }
+  return statTable('Batting'+(label?' · '+label:''), bcols, rows, sumRows(rows), 'Team', '', true);
 }
-function rosterPitching(roster, ph, label, weights, photos){
-  let rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>d.IPouts>0);
+/* ERA+ for a pitcher with a 0.00 ERA is infinite; for one who allowed runs without an out it is negative infinity */
+const infStr = v => v===Infinity ? '∞' : v===-Infinity ? '−∞' : isFinite(v) ? String(v) : '—';
+function rosterPitching(roster, ph, label, weights, photos, crownName, leaders, seasonEra){
+  /* week pages also list a pitcher who allowed runs without recording an out (his ERA is infinite) */
+  let rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>d.IPouts>0 || (leaders && d.ER>0));
   if(!rows.length) return '';
-  rows.sort((a,b)=>b.IPouts-a.IPouts);
+  rows.sort((a,b)=>b.IPouts-a.IPouts || b.ER-a.ER);
   const cols=[
-    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button></span>`},
+    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button>${crownName && d.name===crownName ? POTW_CROWN : ''}</span>`},
     {l:'G',f:d=>d.G_pit},{l:'GS',f:d=>(d.est||d.noGS)?'—':d.GS_pit},{l:'IP',m:1,f:d=>ipStr(d.IPouts)},{l:'W',f:d=>d.W},{l:'L',f:d=>d.L},
     {l:'SV',f:d=>d.SV},{l:'CG',f:d=>d.CG},{l:'H',f:d=>d.pH},{l:'R',f:d=>d.pR},{l:'ER',f:d=>d.ER},
     {l:'BB',f:d=>d.pBB},{l:'K',f:d=>d.pK},
     {l:'ERA',m:1,f:d=>two(era(d))},{l:'WHIP',m:1,f:d=>two(whip(d))},{l:'K/3',m:1,f:d=>two(k9(d))},
-    {l:'ERA+',m:1,f:d=>{const v=weights?eraPlusFor(d,weights):NaN;return isFinite(v)?String(v):'—';}}];
-  return statTable('Pitching'+(label?' · '+label:''), cols, rows, sumRows(rows), 'Team', '', true);
+    {l:'ERA+',m:1,f:d=>{const v=typeof weights==='function'?weights(d):weights?eraPlusFor(d,weights):NaN;return infStr(v);}}];
+  if(seasonEra){
+    const wkE = d=>typeof weights==='function'?weights(d):weights?eraPlusFor(d,weights):NaN;
+    cols.push({l:'Wtd ERA+',m:1,f:d=>{ return infStr(seasonEra(d)); }},
+      {l:'Diff',m:1,f:d=>{ const a=seasonEra(d), b=wkE(d); if(!isFinite(a)||!isFinite(b)) return '—'; /* an infinite ERA+ has no finite gap */ const x=a-b; return x>0?'+'+x:x<0?'−'+(-x):'0'; }});
+  }
+  if(leaders) cols.forEach(c=>{ const f = c.f;
+    if(c.l==='ERA') c.f = d=>(d.IPouts===0 && d.ER>0) ? '∞' : f(d);
+    if(c.l==='WHIP') c.f = d=>(d.IPouts===0 && (d.pBB+d.pH)>0) ? '∞' : f(d); });
+  let pcols = cols;
+  if(leaders){
+    pcols = weekLeaderCols(cols, rows, {G:[d=>d.G_pit,'c'],GS:[d=>(d.est||d.noGS)?NaN:d.GS_pit,'c'],IP:[d=>d.IPouts,'c'],W:[d=>d.W,'c'],L:[d=>d.L,'c'],SV:[d=>d.SV,'c'],CG:[d=>d.CG,'c'],
+      H:[d=>d.pH,'c'],R:[d=>d.pR,'c'],ER:[d=>d.ER,'c'],BB:[d=>d.pBB,'c'],K:[d=>d.pK,'c'],ERA:[era,'rl'],WHIP:[whip,'rl'],'K/3':[k9,'r'],
+      'ERA+':[d=>typeof weights==='function'?weights(d):weights?eraPlusFor(d,weights):NaN,'r'],'Wtd ERA+':[d=>seasonEra?seasonEra(d):NaN,'r']}, d=>d.IPouts>=8);
+  }
+  return statTable('Pitching'+(label?' · '+label:''), pcols, rows, sumRows(rows), 'Team', '', true);
 }
 /* per-player fielding for a roster; it has only been recorded since 2022, so earlier seasons have no rows */
 function rosterFielding(roster, ph, label, photos){
@@ -7422,7 +7594,7 @@ function renderHistoricalTeam(d){
 const GAMES = DB.games || {};
 const gkey = g => (GAMES[g].dt || GAMES[g].date) + '|' + g;
 const GIDS = Object.keys(GAMES).sort((a,b)=>gkey(b).localeCompare(gkey(a)));
-let gYear=null, gField=null;
+let gYear=null, gField=null, gRound=null;
 let recordsEra='all';
 let recordsTab='season';
 
@@ -8168,10 +8340,23 @@ function renderGames(){
   const viewToggle = `<div class="segs" role="group" aria-label="View">
     <button data-gv="list" aria-pressed="true">Games</button>
     <button data-gv="fields" aria-pressed="false">Fields</button></div>`;
-  const list=GIDS.filter(id=> (gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && (!gField || GAMES[id].loc===gField));
+  /* round filter: Weeks 1–5 of the regular season (2022 on), the Wildcard Round (2024), the Divisional Round (2025 on), the World Series */
+  const ROUNDS = [['wk1','Week 1'],['wk2','Week 2'],['wk3','Week 3'],['wk4','Week 4'],['wk5','Week 5'],['reg','Regular Season'],['wc','Wild Card'],['div','Divisional Series'],['ws','World Series'],['asg','All-Star Game']];
+  ROUNDS.unshift(['exh','Exhibition']);
+  const roundOf = id => { const g = GAMES[id];
+    if(g.phase==='Regular'){ const w = weekOfGame(g); return w ? 'wk'+w : 'reg'; }
+    if(g.phase==='AllStar') return 'asg';
+    if(g.phase!=='Playoffs') return 'exh';   // spring training, fall ball, field finales: anything that isn't a regular-season, postseason or All-Star game
+    const t = gameTag(g);
+    return t==='World Series' ? 'ws' : t==='Wild Card' ? 'wc' : t==='Divisional Series' ? 'div' : 'exh'; };
+  /* only offer the rounds that existed that season: no Weeks before 2022, the Wild Card round through 2024, the Divisional Series from 2025 on */
+  const roundShown = k => k==='exh' ? GIDS.some(id=>(gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && roundOf(id)==='exh') : k==='reg' ? (gYear!=='all' && +gYear<=2021) : gYear==='all' || (k==='wc' ? +gYear<=2024 : k==='div' ? +gYear>=2025 : /^wk/.test(k) ? +gYear>=2022 : true);
+  if(gRound && !roundShown(gRound)) gRound = null;
+  const list=GIDS.filter(id=> (gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && (!gField || GAMES[id].loc===gField) && (!gRound || roundOf(id)===gRound));
   const fieldNote = gField ? `<p class="note">Showing games at <b>${esc(gField)}</b> · <button class="pname" id="gfClear">Show all fields</button></p>` : '';
   const chips=`<div class="chips"><button data-gy="all" aria-pressed="${gYear==='all'}">All</button>
-    ${yrs.map(y=>`<button data-gy="${y}" aria-pressed="${gYear===y}">${y}</button>`).join('')}</div>`;
+    ${yrs.map(y=>`<button data-gy="${y}" aria-pressed="${gYear===y}">${y}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Round">${ROUNDS.filter(([k])=>roundShown(k)).map(([k,l])=>`<button data-gr="${k}" aria-pressed="${gRound===k}">${l}</button>`).join('')}</div>`;
   /* an All-Star side is a division ("North Division", "Brookside Division") — link to its
      division page; the 2026 All-Time Panthers/Kraken exhibition sides link to their franchises */
   const ALLTIME_SIDE = {'All-Time Panthers':'Brookside Panthers', 'All-Time Kraken':'Brookside Kraken'};
@@ -8183,24 +8368,32 @@ function renderGames(){
       : histTeamLink(team, y);
     return `<span class="tmcell">${logoIcon(logo)}${link}</span>`;
   };
-  const body=list.map(id=>{
-    const g=GAMES[id], a=g.away.R, hh=g.home.R, yr=+g.date.slice(0,4);
-    return `<tr>
-      <td class="lft">${g.noBox ? `<span class="mono">${g.date}</span>` : `<button class="pname" data-g="${id}">${g.date}</button>`}<span class="mloc">${g.loc?' · '+esc(g.loc):''}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:''}${regSeriesIndex().byGid[id]&&regSeriesIndex().byKey[regSeriesIndex().byGid[id]][0]==id?` · <a href="#/series/${yr}/${regSeriesIndex().byGid[id]}">Series</a>`:''}</span></td>
-      <td class="lft ${a>hh?'wteam':''}">${gamesTeamCell(g.away.team, yr)}</td>
-      <td class="mono b">${a}–${hh}</td>
-      <td class="lft ${hh>a?'wteam':''}">${gamesTeamCell(g.home.team, yr)}</td>
-      <td class="lft">${g.loc?esc(g.loc):'TBA'}</td>
-      <td class="lft">${g.date.slice(0,4)}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:''}</td></tr>`;
-  }).join('');
+  /* Scoreboard: games grouped under a date bar, each one a centred row. */
+  const dayHead = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); };
+  const gTag = g => g.phase==='Regular' ? (weekOfGame(g) ? `Week ${weekOfGame(g)}` : 'Regular Season') : esc(gameTag(g));
+  const serLink = (id, yr) => { const k = GAMES[id].phase==='Playoffs' ? playoffSeriesKey(id, yr) : regSeriesIndex().byGid[id]; return k ? `<a class="gser" href="#/series/${yr}/${k}">Series →</a>` : ''; };
+  /* two or more games between the same clubs on one day are a series played in order: Game 1, Game 2, Game 3 */
+  const gOrd = (a,b)=>((GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date)) || (+a - +b);
+  if(!window._gNum){ const grp = {}; GIDS.forEach(id=>{ const g = GAMES[id]; const k = g.date+'|'+[g.away.team,g.home.team].sort().join('|'); (grp[k] = grp[k]||[]).push(id); });
+    window._gNum = {}; window._gGrp = {};
+    Object.entries(grp).forEach(([k,ids])=>{ ids.sort(gOrd); ids.forEach((id,i)=>{ window._gGrp[id] = k; if(ids.length>1) window._gNum[id] = i+1; }); }); }
+  const byDay = []; list.forEach(id=>{ const d = GAMES[id].date; const last = byDay[byDay.length-1]; if(last && last.d===d) last.ids.push(id); else byDay.push({d, ids:[id]}); });
+  const rowOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
+    const tm = (team, win, cls) => `<span class="gsr ${cls}${win?' win':''}">${gamesTeamCell(team, yr)}</span>`;
+    return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b class="gsa${a<h?' lose':''}">${a}</b><i>–</i><b class="gsh${h<a?' lose':''}">${h}</b></span>${tm(g.home.team, h>a, 'hm')}
+      <span class="gsx">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}${g.phase==='Regular' && weekOfGame(g) ? `<a class="gtg gtgl" href="#/week/${yr}/${weekOfGame(g)}">Week ${weekOfGame(g)} stats</a>` : `<span class="gtg">${gTag(g)}</span>`}${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></div>`; };
+  byDay.forEach(day=>{ const first = {}; day.ids.forEach(id=>{ const k = window._gGrp[id]; if(!(k in first) || gOrd(id, first[k])<0) first[k] = id; });
+    day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
+  const dayBlocks = byDay.map(({d, ids})=>`<section class="gday"><h3 class="gdh"><span>${dayHead(d)}</span><span class="gdn">${ids.length} game${ids.length===1?'':'s'}</span></h3>
+    <div class="gsrows">${ids.map(rowOf).join('')}</div></section>`).join('') || '<p class="mut">No games match this year and round.</p>';
   app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}
-    <div class="tscroll"><table class="dir glog"><thead><tr><th class="lft">Date</th><th class="lft">Away</th>
-    <th class="mono b">R</th><th class="lft">Home</th><th class="lft">Field</th><th class="lft">Season</th></tr></thead>
-    <tbody>${body}</tbody></table></div>
+    ${dayBlocks}
+    ${gRound==='exh'?'<p class="note">Exhibition: spring training, fall ball and other games outside the regular season and postseason.</p>':gRound==='wc'?'<p class="note">Wild Card: first-round postseason games, 2015–2024.</p>':gRound==='div'?'<p class="note">Divisional Series: first-round games from the 2025 postseason on.</p>':/^wk/.test(gRound||'')?'<p class="note">Weeks follow the league\'s matchup sheet, 2022 on (when Player of the Week and Series began).</p>':''}
     ${list.some(id=>GAMES[id].noBox) ? `<p class="note">${[...new Set(list.filter(id=>GAMES[id].noBox).map(id=>GAMES[id].date.slice(0,4)))].sort().join(' and ')} games are final scores only — no box scores were kept, so they have no box score page, and the field each was played at is unknown.</p>` : ''}`;
   app.querySelectorAll('[data-gv]').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.gv==='fields') location.hash = '#/games/fields'; }));
   const gfc = document.getElementById('gfClear'); if(gfc) gfc.addEventListener('click',()=>{ gField=null; renderGames(); });
-  app.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{ gYear=b.dataset.gy; renderGames(); }));
+  app.querySelectorAll('.chips button[data-gy]').forEach(b=>b.addEventListener('click',()=>{ gYear=b.dataset.gy; renderGames(); }));
+  app.querySelectorAll('.chips button[data-gr]').forEach(b=>b.addEventListener('click',()=>{ gRound = gRound===b.dataset.gr ? null : b.dataset.gr; renderGames(); }));
   app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/g/'+b.dataset.g; }));
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/t/'+encodeURIComponent(b.dataset.t); }));
   app.querySelectorAll('.pname[data-div]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/div/'+encodeURIComponent(b.dataset.div); }));
@@ -8797,6 +8990,27 @@ const AWARD_TEAM_ALIAS = {
    one). Flattened into per-player lookups the same way NWLA_BY_PLAYER
    above is, for use on the Accolades card. */
 const SERIES_AWARDS = DB.seriesAwards || {};
+/* Which regular-season series fall in which week, 2022 on (when Player of the Week / Series began) — from the league's own
+   week-by-week matchup sheet, one column per season. Index 0 = Week 1. Includes the series with no Player of the Series. */
+const SERIES_WEEKS = {
+  2022:[['SHK/DRA','GLA/BAN','KRA/PAN'],['KRA/SHK','PAN/DRA'],['GLA/PAN','BAN/SHK'],['PAN/BAN','SHK/GLA','KRA/BAN','KRA/DRA','GLA/DRA'],['SHK/PAN','BAN/DRA','KRA/GLA']],
+  2023:[['SHK/GLA','PAN/BAN','KRA/DRA'],['GLA/BAN','DRA/PAN','SHK/KRA'],['GLA/DRA','KRA/BAN','SHK/PAN'],['BAN/DRA','SHK/DRA','GLA/PAN'],['SHK/BAN','GLA/KRA','KRA/PAN']],
+  2024:[['PAN/SHK','BRV/KRA','BAN/GLA'],['KRA/BAN','BRV/SHK','PAN/GLA'],['BRV/GLA','SHK/BAN','PAN/KRA'],['BAN/PAN','PAN/BRV','SHK/GLA'],['BAN/BRV','SHK/KRA','KRA/GLA']],
+  2025:[['GLA/SNA','PAN/DTT','BRV/KRA'],['PAN/GLA','BRV/DTT','SNA/KRA'],['KRA/PAN','DTT/SNA','BRV/GLA'],['KRA/DTT','SNA/BRV','PAN/SNA'],['GLA/KRA','DTT/GLA','BRV/PAN']],
+  2026:[['PAN/KRA','SNA/SHK','GLA/KNG'],['KNG/TUR','KRA/GLA','SHK/PAN'],['PAN/KNG','GLA/SHK','KRA/TUR'],['KNG/KRA','PAN/GLA','KRA/SHK'],['SHK/KNG','TUR/PAN','GLA/TUR']],
+};
+let _weekMap = null;
+/* the week (1–5) a regular-season game belongs to, or null (before 2022, or a game that isn't one of the 15 series) */
+function weekOfGame(g){
+  if(g.phase!=='Regular') return null;
+  if(!_weekMap){
+    _weekMap = {};
+    Object.entries(SERIES_WEEKS).forEach(([y, weeks])=>weeks.forEach((list, i)=>list.forEach(t=>{
+      const [a,b] = t.split('/').map(nickToFullTeam); if(a && b) _weekMap[y+'|'+[a,b].sort().join('|')] = i+1;
+    })));
+  }
+  return _weekMap[g.date.slice(0,4)+'|'+[g.away.team,g.home.team].sort().join('|')] || null;
+}
 const SERIES_BY_PLAYER = {}, WEEKLY_BY_PLAYER = {};
 Object.entries(SERIES_AWARDS).forEach(([y, weeks])=>{
   Object.entries(weeks).forEach(([wk, w])=>{
@@ -15283,6 +15497,7 @@ function dispatch(h){
   if(h === '#/standings') return renderStandings();
   if((m = h.match(/^#\/div\/(.+)$/))) return renderDivision(decodeURIComponent(m[1]));
   if((m = h.match(/^#\/series\/(\d+)\/(\w+)$/))) return renderSeries(+m[1], m[2]);
+  if((m = h.match(/^#\/week\/(\d+)\/(\d)$/))) return renderWeek(+m[1], +m[2]);
   if(h === '#/leaders'){ leadYear = null; leadTeam = null; return renderLeaders(); }
   if(h === '#/records') return renderRecords();
   if(h === '#/champs') return renderChampsPage();
