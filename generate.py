@@ -8199,14 +8199,15 @@ function renderGames(){
     <button data-gv="fields" aria-pressed="false">Fields</button></div>`;
   /* round filter: Weeks 1–5 of the regular season (2022 on), the Wildcard Round (2024), the Divisional Round (2025 on), the World Series */
   const ROUNDS = [['wk1','Week 1'],['wk2','Week 2'],['wk3','Week 3'],['wk4','Week 4'],['wk5','Week 5'],['reg','Regular Season'],['wc','Wild Card'],['div','Divisional Series'],['ws','World Series'],['asg','All-Star Game']];
+  ROUNDS.unshift(['exh','Exhibition']);
   const roundOf = id => { const g = GAMES[id];
     if(g.phase==='Regular'){ const w = weekOfGame(g); return w ? 'wk'+w : 'reg'; }
     if(g.phase==='AllStar') return 'asg';
-    if(g.phase!=='Playoffs') return null;
-    const t = gameTag(g), y = +g.date.slice(0,4);
-    return t==='World Series' ? 'ws' : t==='Wild Card' ? 'wc' : t==='Divisional Series' ? 'div' : null; };
+    if(g.phase!=='Playoffs') return 'exh';   // spring training, fall ball, field finales: anything that isn't a regular-season, postseason or All-Star game
+    const t = gameTag(g);
+    return t==='World Series' ? 'ws' : t==='Wild Card' ? 'wc' : t==='Divisional Series' ? 'div' : 'exh'; };
   /* only offer the rounds that existed that season: no Weeks before 2022, the Wild Card round through 2024, the Divisional Series from 2025 on */
-  const roundShown = k => k==='reg' ? (gYear!=='all' && +gYear<=2021) : gYear==='all' || (k==='wc' ? +gYear<=2024 : k==='div' ? +gYear>=2025 : /^wk/.test(k) ? +gYear>=2022 : true);
+  const roundShown = k => k==='exh' ? GIDS.some(id=>(gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && roundOf(id)==='exh') : k==='reg' ? (gYear!=='all' && +gYear<=2021) : gYear==='all' || (k==='wc' ? +gYear<=2024 : k==='div' ? +gYear>=2025 : /^wk/.test(k) ? +gYear>=2022 : true);
   if(gRound && !roundShown(gRound)) gRound = null;
   const list=GIDS.filter(id=> (gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && (!gField || GAMES[id].loc===gField) && (!gRound || roundOf(id)===gRound));
   const fieldNote = gField ? `<p class="note">Showing games at <b>${esc(gField)}</b> · <button class="pname" id="gfClear">Show all fields</button></p>` : '';
@@ -8244,7 +8245,7 @@ function renderGames(){
     <div class="gsrows">${ids.map(rowOf).join('')}</div></section>`).join('') || '<p class="mut">No games match this year and round.</p>';
   app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}
     ${dayBlocks}
-    ${gRound==='wc'?'<p class="note">Wild Card: first-round postseason games, 2015–2024.</p>':gRound==='div'?'<p class="note">Divisional Series: first-round games from the 2025 postseason on.</p>':/^wk/.test(gRound||'')?'<p class="note">Weeks follow the league\'s matchup sheet, 2022 on (when Player of the Week and Series began).</p>':''}
+    ${gRound==='exh'?'<p class="note">Exhibition: spring training, fall ball and other games outside the regular season and postseason.</p>':gRound==='wc'?'<p class="note">Wild Card: first-round postseason games, 2015–2024.</p>':gRound==='div'?'<p class="note">Divisional Series: first-round games from the 2025 postseason on.</p>':/^wk/.test(gRound||'')?'<p class="note">Weeks follow the league\'s matchup sheet, 2022 on (when Player of the Week and Series began).</p>':''}
     ${list.some(id=>GAMES[id].noBox) ? `<p class="note">${[...new Set(list.filter(id=>GAMES[id].noBox).map(id=>GAMES[id].date.slice(0,4)))].sort().join(' and ')} games are final scores only — no box scores were kept, so they have no box score page, and the field each was played at is unknown.</p>` : ''}`;
   app.querySelectorAll('[data-gv]').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.gv==='fields') location.hash = '#/games/fields'; }));
   const gfc = document.getElementById('gfClear'); if(gfc) gfc.addEventListener('click',()=>{ gField=null; renderGames(); });
