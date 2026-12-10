@@ -5871,12 +5871,10 @@ function renderWeek(year, wk){
     if(!ids) return '';
     const g0 = GAMES[ids[0]], A = g0.away.team, B = g0.home.team;
     let aw = 0, bw = 0;
-    const ffN = ids.filter(id=>isForfeitGame(GAMES[id])).length;
     ids.forEach(id=>{ const g = GAMES[id]; const aR = g.away.team===A ? g.away.R : g.home.R, bR = g.away.team===A ? g.home.R : g.away.R; if(aR>bR) aw++; else if(bR>aR) bw++; });
     const pos = (sheet.series||[]).find(x=>x.teams===codes);
     const side = (t, win) => `<div class="wk-tm${win?' win':''}">${logoIcon(teamLogoForYear(t, year),'','llogo llogo-sm')}<span>${esc(histName(t, year))}</span><b>${t===A?aw:bw}</b></div>`;
     return `<a class="wk-ser" href="#/series/${year}/${key}">${side(A, aw>bw)}${side(B, bw>aw)}
-      ${ffN?`<span class="wk-ff">${ffN===ids.length?'Forfeit · no stats recorded':ffN+(ffN>1?' games':' game')+' forfeited · no stats for '+(ffN>1?'those games':'that game')}</span>`:''}
       <span class="wk-pos">${pos&&pos.player?`Player of the Series: <b>${esc(pos.player)}</b>`:'No Player of the Series'}</span></a>`;
   }).join('');
   const acc = {};
@@ -5907,7 +5905,7 @@ function renderWeek(year, wk){
     <button class="back" id="back">← Games</button>
     <div class="wkpage">
     <div class="phead"><h2>${year} Week ${wk}</h2>
-      <span class="yrs">${playedIds.length} games played${ffCount?` · ${ffCount} forfeited`:''} · ${wkList[wk-1].length} series · ${dates.map(dateLabel).join(', ')}</span></div>
+      <span class="yrs">${playedIds.length} games · ${wkList[wk-1].length} series · ${dates.map(dateLabel).join(', ')}</span></div>
     ${potw?`<p class="lead wk-potw">${POTW_CROWN}<span>Player of the Week: <button class="pname" data-p="${esc(potw)}">${esc(potw)}</button></span></p>`:''}
     ${chips}
     <h3 class="hsub">Series</h3>
@@ -5917,7 +5915,7 @@ function renderWeek(year, wk){
     ${rosterBatting(roster, 'week', 'Week '+wk, weekOpsPlus, true, potw, seasonOps, true)}
     ${rosterPitching(roster, 'week', 'Week '+wk, weekEraPlus, true, potw, true, seasonEraPlus)}
     </div>
-    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week. Pitching <b>Diff</b> is Wtd ERA+ minus ERA+. A “—” means the stat can't be worked out (no at-bats or no outs).${ffCount?' Forfeited games are left out of every total.':''}</p></div>`;
+    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ is the week's league ERA (${two(lgEraWk)}) over the pitcher's ERA. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+. <b>Wtd ERA+</b> is the ${year} regular season's league ERA (${two(lgEraSeason)}) over the pitcher's ERA in this week. Pitching <b>Diff</b> is Wtd ERA+ minus ERA+. A “—” means the stat can't be worked out (no at-bats or no outs).</p></div>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   document.querySelectorAll('table.sortable').forEach(makeSortable);
