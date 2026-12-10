@@ -5639,6 +5639,28 @@ function pbTeam(seedNo, t, isWin, year){
    against GAMES, in date order (a series' games are always listed in the order played).
    Only used to link when the count lines up with the recorded series length; a year with
    thinner playoff box-score data than its series summary just falls back to plain text. */
+/* Regular-season series: the league plays them as three games in a row on one day between the same two clubs.
+   Every such triple-header with box scores gets its own page, keyed 'r' + the first game's id
+   (#/series/2026/r1580), the same address shape as a playoff series. */
+let _regSer = null;
+function regSeriesIndex(){
+  if(_regSer) return _regSer;
+  const byKey = {}, byGid = {};
+  const grp = {};
+  GIDS.forEach(id=>{
+    const g = GAMES[id];
+    if(g.phase!=='Regular' || g.noBox || g.away.team===g.home.team) return;
+    const k = g.date+'|'+[g.away.team, g.home.team].sort().join('|');
+    (grp[k] = grp[k] || []).push(id);
+  });
+  Object.values(grp).forEach(ids=>{
+    if(ids.length!==3) return;
+    ids.sort((a,b)=>(GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date) || a-b);
+    const key = 'r'+ids[0];
+    byKey[key] = ids; ids.forEach(id=>{ byGid[id] = key; });
+  });
+  return (_regSer = {byKey, byGid});
+}
 function seriesGids(year, teamA, teamB){
   if(!teamA || !teamB) return [];
   const pair = new Set([teamA, teamB]);
@@ -5731,11 +5753,18 @@ function playoffBracket(year){
    roundKey matches exactly what a team page's Playoffs column links to:
    'brookside'/'brentwood' for a round-1 series, 'final' for the WS. */
 function renderSeries(year, roundKey){
-  setNav('standings');
-  const p = PLAYOFFS[String(year)];
-  if(!p){ location.hash='#/standings'; return; }
-  let teamA, teamB, roundLabel, winnerFull;
-  if(roundKey==='final'){
+  setNav(/^r\d+$/.test(roundKey) ? 'games' : 'standings');
+  const isReg = /^r\d+$/.test(roundKey);
+  const p = PLAYOFFS[String(year)] || {};
+  if(!p.brookside && !isReg){ location.hash='#/standings'; return; }
+  let teamA, teamB, roundLabel, winnerFull, regIds = null;
+  if(isReg){
+    regIds = regSeriesIndex().byKey[roundKey];
+    if(!regIds){ location.hash='#/games'; return; }
+    const g0 = GAMES[regIds[0]];
+    teamA = {full:g0.away.team}; teamB = {full:g0.home.team};
+    roundLabel = 'Regular Season Series';
+  } else if(roundKey==='final'){
     const finalists = ['brookside','brentwood'].map(sk=>{
       const sd = p[sk] || {};
       return (sd.seeds||[]).find(s=>s.nick===sd.winner) || {nick:sd.winner, full:null};
@@ -5753,7 +5782,8 @@ function renderSeries(year, roundKey){
   } else { location.hash='#/standings'; return; }
   if(!teamA || !teamB || !teamA.full || !teamB.full){ location.hash='#/standings'; return; }
 
-  const gids = seriesGids(year, teamA.full, teamB.full);
+  const gids = regIds || seriesGids(year, teamA.full, teamB.full);
+  const phaseKey = regIds ? 'Regular' : 'Playoffs';
   if(!gids.length){
     /* no box scores matched (mostly 2017-era games) — still show what the
        bracket itself knows (who played, who won) rather than bounce the
@@ -5798,7 +5828,7 @@ function renderSeries(year, roundKey){
     const pl = P[name];
     const map = new Map();
     if(pl){
-      const games = collectPlayerGames(pl, 'Playoffs')
+      const games = collectPlayerGames(pl, phaseKey)
         .filter(r => r.pit && +r.g.date.slice(0,4)===year)
         .sort((a,b)=>((a.g.dt||a.g.date)).localeCompare(b.g.dt||b.g.date));
       let w=0,l=0,sv=0;
@@ -5856,31 +5886,33 @@ function renderSeries(year, roundKey){
     });
     return Object.values(acc).map(a=>({name:a.name, series: sumRows(a.rows)}));
   }
-  const weights = [{year, pa:1, post:true}];
-  const pitWeights = [{year, outs:1, post:true}];
+  const weights = [{year, pa:1, post:!regIds}];
+  const pitWeights = [{year, outs:1, post:!regIds}];
   const statsFor = (teamFull, label) => {
     const roster = seriesRoster(teamFull);
     return rosterBatting(roster, 'series', label, weights, true) + rosterPitching(roster, 'series', label, pitWeights, true);
   };
 
+  if(regIds) winnerFull = aWins>bWins ? teamA.full : bWins>aWins ? teamB.full : null;
   const winnerName = winnerFull ? histName(winnerFull, year) : null;
   const hero = `<div class="phead">
       <h2 class="serh">${serHeadTeam(teamA.full, year)}<span class="vs">${aWins}–${bWins}</span>${serHeadTeam(teamB.full, year)}</h2>
-      <span class="yrs">${year} ${esc(roundLabel)}${winnerName?` · ${esc(winnerName)} won`:''}</span>
+      <span class="yrs">${year} ${esc(roundLabel)}${regIds?` · ${esc(dateLabel(GAMES[gids[0]].date))}`:''}${winnerName?` · ${esc(winnerName)} won`:''}</span>
     </div>`;
 
+  const hasLines = gameRows.some(({g})=>[g.away,g.home].some(sd=>(sd.bat||[]).length||(sd.pit||[]).length));
   app.innerHTML = `
-    <button class="back" id="back">← Standings</button>
+    <button class="back" id="back">${regIds?'← All games':'← Standings'}</button>
     ${hero}
     <h3 class="hsub">Games</h3>
     ${gamesHTML}
-    <h3 class="hsub">${esc(histName(teamA.full,year))}</h3>
+    ${hasLines ? `<h3 class="hsub">${esc(histName(teamA.full,year))}</h3>
     ${statsFor(teamA.full, histName(teamA.full,year))}
     <h3 class="hsub">${esc(histName(teamB.full,year))}</h3>
-    ${statsFor(teamB.full, histName(teamB.full,year))}
-    <p class="note">Combined batting and pitching from this series' own games only — click a game above for its
-    full box score. OPS+ compares against ${year}'s own postseason league average.</p>`;
-  document.getElementById('back').addEventListener('click',()=>{ location.hash='#/standings'; });
+    ${statsFor(teamB.full, histName(teamB.full,year))}` : ''}
+    <p class="note">${hasLines ? `Combined batting and pitching from this series' own games only — click a game above for its
+    full box score. OPS+ compares against ${year}'s own ${regIds?'regular-season':'postseason'} league average.` : 'Only the final scores of these games were kept, so there are no player lines for this series.'}</p>`;
+  document.getElementById('back').addEventListener('click',()=>{ location.hash = regIds ? '#/games' : '#/standings'; });
   app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{
     location.hash='#/g/'+b.dataset.g; }));
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{
@@ -8100,7 +8132,7 @@ function renderGames(){
   const body=list.map(id=>{
     const g=GAMES[id], a=g.away.R, hh=g.home.R, yr=+g.date.slice(0,4);
     return `<tr>
-      <td class="lft">${g.noBox ? `<span class="mono">${g.date}</span>` : `<button class="pname" data-g="${id}">${g.date}</button>`}<span class="mloc">${g.loc?' · '+esc(g.loc):''}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:''}</span></td>
+      <td class="lft">${g.noBox ? `<span class="mono">${g.date}</span>` : `<button class="pname" data-g="${id}">${g.date}</button>`}<span class="mloc">${g.loc?' · '+esc(g.loc):''}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:''}${regSeriesIndex().byGid[id]&&regSeriesIndex().byKey[regSeriesIndex().byGid[id]][0]==id?` · <a href="#/series/${yr}/${regSeriesIndex().byGid[id]}">Series</a>`:''}</span></td>
       <td class="lft ${a>hh?'wteam':''}">${gamesTeamCell(g.away.team, yr)}</td>
       <td class="mono b">${a}–${hh}</td>
       <td class="lft ${hh>a?'wteam':''}">${gamesTeamCell(g.home.team, yr)}</td>
@@ -8367,7 +8399,7 @@ function boxScore(gid){
   app.innerHTML=`
     <button class="back" id="back">← All games</button>
     <div class="phead"><h2>${muTeam(g.away.team,yr)}<span class="vs">${a}–${hh}</span>${muTeam(g.home.team,yr)}</h2></div>
-    <p class="pmeta">${esc(g.div)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings</p>
+    <p class="pmeta">${esc(g.div)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${regSeriesIndex().byGid[gid]?` · <a href="#/series/${yr}/${regSeriesIndex().byGid[gid]}">Full series →</a>`:''}</p>
     ${lineScore(g, yr)}
     <div class="bxgrid">${boxSide(g,'away',yr)}${boxSide(g,'home',yr)}</div>
     <p class="note">The line score is the recorded official result. Batting and pitching lines are the
