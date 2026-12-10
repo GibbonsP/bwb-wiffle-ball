@@ -8176,11 +8176,14 @@ function renderGames(){
     if(g.phase!=='Playoffs') return null;
     const t = gameTag(g), y = +g.date.slice(0,4);
     return t==='World Series' ? 'ws' : t==='Wild Card' ? (y===2024 ? 'wc' : null) : t==='Divisional Series' ? 'div' : null; };
+  /* only offer the rounds that existed that season: the Wildcard Round was 2024 alone, the Divisional Round runs 2025 on */
+  const roundShown = k => gYear==='all' || (k==='wc' ? gYear==='2024' : k==='div' ? +gYear>=2025 : true);
+  if(gRound && !roundShown(gRound)) gRound = null;
   const list=GIDS.filter(id=> (gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && (!gField || GAMES[id].loc===gField) && (!gRound || roundOf(id)===gRound));
   const fieldNote = gField ? `<p class="note">Showing games at <b>${esc(gField)}</b> · <button class="pname" id="gfClear">Show all fields</button></p>` : '';
   const chips=`<div class="chips"><button data-gy="all" aria-pressed="${gYear==='all'}">All</button>
     ${yrs.map(y=>`<button data-gy="${y}" aria-pressed="${gYear===y}">${y}</button>`).join('')}</div>
-    <div class="chips" role="group" aria-label="Round">${ROUNDS.map(([k,l])=>`<button data-gr="${k}" aria-pressed="${gRound===k}">${l}</button>`).join('')}</div>`;
+    <div class="chips" role="group" aria-label="Round">${ROUNDS.filter(([k])=>roundShown(k)).map(([k,l])=>`<button data-gr="${k}" aria-pressed="${gRound===k}">${l}</button>`).join('')}</div>`;
   /* an All-Star side is a division ("North Division", "Brookside Division") — link to its
      division page; the 2026 All-Time Panthers/Kraken exhibition sides link to their franchises */
   const ALLTIME_SIDE = {'All-Time Panthers':'Brookside Panthers', 'All-Time Kraken':'Brookside Kraken'};
