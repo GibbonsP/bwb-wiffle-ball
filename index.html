@@ -1390,6 +1390,7 @@ table.h2hsub thead th{padding:7px 10px}
 .subtabs2 button[aria-pressed="true"]{border-color:var(--accent)}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 22px}
+.chips + .chips{margin-top:-12px}
 .tchips{margin:-10px 0 18px}
 .tchips button{display:inline-flex;align-items:center;gap:6px}
 .tchips button img{width:18px;height:18px;object-fit:contain}
@@ -5791,7 +5792,7 @@ function renderSeries(year, roundKey){
     if(!regIds){ location.hash='#/games'; return; }
     const g0 = GAMES[regIds[0]];
     teamA = {full:g0.away.team}; teamB = {full:g0.home.team};
-    roundLabel = 'Regular Season Series';
+    { const wk = weekOfGame(g0); roundLabel = wk ? `Week ${wk} Series` : 'Regular Season Series'; }
   } else if(roundKey==='final'){
     const finalists = ['brookside','brentwood'].map(sk=>{
       const sd = p[sk] || {};
@@ -7416,7 +7417,7 @@ function renderHistoricalTeam(d){
 const GAMES = DB.games || {};
 const gkey = g => (GAMES[g].dt || GAMES[g].date) + '|' + g;
 const GIDS = Object.keys(GAMES).sort((a,b)=>gkey(b).localeCompare(gkey(a)));
-let gYear=null, gField=null;
+let gYear=null, gField=null, gRound=null;
 let recordsEra='all';
 let recordsTab='season';
 
@@ -8162,10 +8163,18 @@ function renderGames(){
   const viewToggle = `<div class="segs" role="group" aria-label="View">
     <button data-gv="list" aria-pressed="true">Games</button>
     <button data-gv="fields" aria-pressed="false">Fields</button></div>`;
-  const list=GIDS.filter(id=> (gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && (!gField || GAMES[id].loc===gField));
+  /* round filter: Weeks 1–5 of the regular season (2022 on), the Wildcard Round (2024), the Divisional Round (2025 on), the World Series */
+  const ROUNDS = [['wk1','Week 1'],['wk2','Week 2'],['wk3','Week 3'],['wk4','Week 4'],['wk5','Week 5'],['wc','Wildcard Round'],['div','Divisional Round'],['ws','World Series']];
+  const roundOf = id => { const g = GAMES[id];
+    if(g.phase==='Regular'){ const w = weekOfGame(g); return w ? 'wk'+w : null; }
+    if(g.phase!=='Playoffs') return null;
+    const t = gameTag(g), y = +g.date.slice(0,4);
+    return t==='World Series' ? 'ws' : t==='Wild Card' ? (y===2024 ? 'wc' : null) : t==='Divisional Series' ? 'div' : null; };
+  const list=GIDS.filter(id=> (gYear==='all' || GAMES[id].date.slice(0,4)===gYear) && (!gField || GAMES[id].loc===gField) && (!gRound || roundOf(id)===gRound));
   const fieldNote = gField ? `<p class="note">Showing games at <b>${esc(gField)}</b> · <button class="pname" id="gfClear">Show all fields</button></p>` : '';
   const chips=`<div class="chips"><button data-gy="all" aria-pressed="${gYear==='all'}">All</button>
-    ${yrs.map(y=>`<button data-gy="${y}" aria-pressed="${gYear===y}">${y}</button>`).join('')}</div>`;
+    ${yrs.map(y=>`<button data-gy="${y}" aria-pressed="${gYear===y}">${y}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Round">${ROUNDS.map(([k,l])=>`<button data-gr="${k}" aria-pressed="${gRound===k}">${l}</button>`).join('')}</div>`;
   /* an All-Star side is a division ("North Division", "Brookside Division") — link to its
      division page; the 2026 All-Time Panthers/Kraken exhibition sides link to their franchises */
   const ALLTIME_SIDE = {'All-Time Panthers':'Brookside Panthers', 'All-Time Kraken':'Brookside Kraken'};
@@ -8185,16 +8194,18 @@ function renderGames(){
       <td class="mono b">${a}–${hh}</td>
       <td class="lft ${hh>a?'wteam':''}">${gamesTeamCell(g.home.team, yr)}</td>
       <td class="lft">${g.loc?esc(g.loc):'TBA'}</td>
-      <td class="lft">${g.date.slice(0,4)}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:''}</td></tr>`;
+      <td class="lft">${g.date.slice(0,4)}${g.phase!=='Regular'?` <span class="gtag">${esc(gameTag(g))}</span>`:(weekOfGame(g)?` <span class="gtag">Week ${weekOfGame(g)}</span>`:'')}</td></tr>`;
   }).join('');
   app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}
     <div class="tscroll"><table class="dir glog"><thead><tr><th class="lft">Date</th><th class="lft">Away</th>
     <th class="mono b">R</th><th class="lft">Home</th><th class="lft">Field</th><th class="lft">Season</th></tr></thead>
-    <tbody>${body}</tbody></table></div>
+    <tbody>${body||'<tr><td class="lft" colspan="6"><span class="mut">No games match this year and round.</span></td></tr>'}</tbody></table></div>
+    ${gRound==='wc'?'<p class="note">Wildcard Round: first-round games of the 2024 postseason.</p>':gRound==='div'?'<p class="note">Divisional Round: first-round games from the 2025 postseason on.</p>':/^wk/.test(gRound||'')?'<p class="note">Weeks follow the league\'s matchup sheet, 2022 on (when Player of the Week and Series began).</p>':''}
     ${list.some(id=>GAMES[id].noBox) ? `<p class="note">${[...new Set(list.filter(id=>GAMES[id].noBox).map(id=>GAMES[id].date.slice(0,4)))].sort().join(' and ')} games are final scores only — no box scores were kept, so they have no box score page, and the field each was played at is unknown.</p>` : ''}`;
   app.querySelectorAll('[data-gv]').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.gv==='fields') location.hash = '#/games/fields'; }));
   const gfc = document.getElementById('gfClear'); if(gfc) gfc.addEventListener('click',()=>{ gField=null; renderGames(); });
-  app.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{ gYear=b.dataset.gy; renderGames(); }));
+  app.querySelectorAll('.chips button[data-gy]').forEach(b=>b.addEventListener('click',()=>{ gYear=b.dataset.gy; renderGames(); }));
+  app.querySelectorAll('.chips button[data-gr]').forEach(b=>b.addEventListener('click',()=>{ gRound = gRound===b.dataset.gr ? null : b.dataset.gr; renderGames(); }));
   app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/g/'+b.dataset.g; }));
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/t/'+encodeURIComponent(b.dataset.t); }));
   app.querySelectorAll('.pname[data-div]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/div/'+encodeURIComponent(b.dataset.div); }));
@@ -8791,6 +8802,27 @@ const AWARD_TEAM_ALIAS = {
    one). Flattened into per-player lookups the same way NWLA_BY_PLAYER
    above is, for use on the Accolades card. */
 const SERIES_AWARDS = DB.seriesAwards || {};
+/* Which regular-season series fall in which week, 2022 on (when Player of the Week / Series began) — from the league's own
+   week-by-week matchup sheet, one column per season. Index 0 = Week 1. Includes the series with no Player of the Series. */
+const SERIES_WEEKS = {
+  2022:[['SHK/DRA','GLA/BAN','KRA/PAN'],['KRA/SHK','PAN/DRA'],['GLA/PAN','BAN/SHK'],['PAN/BAN','SHK/GLA','KRA/BAN','KRA/DRA','GLA/DRA'],['SHK/PAN','BAN/DRA','KRA/GLA']],
+  2023:[['SHK/GLA','PAN/BAN','KRA/DRA'],['GLA/BAN','DRA/PAN','SHK/KRA'],['GLA/DRA','KRA/BAN','SHK/PAN'],['BAN/DRA','SHK/DRA','GLA/PAN'],['SHK/BAN','GLA/KRA','KRA/PAN']],
+  2024:[['PAN/SHK','BRV/KRA','BAN/GLA'],['KRA/BAN','BRV/SHK','PAN/GLA'],['BRV/GLA','SHK/BAN','PAN/KRA'],['BAN/PAN','PAN/BRV','SHK/GLA'],['BAN/BRV','SHK/KRA','KRA/GLA']],
+  2025:[['GLA/SNA','PAN/DTT','BRV/KRA'],['PAN/GLA','BRV/DTT','SNA/KRA'],['KRA/PAN','DTT/SNA','BRV/GLA'],['KRA/DTT','SNA/BRV','PAN/SNA'],['GLA/KRA','DTT/GLA','BRV/PAN']],
+  2026:[['PAN/KRA','SNA/SHK','GLA/KNG'],['KNG/TUR','KRA/GLA','SHK/PAN'],['PAN/KNG','GLA/SHK','KRA/TUR'],['KNG/KRA','PAN/GLA','KRA/SHK'],['SHK/KNG','TUR/PAN','GLA/TUR']],
+};
+let _weekMap = null;
+/* the week (1–5) a regular-season game belongs to, or null (before 2022, or a game that isn't one of the 15 series) */
+function weekOfGame(g){
+  if(g.phase!=='Regular') return null;
+  if(!_weekMap){
+    _weekMap = {};
+    Object.entries(SERIES_WEEKS).forEach(([y, weeks])=>weeks.forEach((list, i)=>list.forEach(t=>{
+      const [a,b] = t.split('/').map(nickToFullTeam); if(a && b) _weekMap[y+'|'+[a,b].sort().join('|')] = i+1;
+    })));
+  }
+  return _weekMap[g.date.slice(0,4)+'|'+[g.away.team,g.home.team].sort().join('|')] || null;
+}
 const SERIES_BY_PLAYER = {}, WEEKLY_BY_PLAYER = {};
 Object.entries(SERIES_AWARDS).forEach(([y, weeks])=>{
   Object.entries(weeks).forEach(([wk, w])=>{
