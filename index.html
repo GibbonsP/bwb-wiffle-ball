@@ -5878,9 +5878,9 @@ function renderWeek(year, wk){
     <h3 class="hsub">Series</h3>
     <div class="wk-sers">${serCards}</div>
     <h3 class="hsub">Player stats</h3>
-    ${rosterBatting(roster, 'week', 'Week '+wk, weekOpsPlus, true, potw, seasonOps)}
-    ${rosterPitching(roster, 'week', 'Week '+wk, pitWeights, true, potw)}
-    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week. OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ compares against ${year}'s regular-season league average. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+.</p>`;
+    ${rosterBatting(roster, 'week', 'Week '+wk, weekOpsPlus, true, potw, seasonOps, true)}
+    ${rosterPitching(roster, 'week', 'Week '+wk, pitWeights, true, potw, true)}
+    <p class="note">Every player's batting and pitching for ${year} Week ${wk} only — click a series above for its games and box scores. The gold crown marks the Player of the Week, and <b>bold</b> marks who led the league that week in each stat (ties share; rate stats need 2+ games, or 2.2+ IP for pitchers). OPS+ compares each hitter with the league's hitting in this week's games (100 = the week's league average); ERA+ compares against ${year}'s regular-season league average. <b>Wtd OPS+</b> is the same week's OBP and SLG measured against the whole ${year} regular season's league average, and <b>Diff</b> is Wtd OPS+ minus OPS+.</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   document.querySelectorAll('table.sortable').forEach(makeSortable);
@@ -6841,7 +6841,21 @@ const phaseToggleHTML = () => `<div class="segs post" role="group" aria-label="P
    entirely for the division All-Star page's roster, which combines box
    scores across many years with no per-appearance year kept at this point in
    the pipeline, so there's no sound baseline to normalize against there. */
-function rosterBatting(roster, ph, label, weights, photos, crownName, seasonOps){
+/* bold the leader in each stat column of a one-week table (ties share). Counting stats need a positive total; rate stats
+   only count players who played enough that week (about the season's 60%-of-games / 12-IP bar, scaled to a 3-game week). */
+function weekLeaderCols(cols, rows, specs, qual){
+  return cols.map(c=>{
+    const sp = specs[c.l]; if(!sp) return c;
+    const [fn, kind] = sp; let best;
+    rows.forEach(d=>{ if(kind!=='c' && !qual(d)) return; const v = fn(d); if(!isFinite(v) || (kind==='c' && v<=0)) return;
+      if(best===undefined || (kind==='rl' ? v<best : v>best)) best = v; });
+    if(best===undefined) return c;
+    const f = c.f;
+    return {...c, f:d=>{ const v = f(d); if(d.tot || !d.name || (kind!=='c' && !qual(d))) return v; const x = fn(d);
+      return (isFinite(x) && Math.abs(x-best)<1e-9 && (kind!=='c' || x>0)) ? `<b class="ldr">${v}</b>` : v; }};
+  });
+}
+function rosterBatting(roster, ph, label, weights, photos, crownName, seasonOps, leaders){
   const rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>d.G_bat>0 || d.PA>0);
   if(!rows.length) return '';
   rows.sort((a,b)=>b.PA-a.PA);
@@ -6860,9 +6874,16 @@ function rosterBatting(roster, ph, label, weights, photos, crownName, seasonOps)
     cols.push({l:'Wtd OPS+',m:1,f:d=>{ const v=seasonOps(d); return isFinite(v)?String(v):'—'; }},
       {l:'Diff',m:1,f:d=>{ const a=seasonOps(d), b=wk(d); if(!isFinite(a)||!isFinite(b)) return '—'; const x=a-b; return x>0?'+'+x:x<0?'−'+(-x):'0'; }});
   }
-  return statTable('Batting'+(label?' · '+label:''), cols, rows, sumRows(rows), 'Team', '', true);
+  let bcols = cols;
+  if(leaders){
+    const wk = d=>typeof weights==='function'?weights(d):weights?opsPlusFor(d,weights):NaN;
+    bcols = weekLeaderCols(cols, rows, {G:[d=>d.G_bat,'c'],PA:[d=>d.PA,'c'],AB:[d=>d.AB,'c'],R:[d=>d.R,'c'],H:[d=>d.H,'c'],'2B':[d=>d['2B'],'c'],'3B':[d=>d['3B'],'c'],
+      HR:[d=>d.HR,'c'],RBI:[d=>d.RBI,'c'],BB:[d=>d.BB,'c'],K:[d=>d.K,'c'],AVG:[avg,'r'],OBP:[obp,'r'],SLG:[slg,'r'],OPS:[ops,'r'],'OPS+':[wk,'r'],
+      'Wtd OPS+':[d=>seasonOps?seasonOps(d):NaN,'r']}, d=>d.G_bat>=2);
+  }
+  return statTable('Batting'+(label?' · '+label:''), bcols, rows, sumRows(rows), 'Team', '', true);
 }
-function rosterPitching(roster, ph, label, weights, photos, crownName){
+function rosterPitching(roster, ph, label, weights, photos, crownName, leaders){
   let rows = roster.map(e=>({name:e.name, ...e[ph]})).filter(d=>d.IPouts>0);
   if(!rows.length) return '';
   rows.sort((a,b)=>b.IPouts-a.IPouts);
@@ -6873,7 +6894,13 @@ function rosterPitching(roster, ph, label, weights, photos, crownName){
     {l:'BB',f:d=>d.pBB},{l:'K',f:d=>d.pK},
     {l:'ERA',m:1,f:d=>two(era(d))},{l:'WHIP',m:1,f:d=>two(whip(d))},{l:'K/3',m:1,f:d=>two(k9(d))},
     {l:'ERA+',m:1,f:d=>{const v=weights?eraPlusFor(d,weights):NaN;return isFinite(v)?String(v):'—';}}];
-  return statTable('Pitching'+(label?' · '+label:''), cols, rows, sumRows(rows), 'Team', '', true);
+  let pcols = cols;
+  if(leaders){
+    pcols = weekLeaderCols(cols, rows, {G:[d=>d.G_pit,'c'],GS:[d=>(d.est||d.noGS)?NaN:d.GS_pit,'c'],IP:[d=>d.IPouts,'c'],W:[d=>d.W,'c'],L:[d=>d.L,'c'],SV:[d=>d.SV,'c'],CG:[d=>d.CG,'c'],
+      H:[d=>d.pH,'c'],R:[d=>d.pR,'c'],ER:[d=>d.ER,'c'],BB:[d=>d.pBB,'c'],K:[d=>d.pK,'c'],ERA:[era,'rl'],WHIP:[whip,'rl'],'K/3':[k9,'r'],
+      'ERA+':[d=>weights?eraPlusFor(d,weights):NaN,'r']}, d=>d.IPouts>=8);
+  }
+  return statTable('Pitching'+(label?' · '+label:''), pcols, rows, sumRows(rows), 'Team', '', true);
 }
 /* per-player fielding for a roster; it has only been recorded since 2022, so earlier seasons have no rows */
 function rosterFielding(roster, ph, label, photos){
