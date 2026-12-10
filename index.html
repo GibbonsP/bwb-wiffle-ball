@@ -15038,7 +15038,6 @@ function renderSavantWeeks(){
   const years = Object.keys(SERIES_WEEKS).map(Number).sort((a,b)=>b-a);
   const axis = sel => cols.map(c=>opt(c.l, sel, c.l)).join('');
   svpShell('weeks', `
-    <div class="chips svpmodes"><button data-wkm="bat" aria-pressed="${bat}">Hitting</button><button data-wkm="pit" aria-pressed="${!bat}">Pitching</button></div>
     <p class="gsdef"><b>Player Weeks</b> puts every player's individual week side by side, from any week of any season. Weeks started in 2022, and forfeited games are left out. <b>OPS+</b> / <b>ERA+</b> measure a week against that week's league, <b>Wtd OPS+</b> / <b>Wtd ERA+</b> measure the same week against the whole season's league, and <b>Diff</b> is Wtd minus the week's own. <b>Opp rank</b> is how the opponents he faced finished the season: 1 is the best pitching staff (lowest team ERA) or offense (highest team OPS) and 6 is the weakest. Gold marks a Player of the Week. The chart places every week by how good the opposing pitching and hitting were over their whole season, the same way the Gains &amp; Losses graph does.</p>
     <div class="svpform">
       <label>Season <select id="wkYear">${opt('all',S.year,'All seasons')}${years.map(y=>opt(y,S.year,y)).join('')}</select></label>
@@ -15048,6 +15047,7 @@ function renderSavantWeeks(){
       <label class="wkchk"><input id="wkPotw" type="checkbox"${S.potw?' checked':''}> Player of the Week only</label>
     </div>
     <h3 class="hsub">${bat?'Hitter weeks by the opposition they faced':'Pitcher weeks by the opposition they faced'}</h3>
+    <div class="chips svpmodes" role="group" aria-label="Hitter weeks or pitcher weeks" style="margin:4px 0 10px"><button data-wkm="bat" aria-pressed="${bat}">Hitting</button><button data-wkm="pit" aria-pressed="${!bat}">Pitching</button></div>
     <div id="wkChart" class="wkchart"></div><p class="smeta" id="wkRead"></p>
     <h3 class="hsub">Top 15 · <span id="wkBarsLab"></span></h3>
     <div id="wkBars" class="wkchart"></div>
