@@ -983,6 +983,16 @@ sup.seed.x{color:var(--clay)}
   border-radius:6px;background:#fff;padding:7px 8px;box-shadow:var(--shadow);flex:0 0 108px;min-width:0}
 .jerhist-item img{width:100%;aspect-ratio:1;height:auto;object-fit:contain;display:block}
 .jerhist-item span{font-size:.74rem;color:#5d6676;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* back-of-jersey reveal: mirrors the number-ring hover — the back fades in to the right of the front, the neighbours blur back, and the row opens a gap so nothing is covered */
+.jerhist-item{transition:filter .45s ease,opacity .45s ease,margin .3s ease}
+.jerhist-item.has-back{position:relative;outline:none}
+.jerhist-backwrap{position:absolute;left:100%;top:0;bottom:0;display:block;opacity:0;visibility:hidden;pointer-events:none;padding-left:10px;transition:opacity .45s ease,visibility 0s .45s}
+.jerhist-backwrap .jerhist-backitem{display:flex;flex-direction:column;align-items:center;gap:7px;box-sizing:border-box;width:108px;height:100%;padding:7px 8px;flex:none}
+.jerhist-item.has-back:hover>.jerhist-backwrap,.jerhist-item.has-back:focus-within>.jerhist-backwrap,.jerhist-item.has-back.pinned>.jerhist-backwrap{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+.jerhist-row>.jerhist-item.has-back:hover,.jerhist-row>.jerhist-item.has-back:focus-within,.jerhist-row>.jerhist-item.has-back.pinned{margin-right:118px}
+.jerhist-row:has(>.has-back:hover)>.jerhist-item:not(.has-back:hover):not(.pinned),
+.jerhist-row:has(>.has-back:focus-within)>.jerhist-item:not(.has-back:focus-within):not(.pinned),
+.jerhist-row:has(>.has-back.pinned)>.jerhist-item:not(.pinned){filter:blur(1.2px) grayscale(.35);opacity:.4}
 .cmpplayer .pphoto{width:64px;height:64px;border-radius:50%;object-fit:cover}
 .cmpname{font-size:1.05rem;font-weight:700;color:var(--accent)}
 .cmpblock{margin:0 0 26px}
@@ -4609,7 +4619,7 @@ const PANTHERS_ALT_JERSEYS = [{y:2022, name:'White & Gold'}, {y:2023, name:'Red 
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mskind]'); if(!b) return;
     const sl = b.closest('.msl'); sl.querySelectorAll('[data-mskind]').forEach(x=>x.setAttribute('aria-pressed', x===b));
     sl.querySelectorAll('[data-mskind-pane]').forEach(p=>{ p.hidden = p.dataset.mskindPane!==b.dataset.mskind; p.scrollLeft = 0; }); });
-  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('.numring[tabindex]');
+  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('.numring[tabindex], .jerhist-item[tabindex]');
     if(!el){ if(cur) unpin(); return; }
     if(cur && cur!==el) unpin();
     cur = el; el.classList.add('pinned'); clearTimeout(tmr); tmr = setTimeout(unpin, 5000); });
@@ -7367,7 +7377,9 @@ function teamJerseyHistory(t){
   if(!hist || !hist.length) return '';
   const items = hist.map(h=>{
     const range = h.from==null ? 'Year TBD' : h.to==null ? `${h.from}–Present` : (h.from===h.to ? `${h.from}` : `${h.from}–${h.to}`);
-    return `<div class="jerhist-item"><img src="${h.img}" alt="${esc(t.name)} jersey, ${range}" loading="lazy"><span>${range}</span></div>`;
+    /* a jersey with a back image on file: hovering (or tapping) it slides the back out beside the front, same reveal as a player's alternate-jersey numbers */
+    const back = h.back ? `<span class="jerhist-backwrap"><span class="jerhist-item jerhist-backitem"><img src="${h.back}" alt="${esc(t.name)} jersey back, ${range}" loading="lazy"><span>Back</span></span></span>` : '';
+    return `<div class="jerhist-item${h.back?' has-back':''}"${h.back?' tabindex="0"':''}><img src="${h.img}" alt="${esc(t.name)} jersey, ${range}" loading="lazy"><span>${range}</span>${back}</div>`;
   }).join('');
   return `<div class="jerhist"><h4>Jersey History</h4><div class="jerhist-row">${items}</div></div>`;
 }
