@@ -943,6 +943,7 @@ sup.seed.x{color:var(--clay)}
 .pbround{margin:0;font-family:"Oswald","Arial Narrow",sans-serif;font-size:.72rem;
   letter-spacing:.09em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .pbicon{height:160px;width:auto}
+.exteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 14px}.exteam{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;background:var(--card)}.exteam h4{margin:0 0 6px;font-size:1.05rem}.exteam ul{margin:0;padding:0;list-style:none}.exteam li{padding:3px 0}
 .serrow{display:flex;align-items:center;gap:16px}.serrow .phead{flex:1;min-width:0}.serrow .serlogo{height:104px;width:auto;max-width:34%;object-fit:contain;margin-left:auto;flex:none}
 @media (max-width:600px){.serrow .serlogo{height:64px;max-width:30%}}
 .pb-conn{grid-row:2;display:flex;align-items:center;justify-content:center;
@@ -2235,6 +2236,7 @@ function gsDestinations(){
   add('Stat Pad','Arcade','statpad puzzle','#/statpad');
   add('15-0','Arcade','perfect game','#/15-0');
   add('Guess the Player','Arcade','guess mystery player daily','#/guess');
+  EXHIBS.forEach(e=>add(e.name,'Exhibition','exhibition offseason tournament winter classic teams '+e.format.toLowerCase(),'#/exhibition/'+e.id));
   add('Brookrillion','Arcade','daily rare answers timed obscure player trivia beaver brook swim deep cuts','#/brookrillion');
   [['season','Single-Season Records'],['game','Single-Game Records'],['postseason','Postseason Records'],['streaks','Streaks'],
    ['nohit','No-Hitters & Perfect Games'],['milestones','Milestone Tracker']].forEach(([k,l])=>
@@ -8395,6 +8397,24 @@ function computeParkFactors(yearOk, minG){
     return row;
   }).filter(r=>r.games>=minG && r.runFactor!=null).sort((a,b)=>b.runFactor-a.runFactor);
 }
+/* One-off offseason events filed under Exhibition (DB.exhibitions): the Winter Classic and whatever comes after it.
+   Each has a format and its teams with their two-player rosters; box scores and stats get added as games are logged. */
+const EXHIBS = DB.exhibitions || [];
+function renderExhibition(id){
+  const ev = EXHIBS.find(e=>e.id===id);
+  if(!ev){ location.hash='#/games'; return; }
+  setNav('games');
+  const pl = n => P[n] ? `<button class="pname" data-p="${esc(n)}">${esc(n)}</button>` : esc(n);
+  const games = GIDS.filter(g=>GAMES[g].phase==='Exhib' && GAMES[g].div===ev.name);
+  app.innerHTML = `<button class="back" id="back">← All games</button>
+    <div class="phead"><h2>${esc(ev.name)}</h2><span class="yrs">Exhibition · ${esc(ev.format)}${ev.status?` · ${esc(ev.status)}`:''}</span></div>
+    <h3 class="hsub">Teams</h3>
+    <div class="exteams">${ev.teams.map(t=>`<div class="exteam"><h4>${esc(t.name)}</h4>
+      <ul>${t.players.map(n=>`<li>${pl(n)}</li>`).join('')}</ul></div>`).join('')}</div>
+    <p class="note">${games.length ? `${games.length} game${games.length===1?'':'s'} played.` : 'Games, box scores and stats will be added once the tournament is played.'}</p>`;
+  document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
+  app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
+}
 function renderGames(){
   setNav('games');
   const yrs=[...new Set(GIDS.map(id=>GAMES[id].date.slice(0,4)))].sort();
@@ -8448,7 +8468,8 @@ function renderGames(){
     day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
   const dayBlocks = byDay.map(({d, ids})=>`<section class="gday"><h3 class="gdh"><span>${dayHead(d)}</span><span class="gdn">${ids.length} game${ids.length===1?'':'s'}</span></h3>
     <div class="gsrows">${ids.map(rowOf).join('')}</div></section>`).join('') || '<p class="mut">No games match this year and round.</p>';
-  app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}
+  const exStrip = EXHIBS.length ? `<p class="note exstrip"><b>Exhibition events</b> · ${EXHIBS.map(e=>`<a href="#/exhibition/${esc(e.id)}">${esc(e.name)}</a>`).join(' · ')}</p>` : '';
+  app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}${exStrip}
     ${dayBlocks}
     ${gRound==='exh'?'<p class="note">Exhibition: spring training, fall ball and other games outside the regular season and postseason.</p>':gRound==='wc'?'<p class="note">Wild Card: first-round postseason games, 2015–2024.</p>':gRound==='div'?'<p class="note">Divisional Series: first-round games from the 2025 postseason on.</p>':/^wk/.test(gRound||'')?'<p class="note">Weeks follow the league\'s matchup sheet, 2022 on (when Player of the Week and Series began).</p>':''}
     ${list.some(id=>GAMES[id].noBox) ? `<p class="note">${[...new Set(list.filter(id=>GAMES[id].noBox).map(id=>GAMES[id].date.slice(0,4)))].sort().join(' and ')} games are final scores only — no box scores were kept, so they have no box score page, and the field each was played at is unknown.</p>` : ''}`;
@@ -15774,6 +15795,7 @@ function dispatch(h){
   let m;
   if(h === '#/standings') return renderStandings();
   if((m = h.match(/^#\/div\/(.+)$/))) return renderDivision(decodeURIComponent(m[1]));
+  if((m = h.match(/^#\/exhibition\/([\w-]+)$/))) return renderExhibition(m[1]);
   if((m = h.match(/^#\/series\/(\d+)\/(\w+)$/))) return renderSeries(+m[1], m[2]);
   if((m = h.match(/^#\/week\/(\d+)\/(\d)$/))) return renderWeek(+m[1], +m[2]);
   if(h === '#/leaders'){ leadYear = null; leadTeam = null; return renderLeaders(); }
