@@ -1844,6 +1844,27 @@ details .tscroll{border:0;box-shadow:none;border-radius:0}
   width:var(--w,0%);background:color-mix(in srgb,var(--accent) 15%,transparent);
   border-radius:5px;transition:width .3s ease}
 .llist li b{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;color:var(--ink);flex:none}
+.llgrid .llist ol{font-size:.86rem}
+/* the bar spans the photo and name only and stops short of the number column, so a value never straddles the bar's edge */
+.llgrid .llist li::before{width:calc((100% - var(--vw,2)*1ch - 12px)*(.62 + .38*var(--wf,0)))}
+.llgrid .llist{padding:12px 8px 14px}
+.llgrid .llist li{gap:5px;padding:4px 5px}
+.llgrid .llist li b{min-width:calc(var(--vw,2)*1ch);text-align:right;font-size:.88rem}
+.llgrid .llist li .lphoto{width:30px;height:30px}
+.llgrid .llist li .llogo,.llgrid .llist li .llogo.wide{width:22px;height:22px;aspect-ratio:auto;object-fit:contain;border-radius:4px}
+.llgrid .llist .pname{font-size:.86rem}
+/* Leaders Full Stats table: fixed layout, every number in one monospaced face */
+table.ldfull{table-layout:fixed;width:100%}
+table.ldfull th,table.ldfull td{padding-left:6px;padding-right:6px}
+table.ldfull th:first-child,table.ldfull td:first-child{padding-left:12px}
+table.ldfull tbody td:not(.lft){font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.84rem;font-variant-numeric:tabular-nums}
+table.ldfull td.tm{overflow:hidden;text-overflow:ellipsis}
+table.ldfull td.tm .tmcell{display:flex;max-width:100%;min-width:0}
+table.ldfull .tmt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.ldfull td:first-child .plcell{max-width:100%}
+table.ldfull td:first-child .pname{overflow:hidden;text-overflow:ellipsis;min-width:0}
+table.ldfull th .ar{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);margin:0;font-size:.5rem;line-height:1}
+table.ldfull th.lft .ar{left:12px;transform:none}
 .llist .ln{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
 .llist .lt{color:var(--muted);font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .llist .lt .pname{display:inline;font-size:inherit;font-weight:600}
@@ -6754,8 +6775,9 @@ const llist = (t, items, fmt, low) => {
      two crammed into a narrow list row, and the second club is who they
      finished the year with */
   const logos = it => logoIcon(it.logo2 || it.logo, '');
-  return `<div class="llist"><h4>${t}</h4><ol>${items.map(it=>
-  `<li style="--w:${w(it.v).toFixed(1)}%">${llistPhotos?llHead(it.n):''}${logos(it)}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
+  const vw = Math.max(2, ...items.map(it=>String(fmt(it.v)).replace(/<[^>]*>/g,'').length));
+  return `<div class="llist"><h4>${t}</h4><ol style="--vw:${vw}">${items.map(it=>
+  `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${llistPhotos?llHead(it.n):''}${logos(it)}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
     it.tm?`<span class="lt">${it.tmh||it.tm}</span>`:''}</span><b>${fmt(it.v)}</b></li>`).join('')}</ol></div>`;
 };
 
@@ -6844,27 +6866,32 @@ function renderLeaders(){
       return leadSortDir*(x-y);
     });
     const fullCell = (r,k,t) => {
-      if(k==='team') return `<span class="tmcell">${r.logo2 && r.logo && r.logo2!==r.logo ? logoIcon(r.logo,'')+logoIcon(r.logo2,'') : logoIcon(r.logo2 || r.logo, '')}${r.teamHTML||r.teamLabel||''}</span>`;
+      if(k==='team') return `<span class="tmcell">${r.logo2 && r.logo && r.logo2!==r.logo ? logoIcon(r.logo,'')+logoIcon(r.logo2,'') : logoIcon(r.logo2 || r.logo, '')}<span class="tmt">${r.teamHTML||r.teamLabel||''}</span></span>`;
       const v = r[k];
       if(t==='r') return (k==='ERA'||k==='WHIP'||k==='K9') ? two(v) : rate(v);
       if(k==='IP') return ipStr(Math.round(v*3));
       return isFinite(v) ? String(v) : '—';
     };
+    /* fixed column widths so nothing resizes when you switch year, phase or team: the player column is a set
+       width, each stat column is one of three widths, and the team column takes whatever is left */
+    const colW = ([k,l,t]) => k==='name' ? 200 : k==='team' ? 0 : t==='r' ? 60 : (k==='OPS+'||k==='ERA+'||k==='IP'||k==='FLD%') ? 56 : 44;
+    const colgroup = '<colgroup>'+cols.map(c=>{ const w=colW(c); return w ? `<col style="width:${w}px">` : '<col>'; }).join('')+'</colgroup>';
+    const minW = 230 + cols.reduce((a,c)=>a+colW(c),0);
     const th = cols.map(([k,label,t])=>{
       const on = k===leadSortKey;
       return `<th class="${on?'sorted':''} ${t==='r'?'mono':''} ${t==='s'?'lft':''}" data-k="${k}">${label}${on?`<span class="ar">${leadSortDir<0?'▼':'▲'}</span>`:''}</th>`;
     }).join('');
     const body = rows.map(r=>'<tr>'+cols.map(([k,label,t],i)=>{
       if(i===0) return `<td class="lft"><span class="plcell">${llistPhotos?llHead(r.name):''}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button></span></td>`;
-      return `<td class="${t==='r'?'mono':''} ${t==='s'?'lft tm':''}">${fullCell(r,k,t)}</td>`;
+      return `<td class="${t==='r'?'mono':''} ${t==='s'?'lft tm':''}"${t==='s'?` title="${esc(r.teamLabel||'')}"`:''}>${fullCell(r,k,t)}</td>`;
     }).join('')+'</tr>').join('');
     return `<div class="segs" role="group" aria-label="Stat group">
       <button data-lm="bat" aria-pressed="${leadMode==='bat'}">Batting</button>
       <button data-lm="pit" aria-pressed="${leadMode==='pit'}">Pitching</button>
       <button data-lm="fld" aria-pressed="${leadMode==='fld'}">Fielding</button>
     </div>
-    <div class="tscroll"><table class="dir">
-      <thead><tr>${th}</tr></thead>
+    <div class="tscroll"><table class="dir ldfull" style="min-width:${minW}px">
+      ${colgroup}<thead><tr>${th}</tr></thead>
       <tbody>${body || '<tr><td colspan="'+cols.length+'" class="empty">No players match.</td></tr>'}</tbody>
     </table></div>`;
   };
