@@ -8541,6 +8541,94 @@ function exBracket(ev){
     <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n) after a score: Home Run Derby shootout &nbsp;·&nbsp; (2–0): Championship series score.</p>
     ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${g.star?'*':''}${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
 }
+/* Winter Classic page only: a light flurry falls, pools along the bottom of the window, melts, and "V00B" writes itself
+   out where it was before fading away. One pass, about eleven seconds, never blocks clicks, skipped for reduced motion. */
+let _snowRun = null;
+function winterSnow(){
+  if(_snowRun || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const cv = document.createElement('canvas');
+  cv.setAttribute('aria-hidden','true');
+  cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:60';
+  document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  let W = innerWidth, H = innerHeight;
+  const size = () => { W = innerWidth; H = innerHeight; cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); };
+  size();
+  const ctx = cv.getContext('2d');
+  const T_FALL = 2600, T_MELT0 = 5800, T_MELT1 = 7600, T_WRITE0 = 7400, T_WRITE1 = 9800, T_FADE0 = 10800, T_END = 12000;
+  const COLS = Math.ceil(W/4) + 2, bank = new Float32Array(COLS);          // snow depth per 4px column
+  const flakes = []; let spawned = 0, last = performance.now(), t0 = last, acc = 0;
+  const FLAKES = Math.round(Math.min(70, Math.max(34, W/18)));              // a light flurry, roughly a tenth of a real snowfall
+  const spawn = () => flakes.push({x:Math.random()*W, y:-8, r:1.6+Math.random()*2.4, vy:H/(2.2+Math.random()*.8),
+    ph:Math.random()*6.28, sw:8+Math.random()*16, fr:.5+Math.random()*.9});
+  const land = x => {                                                         // a landed flake raises a soft mound
+    const c = x/4, s = 11, amp = 11;
+    for(let i=Math.max(0,Math.floor(c-s*2.5)); i<Math.min(COLS,Math.ceil(c+s*2.5)); i++) bank[i] += amp*Math.exp(-((i-c)*(i-c))/(2*s*s));
+  };
+  const ease = p => p<0 ? 0 : p>1 ? 1 : p*p*(3-2*p);
+  const word = ['V','0','0','B'], wcol = ['#002D72','#002D72','#002D72','#FF5910'];
+  const dark = () => document.documentElement.dataset.theme==='dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const stop = () => { _snowRun = null; removeEventListener('resize', size); cv.remove(); };
+  _snowRun = stop; addEventListener('resize', size);
+  const frame = now => {
+    if(_snowRun!==stop) return;
+    if(!/^#\/exhibition\/winter-classic-2026/.test(location.hash)) return stop();     // left the page
+    const t = now - t0, dt = Math.min(.05, (now-last)/1000); last = now;
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+    const global = t < T_FADE0 ? 1 : 1 - ease((t-T_FADE0)/(T_END-T_FADE0));
+    ctx.globalAlpha = global;
+    // spawn during the fall phase
+    if(t < T_FALL && spawned < FLAKES){ acc += dt*FLAKES/(T_FALL/1000)*1.15; while(acc>=1 && spawned<FLAKES){ spawn(); spawned++; acc--; } }
+    // melt factor: 0 = full snow, 1 = gone
+    const melt = ease((t-T_MELT0)/(T_MELT1-T_MELT0));
+    const floorAt = x => H - (bank[Math.min(COLS-1,Math.max(0,Math.round(x/4)))] * (1-melt));
+    const wasDark = dark();
+    // flakes
+    ctx.lineWidth = 1; ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.0)' : 'rgba(95,125,175,.75)';
+    for(let i=flakes.length-1;i>=0;i--){ const f = flakes[i];
+      f.y += f.vy*dt; f.ph += f.fr*dt*2; const x = f.x + Math.sin(f.ph)*f.sw;
+      if(f.y >= floorAt(x) - f.r*.4 && !f.done){ f.done = true; land(x); flakes.splice(i,1); continue; }
+      ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
+    // the snow bank
+    if(melt < 1){
+      ctx.beginPath(); ctx.moveTo(0,H);
+      for(let i=0;i<COLS;i++) ctx.lineTo(i*4, H - bank[i]*(1-melt));
+      ctx.lineTo(W,H); ctx.closePath();
+      const gr = ctx.createLinearGradient(0,H-70,0,H);
+      gr.addColorStop(0, `rgba(255,255,255,${1-melt*.55})`); gr.addColorStop(1, `rgba(${Math.round(226-melt*30)},${Math.round(236-melt*18)},${Math.round(248)},${1-melt*.4})`);
+      ctx.save(); if(!wasDark){ ctx.shadowColor = 'rgba(70,100,155,.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = -2; }
+      ctx.fillStyle = gr; ctx.fill(); ctx.restore();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.35)' : 'rgba(110,140,185,.6)'; ctx.stroke();
+    }
+    // meltwater film under the bank, fading with it
+    const wet = Math.sin(Math.PI*Math.min(1, Math.max(0, (t-T_MELT0)/(T_WRITE0+500-T_MELT0))));
+    if(wet > 0){ const wg = ctx.createLinearGradient(0,H-9,0,H); wg.addColorStop(0,'rgba(150,185,230,0)'); wg.addColorStop(1,`rgba(150,185,230,${.5*wet})`);
+      ctx.fillStyle = wg; ctx.fillRect(0,H-9,W,9); }
+    // V00B writes itself out once the snow is gone
+    if(t >= T_WRITE0){
+      const fs = Math.round(Math.min(W*.2, 190, H*.3)), gap = fs*.06;
+      ctx.font = `700 ${fs}px Oswald, "Arial Narrow", Impact, sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+      const ws = word.map(c=>ctx.measureText(c).width), total = ws.reduce((a,b)=>a+b,0) + gap*3;
+      let x = (W-total)/2; const y = H - Math.max(26, H*.07);
+      const per = (T_WRITE1-T_WRITE0)/ (word.length*.6+.55);
+      word.forEach((c,i)=>{
+        const p = (t - T_WRITE0 - i*per*.6)/per, d = Math.min(1, Math.max(0, p));
+        if(d>0){
+          const L = fs*3.2;
+          ctx.save(); ctx.lineWidth = Math.max(2, fs*.028); ctx.strokeStyle = wcol[i];
+          ctx.setLineDash([L, L]); ctx.lineDashOffset = L*(1-ease(d)); ctx.strokeText(c, x, y); ctx.restore();
+          const fa = ease((d-.55)/.45);
+          if(fa>0){ ctx.save(); ctx.globalAlpha = global*fa; ctx.fillStyle = wcol[i]; ctx.fillText(c, x, y); ctx.restore(); }
+        }
+        x += ws[i] + gap;
+      });
+    }
+    ctx.globalAlpha = 1;
+    if(t >= T_END) return stop();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 function renderExhibition(id){
   const ev = EXHIBS.find(e=>e.id===id);
   if(!ev){ location.hash='#/games'; return; }
@@ -8597,6 +8685,7 @@ function renderExhibition(id){
     inn.style.zoom = 1; const z = Math.min(1.7, Math.max(1, br.clientWidth / parseInt(inn.style.width))); inn.style.zoom = z; };
   window.removeEventListener('resize', window._exFit || fitBrk); window._exFit = fitBrk; window.addEventListener('resize', fitBrk); fitBrk();
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
+  if(id==='winter-classic-2026') winterSnow();
 }
 function renderGames(){
   setNav('games');
