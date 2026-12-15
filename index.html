@@ -2787,6 +2787,9 @@ function teamCell(d){
   if(d.tot) return `<span class="ntm">${d.nTeams}TM</span>`;
   if(!d.team) return '—';
   return d.team.split(' / ').map(full => {
+      /* an exhibition-event team (Peter², V00B…) links to that event's page */
+      const xe = d.type==='Exhib' && EXHIBS.find(e=>e.year===d.year && (e.teams||[]).some(t=>t.name===full));
+      if(xe) return `<a class="pname" href="#/exhibition/${esc(xe.id)}">${esc(full)}</a>`;
       if(TEAMS[full]) return `<button class="pname" data-t="${esc(full)}">${esc(histName(full, d.year))}</button>`;
       if(full==='Brookside Beavers') return `<button class="pname" data-beavers>${esc(full)}</button>`;
       return esc(full);
