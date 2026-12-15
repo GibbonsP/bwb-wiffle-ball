@@ -8794,6 +8794,14 @@ function hrdShootout(g){
     <div class="hrd-key"><span class="hrd-dot hr sm"></span> Home run <span class="hrd-dot sm"></span> No home run${so.first?` &nbsp;·&nbsp; ${esc(so.first)} swung first each round; the dashed circle is the extra round`:''}</div>
     <div class="hrd-key">The shootout only decides who advances. It does not count toward the line score or any player or team stats.</div></div>`;
 }
+/* box score header label: for an exhibition tournament game, the event (linked to its page) and the bracket round, e.g. "Winners Round 1" */
+function exBoxLabel(g){
+  const ev = g.phase==='Exhib' ? EXHIBS.find(e=>e.name===g.div) : null;
+  if(!ev) return esc(g.div);
+  let rd = '';
+  (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(g.gid)) rd = b.label==='Championship' ? 'Championship' : b.label.replace(' bracket','')+' '+x.round; }));
+  return `<a href="#/exhibition/${esc(ev.id)}">${esc(g.div)}</a>${rd?` · <b>${esc(rd)}</b>`:''}`;
+}
 function boxScore(gid){
   const g=GAMES[gid];
   if(!g){ location.hash='#/games'; return; }
@@ -8819,7 +8827,7 @@ function boxScore(gid){
   app.innerHTML=`
     <button class="back" id="back">← All games</button>
     <div class="phead"><h2>${muTeam(g.away.team,yr)}<span class="vs">${a}–${hh}</span>${muTeam(g.home.team,yr)}</h2></div>
-    <p class="pmeta">${esc(g.div)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${(k=>k?` · <a href="#/series/${yr}/${k}">Full series →</a>`:'')(g.phase==='Playoffs' ? playoffSeriesKey(gid, yr) : regSeriesIndex().byGid[gid])}</p>
+    <p class="pmeta">${exBoxLabel(g)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${(k=>k?` · <a href="#/series/${yr}/${k}">Full series →</a>`:'')(g.phase==='Playoffs' ? playoffSeriesKey(gid, yr) : regSeriesIndex().byGid[gid])}</p>
     ${lineScore(g, yr)}
     ${g.so ? hrdShootout(g) : ''}
     <div class="bxgrid">${boxSide(g,'away',yr)}${boxSide(g,'home',yr)}</div>
