@@ -8544,7 +8544,7 @@ function renderExhibition(id){
     if(kind==='bat'){
       rows.forEach(r=>{ r.PA = r.AB+r.BB+r.HBP; });
       rows.sort((a,b)=>(ops(b)||0)-(ops(a)||0) || b.PA-a.PA);
-      const C = [['G','G'],['PA','PA'],['AB','AB'],['R','R'],['H','H'],['2B','2B'],['3B','3B'],['HR','HR'],['RBI','RBI'],['BB','BB'],['K','K'],['SB','SB']];
+      const C = [['G','G'],['PA','PA'],['AB','AB'],['R','R'],['H','H'],['2B','2B'],['3B','3B'],['HR','HR'],['RBI','RBI'],['BB','BB'],['K','K']];
       const R = [['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops]];
       const plus = r => { const v = opsPlusFor(r, [{year:+ev.year, pa:r.PA, post:false}]); return isFinite(v) ? String(v) : '\u2014'; };
       return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}${R.map(c=>`<th>${c[0]}</th>`).join('')}<th>OPS+</th></tr></thead>
