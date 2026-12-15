@@ -1850,6 +1850,27 @@ details .tscroll{border:0;box-shadow:none;border-radius:0}
   width:var(--w,0%);background:color-mix(in srgb,var(--accent) 15%,transparent);
   border-radius:5px;transition:width .3s ease}
 .llist li b{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;color:var(--ink);flex:none}
+.llgrid .llist ol{font-size:.86rem}
+/* the bar spans the photo and name only and stops short of the number column, so a value never straddles the bar's edge */
+.llgrid .llist li::before{width:calc((100% - var(--vw,2)*1ch - 12px)*(.62 + .38*var(--wf,0)))}
+.llgrid .llist{padding:12px 8px 14px}
+.llgrid .llist li{gap:5px;padding:4px 5px}
+.llgrid .llist li b{min-width:calc(var(--vw,2)*1ch);text-align:right;font-size:.88rem}
+.llgrid .llist li .lphoto{width:30px;height:30px}
+.llgrid .llist li .llogo,.llgrid .llist li .llogo.wide{width:22px;height:22px;aspect-ratio:auto;object-fit:contain;border-radius:4px}
+.llgrid .llist .pname{font-size:.86rem}
+/* Leaders Full Stats table: fixed layout, every number in one monospaced face */
+table.ldfull{table-layout:fixed;width:100%}
+table.ldfull th,table.ldfull td{padding-left:6px;padding-right:6px}
+table.ldfull th:first-child,table.ldfull td:first-child{padding-left:12px}
+table.ldfull tbody td:not(.lft){font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.84rem;font-variant-numeric:tabular-nums}
+table.ldfull td.tm{overflow:hidden;text-overflow:ellipsis}
+table.ldfull td.tm .tmcell{display:flex;max-width:100%;min-width:0}
+table.ldfull .tmt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.ldfull td:first-child .plcell{max-width:100%}
+table.ldfull td:first-child .pname{overflow:hidden;text-overflow:ellipsis;min-width:0}
+table.ldfull th .ar{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);margin:0;font-size:.5rem;line-height:1}
+table.ldfull th.lft .ar{left:12px;transform:none}
 .llist .ln{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
 .llist .lt{color:var(--muted);font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .llist .lt .pname{display:inline;font-size:inherit;font-weight:600}
@@ -6760,8 +6781,9 @@ const llist = (t, items, fmt, low) => {
      two crammed into a narrow list row, and the second club is who they
      finished the year with */
   const logos = it => logoIcon(it.logo2 || it.logo, '');
-  return `<div class="llist"><h4>${t}</h4><ol>${items.map(it=>
-  `<li style="--w:${w(it.v).toFixed(1)}%">${llistPhotos?llHead(it.n):''}${logos(it)}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
+  const vw = Math.max(2, ...items.map(it=>String(fmt(it.v)).replace(/<[^>]*>/g,'').length));
+  return `<div class="llist"><h4>${t}</h4><ol style="--vw:${vw}">${items.map(it=>
+  `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${llistPhotos?llHead(it.n):''}${logos(it)}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
     it.tm?`<span class="lt">${it.tmh||it.tm}</span>`:''}</span><b>${fmt(it.v)}</b></li>`).join('')}</ol></div>`;
 };
 
@@ -6850,27 +6872,32 @@ function renderLeaders(){
       return leadSortDir*(x-y);
     });
     const fullCell = (r,k,t) => {
-      if(k==='team') return `<span class="tmcell">${r.logo2 && r.logo && r.logo2!==r.logo ? logoIcon(r.logo,'')+logoIcon(r.logo2,'') : logoIcon(r.logo2 || r.logo, '')}${r.teamHTML||r.teamLabel||''}</span>`;
+      if(k==='team') return `<span class="tmcell">${r.logo2 && r.logo && r.logo2!==r.logo ? logoIcon(r.logo,'')+logoIcon(r.logo2,'') : logoIcon(r.logo2 || r.logo, '')}<span class="tmt">${r.teamHTML||r.teamLabel||''}</span></span>`;
       const v = r[k];
       if(t==='r') return (k==='ERA'||k==='WHIP'||k==='K9') ? two(v) : rate(v);
       if(k==='IP') return ipStr(Math.round(v*3));
       return isFinite(v) ? String(v) : '—';
     };
+    /* fixed column widths so nothing resizes when you switch year, phase or team: the player column is a set
+       width, each stat column is one of three widths, and the team column takes whatever is left */
+    const colW = ([k,l,t]) => k==='name' ? 200 : k==='team' ? 0 : t==='r' ? 60 : (k==='OPS+'||k==='ERA+'||k==='IP'||k==='FLD%') ? 56 : 44;
+    const colgroup = '<colgroup>'+cols.map(c=>{ const w=colW(c); return w ? `<col style="width:${w}px">` : '<col>'; }).join('')+'</colgroup>';
+    const minW = 230 + cols.reduce((a,c)=>a+colW(c),0);
     const th = cols.map(([k,label,t])=>{
       const on = k===leadSortKey;
       return `<th class="${on?'sorted':''} ${t==='r'?'mono':''} ${t==='s'?'lft':''}" data-k="${k}">${label}${on?`<span class="ar">${leadSortDir<0?'▼':'▲'}</span>`:''}</th>`;
     }).join('');
     const body = rows.map(r=>'<tr>'+cols.map(([k,label,t],i)=>{
       if(i===0) return `<td class="lft"><span class="plcell">${llistPhotos?llHead(r.name):''}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button></span></td>`;
-      return `<td class="${t==='r'?'mono':''} ${t==='s'?'lft tm':''}">${fullCell(r,k,t)}</td>`;
+      return `<td class="${t==='r'?'mono':''} ${t==='s'?'lft tm':''}"${t==='s'?` title="${esc(r.teamLabel||'')}"`:''}>${fullCell(r,k,t)}</td>`;
     }).join('')+'</tr>').join('');
     return `<div class="segs" role="group" aria-label="Stat group">
       <button data-lm="bat" aria-pressed="${leadMode==='bat'}">Batting</button>
       <button data-lm="pit" aria-pressed="${leadMode==='pit'}">Pitching</button>
       <button data-lm="fld" aria-pressed="${leadMode==='fld'}">Fielding</button>
     </div>
-    <div class="tscroll"><table class="dir">
-      <thead><tr>${th}</tr></thead>
+    <div class="tscroll"><table class="dir ldfull" style="min-width:${minW}px">
+      ${colgroup}<thead><tr>${th}</tr></thead>
       <tbody>${body || '<tr><td colspan="'+cols.length+'" class="empty">No players match.</td></tr>'}</tbody>
     </table></div>`;
   };
@@ -8530,7 +8557,8 @@ function renderExhibition(id){
     ${ev.bracket ? `<h3 class="hsub">Bracket</h3>${exBracket(ev)}` : ''}
     <h3 class="hsub">Tournament stats</h3>
     <div class="exstats"><div class="segs post" role="group" aria-label="Stat type"><button data-exs="bat" aria-pressed="true">Hitting</button><button data-exs="pit" aria-pressed="false">Pitching</button></div>
-    <div id="exStatBody"></div></div>
+    <div id="exStatBody"></div>
+    <p class="note exbk-key" style="margin-top:0;border-top:0;padding-top:0">OPS+ and ERA+ compare each player to the ${esc(ev.year)} regular-season league average (100 is average).</p></div>
     <p class="note">${games.length ? `${games.length} game${games.length===1?'':'s'} played.` : 'Scores, box scores and stats will be added as the games are logged.'}</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   /* tournament stats: every player's box-score lines summed across the event's games (shootouts are never in the data) */
@@ -8549,14 +8577,15 @@ function renderExhibition(id){
     if(kind==='bat'){
       rows.forEach(r=>{ r.PA = r.AB+r.BB+r.HBP; });
       rows.sort((a,b)=>(ops(b)||0)-(ops(a)||0) || b.PA-a.PA);
-      const C = [['G','G'],['PA','PA'],['AB','AB'],['R','R'],['H','H'],['2B','2B'],['3B','3B'],['HR','HR'],['RBI','RBI'],['BB','BB'],['K','K'],['SB','SB']];
+      const C = [['G','G'],['PA','PA'],['AB','AB'],['R','R'],['H','H'],['2B','2B'],['3B','3B'],['HR','HR'],['RBI','RBI'],['BB','BB'],['K','K']];
       const R = [['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops]];
-      return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}${R.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(r=>`<tr>${cell(r)}${C.map(c=>`<td>${r[c[1]]}</td>`).join('')}${R.map(c=>`<td>${rate(c[1](r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const plus = r => { const v = opsPlusFor(r, [{year:+ev.year, pa:r.PA, post:false}]); return isFinite(v) ? String(v) : '\u2014'; };
+      return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}${R.map(c=>`<th>${c[0]}</th>`).join('')}<th>OPS+</th></tr></thead>
+        <tbody>${rows.map(r=>`<tr>${cell(r)}${C.map(c=>`<td>${r[c[1]]}</td>`).join('')}${R.map(c=>`<td>${rate(c[1](r))}</td>`).join('')}<td>${plus(r)}</td></tr>`).join('')}</tbody></table></div>`;
     }
     rows.sort((a,b)=>b.IPouts-a.IPouts || a.n.localeCompare(b.n));
-    return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th><th>G</th><th>GS</th><th>W</th><th>L</th><th>SV</th><th>IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th>ERA</th><th>WHIP</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr>${cell(r)}<td>${r.G}</td><td>${r.GS}</td><td>${r.W}</td><td>${r.L}</td><td>${r.SV}</td><td>${ipStr(r.IPouts)}</td><td>${r.pH}</td><td>${r.pR}</td><td>${r.ER}</td><td>${r.pBB}</td><td>${r.pK}</td><td>${two(era(r))}</td><td>${two(whip(r))}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th><th>G</th><th>GS</th><th>W</th><th>L</th><th>SV</th><th>IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th>ERA</th><th>WHIP</th><th>ERA+</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>${cell(r)}<td>${r.G}</td><td>${r.GS}</td><td>${r.W}</td><td>${r.L}</td><td>${r.SV}</td><td>${ipStr(r.IPouts)}</td><td>${r.pH}</td><td>${r.pR}</td><td>${r.ER}</td><td>${r.pBB}</td><td>${r.pK}</td><td>${two(era(r))}</td><td>${two(whip(r))}</td><td>${(v=>isFinite(v)?v:'\u2014')(eraPlusFor(r,[{year:+ev.year, outs:r.IPouts, post:false}]))}</td></tr>`).join('')}</tbody></table></div>`;
   };
   const exBody = document.getElementById('exStatBody');
   const showEx = kind => { exBody.innerHTML = exStat(kind); exBody.querySelectorAll('table.sortable').forEach(makeSortable); app.querySelectorAll('[data-exs]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.exs===kind));
