@@ -8432,8 +8432,8 @@ function exBracket(ev){
   const cardHTML = id => { const g = G[id]; if(!g) return ''; const {x,y} = p(id);
     const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s==null?'':s}</b></div>`;
     const ss = g.ss || [g.sa, g.sb];
-    /* scoreboard order when the home team is known (away on top, home below); otherwise the winner leads */
-    const rows = (g.home && g.home===g.a) ? [[g.b,ss[1],false],[g.a,ss[0],true]] : [[g.a,ss[0],true],[g.b,ss[1],false]];
+    /* bracket order: the home-field team sits on top when known; otherwise the winner leads */
+    const rows = (g.home && g.home===g.b) ? [[g.b,ss[1],false],[g.a,ss[0],true]] : [[g.a,ss[0],true],[g.b,ss[1],false]];
     return `<div class="exbc${id==='gf'?' gf':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</div>`; };
   const mid = (id,side,dy) => { const {x,y} = p(id); return [x+(side==='r'?W:0), y+(dy==null?Hh/2:dy)]; };
   const path = (pts,dash) => `<path d="${pts.map((q,i)=>(i?'L':'M')+q[0]+','+q[1]).join(' ')}"${dash?' class="d"':''}/>`;
