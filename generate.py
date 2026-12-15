@@ -5018,14 +5018,17 @@ function detail(name){
   const hasPost = cp.G_bat>0 || cp.G_pit>0;
   const rYrs = pl.years;
 
-  const opsp = opsPlusFor(cr, careerWeights(pl, false));
-  const hitCard = `<div class="split"><h4>Career Hitting</h4>
-    ${cr.G_bat ? `<div class="line">${slash(cr)}</div>
-      <div class="sub">${cr.HR} HR · ${cr.RBI} RBI${isFinite(opsp)?` · ${opsp} <span title="100 = league average for the seasons played, weighted by PA">OPS+</span>`:''}</div>`
+  /* a player with no regular-season games yet (only exhibition appearances, e.g. a first Winter Classic) has the cards run off his all-phase career instead */
+  const exOnly = !cr.G_bat && !cr.G_pit && (pl.career.G_bat>0 || pl.career.G_pit>0);
+  const cc = exOnly ? pl.career : cr;
+  const opsp = exOnly ? NaN : opsPlusFor(cr, careerWeights(pl, false));
+  const hitCard = `<div class="split"><h4>${exOnly?'Exhibition':'Career'} Hitting</h4>
+    ${cc.G_bat ? `<div class="line">${slash(cc)}</div>
+      <div class="sub">${cc.HR} HR · ${cc.RBI} RBI${isFinite(opsp)?` · ${opsp} <span title="100 = league average for the seasons played, weighted by PA">OPS+</span>`:''}</div>`
       : `<div class="line">—</div><div class="sub">No appearances</div>`}</div>`;
-  const pitCard = `<div class="split po"><h4>Career Pitching</h4>
-    ${cr.G_pit ? `<div class="line">${wl(cr)}, ${two(era(cr))} ERA</div>
-      <div class="sub">${cr.pK} K · ${two(whip(cr))} WHIP · ${ipStr(cr.IPouts)} IP</div>`
+  const pitCard = `<div class="split po"><h4>${exOnly?'Exhibition':'Career'} Pitching</h4>
+    ${cc.G_pit ? `<div class="line">${wl(cc)}, ${two(era(cc))} ERA</div>
+      <div class="sub">${cc.pK} K · ${two(whip(cc))} WHIP · ${ipStr(cc.IPouts)} IP</div>`
       : `<div class="line">—</div><div class="sub">No appearances</div>`}</div>`;
 
   const overviewHTML = `${teamHistoryCircles(pl)}
@@ -5056,6 +5059,7 @@ function detail(name){
     .filter(([t,,c])=> t==='Regular' || t==='Playoffs' || c.none ||
       (c.stats||'').trim() || (c.splits||'').trim() || (c.log||'').trim());
   if(!tabs.some(t=>t[0]===playerTab)) playerTab = 'Regular';
+  if(playerTab==='Regular' && exOnly){ const alt = tabs.find(t=>t[0]!=='Regular' && t[0]!=='Playoffs' && ((t[2].stats||'').trim() || (t[2].log||'').trim())); if(alt) playerTab = alt[0]; }
   const active = tabs.find(t=>t[0]===playerTab) || tabs[0];
   const tabBar = `<div class="subtabs" role="group" aria-label="Section">
     ${tabs.map(([k,label])=>`<button data-pt="${k}" aria-pressed="${playerTab===k}">${esc(label)}</button>`).join('')}
@@ -5110,7 +5114,7 @@ function detail(name){
         <h2>${esc(name)}</h2>
         ${curLogo?`<img loading="lazy" decoding="async" class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
       </div>
-      <span class="yrs">${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}</span>
+      <span class="yrs">${exOnly ? `Exhibition · ${yearRanges([...new Set(pl.seasons.map(r=>r.year))].sort((a,b)=>a-b))} · ${pl.career.G_bat} G` : `${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}`}</span>
       ${editBtn('Edit seasons','editSeasonsBtn')}
       ${editBtn('Edit photo','editPhotoBtn')}
     </div>
