@@ -368,6 +368,16 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a}
 .apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
 .apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
+.exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
+.exbr{display:flex;flex-direction:column;gap:8px;margin:0 0 20px;max-width:720px}
+.exbg{display:grid;grid-template-columns:96px 1fr 44px 1fr;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.exbr-r{font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.exbt{display:flex;justify-content:space-between;gap:10px;font-weight:500;color:var(--muted)}
+.exbt.win{font-weight:800;color:var(--ink)}
+.exbt b{font-variant-numeric:tabular-nums}
+.exbv{text-align:center;font-size:.78rem;color:var(--muted);font-weight:700}
+.exbn{grid-column:1/-1;margin:2px 0 0;font-size:.8rem;color:var(--muted)}
+@media (max-width:560px){.exbg{grid-template-columns:1fr 38px 1fr}.exbr-r{grid-column:1/-1}}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .apill.ice .apop{text-shadow:none}
 .snowf{color:#4fa6dd;font-size:1.1em;line-height:1}
@@ -8417,7 +8427,11 @@ function renderExhibition(id){
     <h3 class="hsub">Teams</h3>
     <div class="exteams">${ev.teams.map(t=>`<div class="exteam"><h4>${esc(t.name)}</h4>
       <ul>${t.players.map(n=>`<li>${pl(n)}</li>`).join('')}</ul></div>`).join('')}</div>
-    <p class="note">${games.length ? `${games.length} game${games.length===1?'':'s'} played.` : 'Games, box scores and stats will be added once the tournament is played.'}</p>`;
+    ${ev.champion ? `<p class="exchamp"><span class="snowf">\u2744\uFE0E</span> <b>Champions: ${esc(ev.champion)}</b>${(ev.teams.find(t=>t.name===ev.champion)||{players:[]}).players.length ? ' \u00b7 '+ev.teams.find(t=>t.name===ev.champion).players.map(pl).join(' & ') : ''}</p>` : ''}
+    ${(ev.bracket||[]).map(br=>`<h3 class="hsub">${esc(br.label)}</h3><div class="exbr">${br.games.map(g=>{
+      const sc = (x,s) => `<span class="exbt${g.w===x?' win':''}">${esc(x)}${s!=null?`<b>${s}</b>`:''}</span>`;
+      return `<div class="exbg"><span class="exbr-r">${esc(g.round)}</span>${sc(g.a,g.sa)}<span class="exbv">${g.mid ? esc(g.mid) : (g.sa!=null && g.sb!=null ? '\u2013' : 'def.')}</span>${sc(g.b,g.sb)}${g.note?`<p class="exbn">${esc(g.note)}</p>`:''}</div>`; }).join('')}</div>`).join('')}
+    <p class="note">${games.length ? `${games.length} game${games.length===1?'':'s'} played.` : 'Scores, box scores and stats will be added as the games are logged.'}</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
 }
