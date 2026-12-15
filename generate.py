@@ -375,6 +375,33 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exbrk svg path{fill:none;stroke:var(--line-strong);stroke-width:1.6}
 .exbrk svg path.d{stroke-dasharray:5 4;stroke:var(--muted)}
 .exbc{position:absolute;box-sizing:border-box;background:var(--card);border:1px solid var(--line-strong);border-radius:7px;overflow:visible}
+.hrd{margin:18px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.hrd-h{font-weight:800;color:var(--ink);font-size:.95rem;margin-bottom:12px}
+.hrd-h span{font-weight:500;color:var(--muted);margin-left:8px}
+.hrd-body{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hrd-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.hrd-side.r{align-items:flex-end}
+.hrd-team{font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:baseline}
+.hrd-side.r .hrd-team{flex-direction:row-reverse}
+.hrd-side.win .hrd-team{color:var(--ink);font-weight:800}
+.hrd-team b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.hrd-row{display:flex;gap:0;align-items:flex-start}
+.hrd-dot{position:relative;width:30px;height:30px;border-radius:50%;background:#d1332f;box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.3);display:inline-block;flex:none}
+.hrd-dot.hr{background:#2fa84f}
+.hrd-dot.sm{width:11px;height:11px;vertical-align:middle;margin:0 4px 0 10px;box-shadow:none}
+.hrd-dot.ex{outline:2px dashed var(--muted);outline-offset:2px}
+.hrd-c{display:flex;flex-direction:column;align-items:center;width:50px;gap:3px}
+.hrd-c i{font-style:normal;font-size:.62rem;color:var(--muted);font-weight:800;margin-top:3px}
+.hrd-c em{font-style:normal;font-size:.66rem;color:var(--ink);font-weight:600;max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrd-dot.ex{margin:0}
+.hrd-x{color:var(--muted);font-weight:800;font-size:.8rem;margin:7px 0 0;align-self:flex-start}
+.hrd-vs{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.hrd-side .hrd-row{margin-bottom:6px;gap:0}
+.hrd-key{font-size:.74rem;color:var(--muted);margin-top:10px}
+.hrd-key .hrd-dot.sm:first-child{margin-left:0}
+@media (max-width:640px){.hrd-body{flex-direction:column;align-items:flex-start}.hrd-side.r{align-items:flex-start}.hrd-side.r .hrd-team{flex-direction:row}}
+.exbc.lnk{display:block;color:inherit;text-decoration:none;cursor:pointer}
+.exbc.lnk:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .exbc-h{position:absolute;left:2px;top:-15px;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap}
 .exbc-r{height:25px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 9px;font-size:.84rem;color:var(--muted);font-weight:500}
 .exbc-r+.exbc-r{border-top:1px solid var(--line)}
@@ -3506,8 +3533,8 @@ async function saveDB(){
 /* ---- player season-row editor ---- */
 function recomputePlayer(pl){
   const live = pl.seasons.filter(s=>!s.split);
-  pl.career = sumRows(live);
   pl.careerReg = sumRows(live.filter(s=>s.type==='Regular'));
+  pl.career = pl.careerReg;   /* career totals = official regular-season games only; every other type has its own category */
   pl.careerPO = sumRows(live.filter(s=>s.type==='Playoffs'));
   pl.years = [...new Set(pl.seasons.map(s=>s.year))].sort((a,b)=>a-b);
   const tby = {};
@@ -4991,14 +5018,18 @@ function detail(name){
   const hasPost = cp.G_bat>0 || cp.G_pit>0;
   const rYrs = pl.years;
 
-  const opsp = opsPlusFor(cr, careerWeights(pl, false));
-  const hitCard = `<div class="split"><h4>Career Hitting</h4>
-    ${cr.G_bat ? `<div class="line">${slash(cr)}</div>
-      <div class="sub">${cr.HR} HR · ${cr.RBI} RBI${isFinite(opsp)?` · ${opsp} <span title="100 = league average for the seasons played, weighted by PA">OPS+</span>`:''}</div>`
+  /* a player with no regular-season games yet (only exhibition appearances, e.g. a first Winter Classic) has the cards run off his all-phase career instead */
+  const exSum = sumRows(pl.seasons.filter(s=>s.type==='Exhib'));
+  const exOnly = !cr.G_bat && !cr.G_pit && (exSum.G_bat>0 || exSum.G_pit>0);
+  const cc = exOnly ? exSum : cr;
+  const opsp = exOnly ? NaN : opsPlusFor(cr, careerWeights(pl, false));
+  const hitCard = `<div class="split"><h4>${exOnly?'Exhibition':'Career'} Hitting</h4>
+    ${cc.G_bat ? `<div class="line">${slash(cc)}</div>
+      <div class="sub">${cc.HR} HR · ${cc.RBI} RBI${isFinite(opsp)?` · ${opsp} <span title="100 = league average for the seasons played, weighted by PA">OPS+</span>`:''}</div>`
       : `<div class="line">—</div><div class="sub">No appearances</div>`}</div>`;
-  const pitCard = `<div class="split po"><h4>Career Pitching</h4>
-    ${cr.G_pit ? `<div class="line">${wl(cr)}, ${two(era(cr))} ERA</div>
-      <div class="sub">${cr.pK} K · ${two(whip(cr))} WHIP · ${ipStr(cr.IPouts)} IP</div>`
+  const pitCard = `<div class="split po"><h4>${exOnly?'Exhibition':'Career'} Pitching</h4>
+    ${cc.G_pit ? `<div class="line">${wl(cc)}, ${two(era(cc))} ERA</div>
+      <div class="sub">${cc.pK} K · ${two(whip(cc))} WHIP · ${ipStr(cc.IPouts)} IP</div>`
       : `<div class="line">—</div><div class="sub">No appearances</div>`}</div>`;
 
   const overviewHTML = `${teamHistoryCircles(pl)}
@@ -5029,6 +5060,7 @@ function detail(name){
     .filter(([t,,c])=> t==='Regular' || t==='Playoffs' || c.none ||
       (c.stats||'').trim() || (c.splits||'').trim() || (c.log||'').trim());
   if(!tabs.some(t=>t[0]===playerTab)) playerTab = 'Regular';
+  if(playerTab==='Regular' && exOnly){ const alt = tabs.find(t=>t[0]!=='Regular' && t[0]!=='Playoffs' && ((t[2].stats||'').trim() || (t[2].log||'').trim())); if(alt) playerTab = alt[0]; }
   const active = tabs.find(t=>t[0]===playerTab) || tabs[0];
   const tabBar = `<div class="subtabs" role="group" aria-label="Section">
     ${tabs.map(([k,label])=>`<button data-pt="${k}" aria-pressed="${playerTab===k}">${esc(label)}</button>`).join('')}
@@ -5083,7 +5115,7 @@ function detail(name){
         <h2>${esc(name)}</h2>
         ${curLogo?`<img loading="lazy" decoding="async" class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
       </div>
-      <span class="yrs">${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}</span>
+      <span class="yrs">${exOnly ? `Exhibition · ${yearRanges([...new Set(pl.seasons.map(r=>r.year))].sort((a,b)=>a-b))} · ${exSum.G_bat} G` : `${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}`}</span>
       ${editBtn('Edit seasons','editSeasonsBtn')}
       ${editBtn('Edit photo','editPhotoBtn')}
     </div>
@@ -8436,7 +8468,7 @@ function exBracket(ev){
     const ss = (g.ss || [g.sa, g.sb]).map((v,i)=>(v==null?'':v)+(g.so?`<small class="exso">(${g.so[i]})</small>`:''));
     /* bracket order: the home-field team sits on top when known; otherwise the winner leads */
     const rows = (g.home && g.home===g.b) ? [[g.b,ss[1],false],[g.a,ss[0],true]] : [[g.a,ss[0],true],[g.b,ss[1],false]];
-    return `<div class="exbc${id==='gf'?' gf':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}${g.so?' · SO':''}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</div>`; };
+    return `<${g.gid?`a href="#/g/${g.gid}"`:'div'} class="exbc${id==='gf'?' gf':''}${g.gid?' lnk':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</${g.gid?'a':'div'}>`; };
   const mid = (id,side,dy) => { const {x,y} = p(id); return [x+(side==='r'?W:0), y+(dy==null?Hh/2:dy)]; };
   const path = (pts,dash) => `<path d="${pts.map((q,i)=>(i?'L':'M')+q[0]+','+q[1]).join(' ')}"${dash?' class="d"':''}/>`;
   const elb = (a,b,mx) => [a,[mx,a[1]],[mx,b[1]],b];
@@ -8450,7 +8482,7 @@ function exBracket(ev){
   const wf = p('wbf'), lf = p('lbf'); L.push(path([[wf.x+165,wf.y+Hh],[lf.x+165,lf.y]],true));
   const TW = 520+W+PX*2, TH = 210+Hh+PY*2+20;
   return `<div class="exbrk"><div class="exbrk-in" style="width:${TW}px;height:${TH}px"><svg width="${TW}" height="${TH}" aria-hidden="true">${L.join('')}</svg>${Object.keys(POS).map(cardHTML).join('')}</div></div>
-    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; SO: decided by Home Run Derby shootout (tied games skip extra innings; each team gets 5 swings, alternating, ending early once a team can't catch up).</p>
+    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n): Home Run Derby shootout score.</p>
     ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
 }
 function renderExhibition(id){
@@ -8609,12 +8641,16 @@ const BOX_BAT=[
 /* one chronological order for every running stat: date (or its time when logged), then game id, zero-padded so ids of different lengths compare right */
 const gameOrderKey = g => (g.dt||g.date)+'|'+String(g.gid).padStart(12,'0');
 const _batCache = {};
+/* games a player's to-date AVG/OPS/ERA/decisions run over: same season and phase; for Exhibition, only the same event (the Winter Classic is not the Field Finale) */
+function toDateIds(pl, g){
+  return g.phase==='Exhib' ? GIDS.filter(id=>GAMES[id].phase==='Exhib' && GAMES[id].div===g.div) : ((pl&&pl.gids)||[]);
+}
 function battingToDate(g, b){
-  const yr = g.date.slice(0,4), key = b.n+'|'+yr+'|'+g.phase, pl = P[b.n];
+  const yr = g.date.slice(0,4), key = b.n+'|'+yr+'|'+g.phase+(g.phase==='Exhib'?'|'+g.div:''), pl = P[b.n];
   let list = _batCache[key];
   if(!list){
     list = [];
-    ((pl&&pl.gids)||[]).forEach(id=>{
+    toDateIds(pl,g).forEach(id=>{
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.bat||[]), ...(gg.home.bat||[])].find(x=>x.n===b.n);
@@ -8672,11 +8708,11 @@ const _decCache = {};
    every ERA on the site), built from the logged pitching lines */
 const _eraCache = {};
 function pitEraToDate(g, p){
-  const yr = g.date.slice(0,4), key = p.n+'|'+yr+'|'+g.phase, pl = P[p.n];
+  const yr = g.date.slice(0,4), key = p.n+'|'+yr+'|'+g.phase+(g.phase==='Exhib'?'|'+g.div:''), pl = P[p.n];
   let list = _eraCache[key];
   if(!list){
     list = [];
-    ((pl&&pl.gids)||[]).forEach(id=>{
+    toDateIds(pl,g).forEach(id=>{
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.pit||[]), ...(gg.home.pit||[])].find(x=>x.n===p.n);
@@ -8693,11 +8729,11 @@ function pitEraToDate(g, p){
 function decisionTag(g, p){
   if(!(p.w>0 || p.l>0 || p.sv>0)) return '';
   const pl = P[p.n], yr = g.date.slice(0,4);
-  const key = p.n+'|'+yr+'|'+g.phase;
+  const key = p.n+'|'+yr+'|'+g.phase+(g.phase==='Exhib'?'|'+g.div:'');
   let list = _decCache[key];
   if(!list){
     list = [];
-    ((pl&&pl.gids)||[]).forEach(id=>{
+    toDateIds(pl,g).forEach(id=>{
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.pit||[]), ...(gg.home.pit||[])].find(x=>x.n===p.n);
@@ -8759,6 +8795,24 @@ function lineScore(g, yr){
     <th class="mono b">R</th><th class="mono">H</th><th class="mono">E</th></tr></thead><tbody>
     ${rw(g.away.team,g.away,g.away.R>g.home.R)}${rw(g.home.team,g.home,g.home.R>g.away.R,g.home.R>g.away.R)}</tbody></table></div>`;
 }
+/* Home Run Derby shootout graphic: 5 swings per team plus extra rounds; green = home run, red = no home run */
+function hrdShootout(g){
+  const so=g.so, tot=a=>a.reduce((x,y)=>x+y,0), sa=tot(so.away), sh=tot(so.home);
+  const last = n => n ? n.split(' ').slice(-1)[0] : '';
+  const side=(team,seq,by,win,cls)=>`<div class="hrd-side ${cls}${win?' win':''}"><div class="hrd-team">${esc(team)}<b>${tot(seq)}</b></div><div class="hrd-row">${seq.map((v,i)=>`${i===5?'<span class="hrd-x" title="Extra round">+</span>':''}<span class="hrd-c"><span class="hrd-dot${v?' hr':''}${i>=5?' ex':''}" title="Round ${i+1}: ${esc((by||[])[i]||'')} – ${v?'home run':'no home run'}"></span><i>${i+1}</i><em>${esc(last((by||[])[i]))}</em></span>`).join('')}</div></div>`;
+  return `<div class="hrd"><div class="hrd-h">Home Run Derby shootout <span>${esc(so.winner)} wins ${Math.max(sa,sh)}–${Math.min(sa,sh)}${so.away.length>5?` · went to round ${so.away.length}`:''}</span></div>
+    <div class="hrd-body">${side(g.away.team,so.away,so.awayBy,so.winner===g.away.team,'l')}<div class="hrd-vs">vs</div>${side(g.home.team,so.home,so.homeBy,so.winner===g.home.team,'r')}</div>
+    <div class="hrd-key"><span class="hrd-dot hr sm"></span> Home run <span class="hrd-dot sm"></span> No home run${so.first?` &nbsp;·&nbsp; ${esc(so.first)} swung first each round; the dashed circle is the extra round`:''}</div>
+    <div class="hrd-key">The shootout only decides who advances. It does not count toward the line score or any player or team stats.</div></div>`;
+}
+/* box score header label: for an exhibition tournament game, the event (linked to its page) and the bracket round, e.g. "Winners Round 1" */
+function exBoxLabel(g){
+  const ev = g.phase==='Exhib' ? EXHIBS.find(e=>e.name===g.div) : null;
+  if(!ev) return esc(g.div);
+  let rd = '';
+  (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(g.gid)) rd = b.label==='Championship' ? 'Championship' : b.label.replace(' bracket','')+' '+x.round; }));
+  return `<a href="#/exhibition/${esc(ev.id)}">${esc(g.div)}</a>${rd?` · <b>${esc(rd)}</b>`:''}`;
+}
 function boxScore(gid){
   const g=GAMES[gid];
   if(!g){ location.hash='#/games'; return; }
@@ -8784,11 +8838,12 @@ function boxScore(gid){
   app.innerHTML=`
     <button class="back" id="back">← All games</button>
     <div class="phead"><h2>${muTeam(g.away.team,yr)}<span class="vs">${a}–${hh}</span>${muTeam(g.home.team,yr)}</h2></div>
-    <p class="pmeta">${esc(g.div)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${(k=>k?` · <a href="#/series/${yr}/${k}">Full series →</a>`:'')(g.phase==='Playoffs' ? playoffSeriesKey(gid, yr) : regSeriesIndex().byGid[gid])}</p>
+    <p class="pmeta">${exBoxLabel(g)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${(k=>k?` · <a href="#/series/${yr}/${k}">Full series →</a>`:'')(g.phase==='Playoffs' ? playoffSeriesKey(gid, yr) : regSeriesIndex().byGid[gid])}</p>
     ${lineScore(g, yr)}
+    ${g.so ? hrdShootout(g) : ''}
     <div class="bxgrid">${boxSide(g,'away',yr)}${boxSide(g,'home',yr)}</div>
     <p class="note">The line score is the recorded official result. Batting and pitching lines are the
-    player stats logged for the game${untied?', whose totals do not tie to the line score — both appear as recorded':''}.${g.away.bat.length<3&&g.home.bat.length<3?' This game predates per-player logging; the single line is the team total.':''}</p>`;
+    player stats logged for the game${untied?', whose totals do not tie to the line score — both appear as recorded':''}.${g.away.bat.length<3&&g.home.bat.length<3&&g.phase!=='Exhib'?' This game predates per-player logging; the single line is the team total.':''}</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   wirePlayerLinks();
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{
