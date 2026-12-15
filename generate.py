@@ -8626,7 +8626,7 @@ function winterSnow(){
       ctx.fillStyle = wg; ctx.fillRect(0,H-9,W,9); }
     // V00B writes itself out once the snow is gone
     if(t >= T_WRITE0){
-      const dk = wasDark, wcol = dk ? ['#8ab8ff','#8ab8ff','#8ab8ff','#ff8a50'] : ['#002D72','#002D72','#002D72','#E8500A'];
+      const dk = wasDark, wcol = dk ? ['#8ab8ff','#f2f4f8','#f2f4f8','#ff8a50'] : ['#002D72','#000','#000','#E8500A'];
       const bgc = dk ? '13,19,32' : '240,242,246';
       const fs = Math.round(Math.min(W*.2, 190, H*.3)), gap = fs*.06;
       ctx.font = `700 ${fs}px Oswald, "Arial Narrow", Impact, sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
