@@ -369,6 +369,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
 .apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
 .exstats{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:100%}.exstats>div{max-width:100%}.exstats #exStatBody{width:100%}.exstats .tscroll{width:100%}.exstats table.detail{width:100%}.exstats table.detail th,.exstats table.detail td{padding-left:9px;padding-right:9px}
+.exser{font-size:.72rem;font-weight:700;color:var(--muted);margin-right:7px;font-variant-numeric:tabular-nums}
 .exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
 .exbrk{overflow-x:auto;margin:4px 0 6px;padding-bottom:6px}
 .exbrk-in{position:relative}
@@ -8468,7 +8469,7 @@ function exBracket(ev){
   const POS = {wb1a:[0,0], wb1b:[0,84], wbf:[260,42], lb1:[0,210], lbf:[260,184], gf:[520,113]};
   const p = id => { const [x,y] = POS[id]; return {x:x+PX, y:y+PY}; };
   const cardHTML = id => { const g = G[id]; if(!g) return ''; const {x,y} = p(id);
-    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s}</b></div>`;
+    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${(g.ser?`<small class="exser" title="Series score">(${g.ser[[g.a,g.b].indexOf(t)]})</small>`:'')+s}</b></div>`;
     /* final score: read from the game's box score once it is logged (teams matched by name), else the stored sa/sb */
     const bx = g.gid && GAMES[g.gid];
     const fromBox = bx ? [g.a, g.b].map(t => bx.away.team===t ? bx.away.R : bx.home.team===t ? bx.home.R : null) : null;
@@ -8489,7 +8490,7 @@ function exBracket(ev){
   const wf = p('wbf'), lf = p('lbf'); L.push(path([[wf.x+165,wf.y+Hh],[lf.x+165,lf.y]],true));
   const TW = 520+W+PX*2, TH = 210+Hh+PY+4;
   return `<div class="exbrk"><div class="exbrk-in" style="width:${TW}px;height:${TH}px"><svg width="${TW}" height="${TH}" aria-hidden="true">${L.join('')}</svg>${Object.keys(POS).map(cardHTML).join('')}</div></div>
-    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n): Home Run Derby shootout score.</p>
+    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n) after a score: Home Run Derby shootout &nbsp;·&nbsp; (n) before a score: series score.</p>
     ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
 }
 function renderExhibition(id){
