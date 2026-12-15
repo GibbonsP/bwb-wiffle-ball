@@ -368,6 +368,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a}
 .apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
 .apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
+.exstats{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:100%}.exstats>div{max-width:100%}.exstats .tscroll{width:100%}
 .exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
 .exbrk{overflow-x:auto;margin:4px 0 6px;padding-bottom:6px}
 .exbrk-in{position:relative}
@@ -8468,7 +8469,10 @@ function exBracket(ev){
   const p = id => { const [x,y] = POS[id]; return {x:x+PX, y:y+PY}; };
   const cardHTML = id => { const g = G[id]; if(!g) return ''; const {x,y} = p(id);
     const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s}</b></div>`;
-    const ss = (g.ss || [g.sa, g.sb]).map((v,i)=>(v==null?'':v)+(g.so?`<small class="exso">(${g.so[i]})</small>`:''));
+    /* final score: read from the game's box score once it is logged (teams matched by name), else the stored sa/sb */
+    const bx = g.gid && GAMES[g.gid];
+    const fromBox = bx ? [g.a, g.b].map(t => bx.away.team===t ? bx.away.R : bx.home.team===t ? bx.home.R : null) : null;
+    const ss = (g.ss || (fromBox && fromBox[0]!=null ? fromBox : [g.sa, g.sb])).map((v,i)=>(v==null?'':v)+(g.so?`<small class="exso">(${g.so[i]})</small>`:''));
     /* bracket order: the home-field team sits on top when known; otherwise the winner leads */
     const rows = (g.home && g.home===g.b) ? [[g.b,ss[1],false],[g.a,ss[0],true]] : [[g.a,ss[0],true],[g.b,ss[1],false]];
     return `<${g.gid?`a href="#/g/${g.gid}"`:'div'} class="exbc${id==='gf'?' gf':''}${g.gid?' lnk':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</${g.gid?'a':'div'}>`; };
@@ -8501,8 +8505,41 @@ function renderExhibition(id){
       <ul>${t.players.map(n=>`<li>${pl(n)}</li>`).join('')}</ul></div>`).join('')}</div>
     ${ev.champion ? `<p class="exchamp"><span class="snowf">\u2744\uFE0E</span> <b>Champions: ${esc(ev.champion)}</b>${(ev.teams.find(t=>t.name===ev.champion)||{players:[]}).players.length ? ' \u00b7 '+ev.teams.find(t=>t.name===ev.champion).players.map(pl).join(' & ') : ''}</p>` : ''}
     ${ev.bracket ? `<h3 class="hsub">Bracket</h3>${exBracket(ev)}` : ''}
+    <h3 class="hsub">Tournament stats</h3>
+    <div class="exstats"><div class="segs post" role="group" aria-label="Stat type"><button data-exs="bat" aria-pressed="true">Hitting</button><button data-exs="pit" aria-pressed="false">Pitching</button></div>
+    <div id="exStatBody"></div></div>
     <p class="note">${games.length ? `${games.length} game${games.length===1?'':'s'} played.` : 'Scores, box scores and stats will be added as the games are logged.'}</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
+  /* tournament stats: every player's box-score lines summed across the event's games (shootouts are never in the data) */
+  const agg = {bat:{}, pit:{}};
+  games.slice().sort((x,y)=>+x-+y).forEach(gid=>{ const gm = GAMES[gid];
+    ['away','home'].forEach(sd=>{ const s = gm[sd];
+      (s.bat||[]).forEach(b=>{ const r = agg.bat[b.n] = agg.bat[b.n] || {n:b.n, tm:s.team, G:0, AB:0, R:0, H:0, '2B':0, '3B':0, HR:0, RBI:0, BB:0, K:0, HBP:0, SB:0, SF:0, TB:0};
+        r.G++; r.AB+=b.ab; r.R+=b.r; r.H+=b.h; r['2B']+=b['2b']||0; r['3B']+=b['3b']||0; r.HR+=b.hr||0; r.RBI+=b.rbi; r.BB+=b.bb; r.K+=b.k; r.HBP+=b.hbp||0; r.SB+=b.sb||0;
+        r.TB += b.h + (b['2b']||0) + 2*(b['3b']||0) + 3*(b.hr||0); });
+      (s.pit||[]).forEach(p=>{ const r = agg.pit[p.n] = agg.pit[p.n] || {n:p.n, tm:s.team, G:0, GS:0, W:0, L:0, SV:0, IPouts:0, pH:0, pR:0, ER:0, pBB:0, pK:0};
+        r.G++; r.GS+=p.gs||0; r.W+=p.w||0; r.L+=p.l||0; r.SV+=p.sv||0; r.IPouts+=p.ip; r.pH+=p.h; r.pR+=p.r; r.ER+=p.er; r.pBB+=p.bb; r.pK+=p.k; }); }); });
+  const exStat = kind => {
+    const rows = Object.values(agg[kind]);
+    if(!rows.length) return '<p class="note">Stats will appear here as the tournament games are logged.</p>';
+    const cell = r => `<td class="lft"><button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></td><td class="lft">${esc(r.tm)}</td>`;
+    if(kind==='bat'){
+      rows.forEach(r=>{ r.PA = r.AB+r.BB+r.HBP; });
+      rows.sort((a,b)=>(ops(b)||0)-(ops(a)||0) || b.PA-a.PA);
+      const C = [['G','G'],['PA','PA'],['AB','AB'],['R','R'],['H','H'],['2B','2B'],['3B','3B'],['HR','HR'],['RBI','RBI'],['BB','BB'],['K','K'],['SB','SB']];
+      const R = [['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops]];
+      return `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}${R.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(r=>`<tr>${cell(r)}${C.map(c=>`<td>${r[c[1]]}</td>`).join('')}${R.map(c=>`<td>${rate(c[1](r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    rows.sort((a,b)=>b.IPouts-a.IPouts || a.n.localeCompare(b.n));
+    return `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th><th>G</th><th>GS</th><th>W</th><th>L</th><th>SV</th><th>IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th>ERA</th><th>WHIP</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>${cell(r)}<td>${r.G}</td><td>${r.GS}</td><td>${r.W}</td><td>${r.L}</td><td>${r.SV}</td><td>${ipStr(r.IPouts)}</td><td>${r.pH}</td><td>${r.pR}</td><td>${r.ER}</td><td>${r.pBB}</td><td>${r.pK}</td><td>${two(era(r))}</td><td>${two(whip(r))}</td></tr>`).join('')}</tbody></table></div>`;
+  };
+  const exBody = document.getElementById('exStatBody');
+  const showEx = kind => { exBody.innerHTML = exStat(kind); app.querySelectorAll('[data-exs]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.exs===kind));
+    exBody.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); })); };
+  app.querySelectorAll('[data-exs]').forEach(b=>b.addEventListener('click',()=>showEx(b.dataset.exs)));
+  showEx('bat');
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
 }
 function renderGames(){
