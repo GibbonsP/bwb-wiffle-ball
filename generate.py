@@ -375,7 +375,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exbrk svg path{fill:none;stroke:var(--line-strong);stroke-width:1.6}
 .exbrk svg path.d{stroke-dasharray:5 4;stroke:var(--muted)}
 .exbc{position:absolute;box-sizing:border-box;background:var(--card);border:1px solid var(--line-strong);border-radius:7px;overflow:visible}
-.hrd{margin:18px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;max-width:820px}
+.hrd{margin:18px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .hrd-h{font-weight:800;color:var(--ink);font-size:.95rem;margin-bottom:12px}
 .hrd-h span{font-weight:500;color:var(--muted);margin-left:8px}
 .hrd-body{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
