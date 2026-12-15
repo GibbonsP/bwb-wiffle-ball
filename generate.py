@@ -375,6 +375,29 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exbrk svg path{fill:none;stroke:var(--line-strong);stroke-width:1.6}
 .exbrk svg path.d{stroke-dasharray:5 4;stroke:var(--muted)}
 .exbc{position:absolute;box-sizing:border-box;background:var(--card);border:1px solid var(--line-strong);border-radius:7px;overflow:visible}
+.hrd{margin:18px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;max-width:820px}
+.hrd-h{font-weight:800;color:var(--ink);font-size:.95rem;margin-bottom:12px}
+.hrd-h span{font-weight:500;color:var(--muted);margin-left:8px}
+.hrd-body{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hrd-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.hrd-side.r{align-items:flex-end}
+.hrd-team{font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:baseline}
+.hrd-side.r .hrd-team{flex-direction:row-reverse}
+.hrd-side.win .hrd-team{color:var(--ink);font-weight:800}
+.hrd-team b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.hrd-row{display:flex;gap:8px;align-items:center}
+.hrd-dot{position:relative;width:30px;height:30px;border-radius:50%;background:#d1332f;box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.3);display:inline-block;flex:none}
+.hrd-dot.hr{background:#2fa84f}
+.hrd-dot.sm{width:11px;height:11px;vertical-align:middle;margin:0 4px 0 10px;box-shadow:none}
+.hrd-dot i{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font-style:normal;font-size:.62rem;color:var(--muted);font-weight:700}
+.hrd-dot.ex{outline:2px dashed var(--muted);outline-offset:2px}
+.hrd-dot.ex i{bottom:-19px}
+.hrd-x{color:var(--muted);font-weight:800;font-size:.8rem;margin:0 -2px}
+.hrd-vs{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.hrd-side .hrd-row{margin-bottom:18px}
+.hrd-key{font-size:.74rem;color:var(--muted);margin-top:10px}
+.hrd-key .hrd-dot.sm:first-child{margin-left:0}
+@media (max-width:640px){.hrd-body{flex-direction:column;align-items:flex-start}.hrd-side.r{align-items:flex-start}.hrd-side.r .hrd-team{flex-direction:row}}
 .exbc.lnk{display:block;color:inherit;text-decoration:none;cursor:pointer}
 .exbc.lnk:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .exbc-h{position:absolute;left:2px;top:-15px;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap}
@@ -8761,6 +8784,14 @@ function lineScore(g, yr){
     <th class="mono b">R</th><th class="mono">H</th><th class="mono">E</th></tr></thead><tbody>
     ${rw(g.away.team,g.away,g.away.R>g.home.R)}${rw(g.home.team,g.home,g.home.R>g.away.R,g.home.R>g.away.R)}</tbody></table></div>`;
 }
+/* Home Run Derby shootout graphic: 5 swings per team plus extra rounds; green = home run, red = no home run */
+function hrdShootout(g){
+  const so=g.so, tot=a=>a.reduce((x,y)=>x+y,0), sa=tot(so.away), sh=tot(so.home);
+  const side=(team,seq,win,cls)=>`<div class="hrd-side ${cls}${win?' win':''}"><div class="hrd-team">${esc(team)}<b>${tot(seq)}</b></div><div class="hrd-row">${seq.map((v,i)=>`${i===5?'<span class="hrd-x" title="Extra round">+</span>':''}<span class="hrd-dot${v?' hr':''}${i>=5?' ex':''}" title="Round ${i+1}: ${v?'home run':'no home run'}"><i>${i+1}</i></span>`).join('')}</div></div>`;
+  return `<div class="hrd"><div class="hrd-h">Home Run Derby shootout <span>${esc(so.winner)} wins ${Math.max(sa,sh)}–${Math.min(sa,sh)}${so.away.length>5?` · went to round ${so.away.length}`:''}</span></div>
+    <div class="hrd-body">${side(g.away.team,so.away,so.winner===g.away.team,'l')}<div class="hrd-vs">vs</div>${side(g.home.team,so.home,so.winner===g.home.team,'r')}</div>
+    <div class="hrd-key"><span class="hrd-dot hr sm"></span> Home run <span class="hrd-dot sm"></span> No home run</div></div>`;
+}
 function boxScore(gid){
   const g=GAMES[gid];
   if(!g){ location.hash='#/games'; return; }
@@ -8788,7 +8819,7 @@ function boxScore(gid){
     <div class="phead"><h2>${muTeam(g.away.team,yr)}<span class="vs">${a}–${hh}</span>${muTeam(g.home.team,yr)}</h2></div>
     <p class="pmeta">${esc(g.div)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${(k=>k?` · <a href="#/series/${yr}/${k}">Full series →</a>`:'')(g.phase==='Playoffs' ? playoffSeriesKey(gid, yr) : regSeriesIndex().byGid[gid])}</p>
     ${lineScore(g, yr)}
-    ${g.so ? `<p class="note"><b>Home Run Derby shootout:</b> ${esc(g.so.winner)} won ${Math.max(g.so.away,g.so.home)}\u2013${Math.min(g.so.away,g.so.home)} (${g.so.rounds} rounds) after the game ended ${a}\u2013${hh}.</p>` : ''}
+    ${g.so ? hrdShootout(g) : ''}
     <div class="bxgrid">${boxSide(g,'away',yr)}${boxSide(g,'home',yr)}</div>
     <p class="note">The line score is the recorded official result. Batting and pitching lines are the
     player stats logged for the game${untied?', whose totals do not tie to the line score — both appear as recorded':''}.${g.away.bat.length<3&&g.home.bat.length<3&&g.phase!=='Exhib'?' This game predates per-player logging; the single line is the team total.':''}</p>`;
