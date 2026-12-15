@@ -8530,7 +8530,8 @@ function renderExhibition(id){
     ${ev.bracket ? `<h3 class="hsub">Bracket</h3>${exBracket(ev)}` : ''}
     <h3 class="hsub">Tournament stats</h3>
     <div class="exstats"><div class="segs post" role="group" aria-label="Stat type"><button data-exs="bat" aria-pressed="true">Hitting</button><button data-exs="pit" aria-pressed="false">Pitching</button></div>
-    <div id="exStatBody"></div></div>
+    <div id="exStatBody"></div>
+    <p class="note exbk-key" style="margin-top:0;border-top:0;padding-top:0">OPS+ and ERA+ compare each player to the ${esc(ev.year)} regular-season league average (100 is average).</p></div>
     <p class="note">${games.length ? `${games.length} game${games.length===1?'':'s'} played.` : 'Scores, box scores and stats will be added as the games are logged.'}</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   /* tournament stats: every player's box-score lines summed across the event's games (shootouts are never in the data) */
@@ -8551,12 +8552,13 @@ function renderExhibition(id){
       rows.sort((a,b)=>(ops(b)||0)-(ops(a)||0) || b.PA-a.PA);
       const C = [['G','G'],['PA','PA'],['AB','AB'],['R','R'],['H','H'],['2B','2B'],['3B','3B'],['HR','HR'],['RBI','RBI'],['BB','BB'],['K','K'],['SB','SB']];
       const R = [['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops]];
-      return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}${R.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(r=>`<tr>${cell(r)}${C.map(c=>`<td>${r[c[1]]}</td>`).join('')}${R.map(c=>`<td>${rate(c[1](r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const plus = r => { const v = opsPlusFor(r, [{year:+ev.year, pa:r.PA, post:false}]); return isFinite(v) ? String(v) : '\u2014'; };
+      return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}${R.map(c=>`<th>${c[0]}</th>`).join('')}<th>OPS+</th></tr></thead>
+        <tbody>${rows.map(r=>`<tr>${cell(r)}${C.map(c=>`<td>${r[c[1]]}</td>`).join('')}${R.map(c=>`<td>${rate(c[1](r))}</td>`).join('')}<td>${plus(r)}</td></tr>`).join('')}</tbody></table></div>`;
     }
     rows.sort((a,b)=>b.IPouts-a.IPouts || a.n.localeCompare(b.n));
-    return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th><th>G</th><th>GS</th><th>W</th><th>L</th><th>SV</th><th>IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th>ERA</th><th>WHIP</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr>${cell(r)}<td>${r.G}</td><td>${r.GS}</td><td>${r.W}</td><td>${r.L}</td><td>${r.SV}</td><td>${ipStr(r.IPouts)}</td><td>${r.pH}</td><td>${r.pR}</td><td>${r.ER}</td><td>${r.pBB}</td><td>${r.pK}</td><td>${two(era(r))}</td><td>${two(whip(r))}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th><th>G</th><th>GS</th><th>W</th><th>L</th><th>SV</th><th>IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th>ERA</th><th>WHIP</th><th>ERA+</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>${cell(r)}<td>${r.G}</td><td>${r.GS}</td><td>${r.W}</td><td>${r.L}</td><td>${r.SV}</td><td>${ipStr(r.IPouts)}</td><td>${r.pH}</td><td>${r.pR}</td><td>${r.ER}</td><td>${r.pBB}</td><td>${r.pK}</td><td>${two(era(r))}</td><td>${two(whip(r))}</td><td>${(v=>isFinite(v)?v:'\u2014')(eraPlusFor(r,[{year:+ev.year, outs:r.IPouts, post:false}]))}</td></tr>`).join('')}</tbody></table></div>`;
   };
   const exBody = document.getElementById('exStatBody');
   const showEx = kind => { exBody.innerHTML = exStat(kind); exBody.querySelectorAll('table.sortable').forEach(makeSortable); app.querySelectorAll('[data-exs]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.exs===kind));
