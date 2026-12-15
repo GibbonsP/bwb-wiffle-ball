@@ -413,7 +413,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exso{font-weight:600;font-size:.72rem;color:var(--muted);margin-left:4px}
 .exbc-r b{min-width:1.2em;text-align:right;font-variant-numeric:tabular-nums}
 .exbc.gf{border:2px solid #6fb9e6;box-shadow:0 0 10px rgba(111,185,230,.55)}
-.exbk-key{max-width:none}
+.exbk-key{max-width:none}.exbrk{margin-bottom:0;padding-bottom:0}.exbrk+.exbk-key{margin-top:20px;padding-top:14px}.exstats+.note{margin-top:36px}
 .exbk-key+.exbk-key{border-top:0;margin-top:-10px;padding-top:0}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .apill.ice .apop{text-shadow:none}
@@ -8487,7 +8487,7 @@ function exBracket(ev){
   const wa = mid('wb1a','l'), lb = mid('lb1','l'); L.push(path([wa,[wa[0]-16,wa[1]],[lb[0]-16,lb[1]],lb],true));
   const wbb = p('wb1b'), lt = p('lb1'); L.push(path([[wbb.x+150,wbb.y+Hh],[lt.x+150,lt.y]],true));
   const wf = p('wbf'), lf = p('lbf'); L.push(path([[wf.x+165,wf.y+Hh],[lf.x+165,lf.y]],true));
-  const TW = 520+W+PX*2, TH = 210+Hh+PY*2;
+  const TW = 520+W+PX*2, TH = 210+Hh+PY+4;
   return `<div class="exbrk"><div class="exbrk-in" style="width:${TW}px;height:${TH}px"><svg width="${TW}" height="${TH}" aria-hidden="true">${L.join('')}</svg>${Object.keys(POS).map(cardHTML).join('')}</div></div>
     <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n): Home Run Derby shootout score.</p>
     ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
