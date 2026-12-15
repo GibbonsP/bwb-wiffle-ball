@@ -8538,8 +8538,12 @@ function exBracket(ev){
 /* Winter Classic page only: a light flurry falls, pools along the bottom of the window, melts, and "V00B" writes itself
    out where it was before fading away. One pass, about eleven seconds, never blocks clicks, skipped for reduced motion. */
 let _snowRun = null;
+let _snowRolled = -1e9;
+const SNOW_CHANCE = 0.15;        // about one visit or refresh in seven sees it
 function winterSnow(){
   if(_snowRun || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const nowT = performance.now(); if(nowT - _snowRolled < 3000) return; _snowRolled = nowT;   // one roll per visit, not per re-render
+  if(Math.random() >= SNOW_CHANCE) return;
   const cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden','true');
   cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:60';
