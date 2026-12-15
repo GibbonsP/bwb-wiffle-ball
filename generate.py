@@ -5787,7 +5787,15 @@ function playoffRound(year, teamA, teamB){
   if(isDivRound('brookside') || isDivRound('brentwood')) return year>=2025 ? 'Divisional Series' : 'Wild Card';
   return 'World Series';
 }
+/* where an exhibition-tournament game sits in its bracket: "Winners · Round 1", "Losers · Semifinal", "Championship · Game 2" ('' when the game isn't on a bracket) */
+function exRound(g){
+  const gid = g && g.gid; if(!gid || g.phase!=='Exhib') return '';
+  const ev = EXHIBS.find(e=>e.name===g.div); let out = '';
+  if(ev) (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(gid)) out = b.label==='Championship' ? 'Championship'+(x.gtag?' \u00b7 '+x.gtag:'') : b.label.replace(' bracket','')+' \u00b7 '+x.round; }));
+  return out;
+}
 function gameTag(g){
+  if(g.phase==='Exhib'){ const r = exRound(g.away ? g : (g.gid && GAMES[g.gid])); if(r) return r; }
   if(g.phase!=='Playoffs') return phLabel(g.phase);
   const raw = g.away ? g : (g.gid && GAMES[g.gid]);
   return raw ? playoffRound(+raw.date.slice(0,4), raw.away.team, raw.home.team) : 'Postseason';
@@ -8588,14 +8596,14 @@ function renderGames(){
   const serLink = (id, yr) => { const k = GAMES[id].phase==='Playoffs' ? playoffSeriesKey(id, yr) : regSeriesIndex().byGid[id]; return k ? `<a class="gser" href="#/series/${yr}/${k}">Series →</a>` : ''; };
   /* two or more games between the same clubs on one day are a series played in order: Game 1, Game 2, Game 3 */
   const gOrd = (a,b)=>((GAMES[a].dt||GAMES[a].date).localeCompare(GAMES[b].dt||GAMES[b].date)) || (+a - +b);
-  if(!window._gNum){ const grp = {}; GIDS.forEach(id=>{ const g = GAMES[id]; const k = g.date+'|'+[g.away.team,g.home.team].sort().join('|'); (grp[k] = grp[k]||[]).push(id); });
+  if(!window._gNum){ const grp = {}; GIDS.forEach(id=>{ const g = GAMES[id]; const k = g.date+'|'+(exRound(g)?id:[g.away.team,g.home.team].sort().join('|')); (grp[k] = grp[k]||[]).push(id); });
     window._gNum = {}; window._gGrp = {};
-    Object.entries(grp).forEach(([k,ids])=>{ ids.sort(gOrd); ids.forEach((id,i)=>{ window._gGrp[id] = k; if(ids.length>1) window._gNum[id] = i+1; }); }); }
+    Object.entries(grp).forEach(([k,ids])=>{ ids.sort(gOrd); ids.forEach((id,i)=>{ window._gGrp[id] = k; if(ids.length>1 && !exRound(GAMES[id])) window._gNum[id] = i+1; }); }); }
   const byDay = []; list.forEach(id=>{ const d = GAMES[id].date; const last = byDay[byDay.length-1]; if(last && last.d===d) last.ids.push(id); else byDay.push({d, ids:[id]}); });
   const rowOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
     const tm = (team, win, cls) => `<span class="gsr ${cls}${win?' win':''}">${gamesTeamCell(team, yr)}</span>`;
     return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b class="gsa${a<h?' lose':''}">${a}</b><i>–</i><b class="gsh${h<a?' lose':''}">${h}</b></span>${tm(g.home.team, h>a, 'hm')}
-      <span class="gsx"><span class="gsm">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}${g.phase==='Regular' && weekOfGame(g) ? `<a class="gtg gtgl" href="#/week/${yr}/${weekOfGame(g)}">Week ${weekOfGame(g)} stats</a>` : `<span class="gtg">${gTag(g)}</span>`}${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}</span><span class="gsl">${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></span></div>`; };
+      <span class="gsx"><span class="gsm">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}${exRound(g)?`<b class="ggm">${esc(exRound(g))}</b>`:''}${exRound(g)?`<span class="gtg">${esc((EXHIBS.find(e=>e.name===g.div)||{}).short||g.div)}</span>`:(g.phase==='Regular' && weekOfGame(g) ? `<a class="gtg gtgl" href="#/week/${yr}/${weekOfGame(g)}">Week ${weekOfGame(g)} stats</a>` : `<span class="gtg">${gTag(g)}</span>`)}${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}</span><span class="gsl">${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></span></div>`; };
   byDay.forEach(day=>{ const first = {}; day.ids.forEach(id=>{ const k = window._gGrp[id]; if(!(k in first) || gOrd(id, first[k])<0) first[k] = id; });
     day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
   const dayBlocks = byDay.map(({d, ids})=>`<section class="gday"><h3 class="gdh"><span>${dayHead(d)}</span><span class="gdn">${ids.length} game${ids.length===1?'':'s'}</span></h3>
@@ -8855,7 +8863,7 @@ function exBoxLabel(g){
   const ev = g.phase==='Exhib' ? EXHIBS.find(e=>e.name===g.div) : null;
   if(!ev) return esc(g.div);
   let rd = '';
-  (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(g.gid)) rd = b.label==='Championship' ? 'Championship'+(x.glabel?' \u00b7 '+x.glabel:'') : b.label.replace(' bracket','')+' '+x.round; }));
+  (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(g.gid)) rd = b.label==='Championship' ? 'Championship'+(x.glabel?' \u00b7 '+x.glabel:'') : b.label.replace(' bracket','')+' \u00b7 '+x.round; }));
   return `<a href="#/exhibition/${esc(ev.id)}">${esc(g.div)}</a>${rd?` · <b>${esc(rd)}</b>`:''}`;
 }
 function boxScore(gid){
@@ -8931,7 +8939,7 @@ function playerGameLog(pl, type, selYear){
   const y = yrs.includes(String(selYear)) ? String(selYear) : yrs[yrs.length-1];
   const rows = byYr[y].slice().sort((a,b)=>{ const x=gameOrderKey(a.g), z=gameOrderKey(b.g); return x<z?-1:x>z?1:0; });
   const oppCell = (g,side,opp) => `<td class="lft"><button class="pname" data-g="${g.gid}">${g.date.slice(5)}</button></td>
-    <td class="lft"><span class="oppcell"><span class="oha">${side==='away'?'@':'vs'}</span><span class="olg">${oppLogo(opp, +g.date.slice(0,4))}</span><span class="onm">${histTeamLink(opp, +g.date.slice(0,4))}</span></span>${type==='Playoffs'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>`;
+    <td class="lft"><span class="oppcell"><span class="oha">${side==='away'?'@':'vs'}</span><span class="olg">${oppLogo(opp, +g.date.slice(0,4))}</span><span class="onm">${histTeamLink(opp, +g.date.slice(0,4))}</span></span>${(type==='Playoffs'||exRound(g))?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</td>`;
   const noHbp = +y > 2020;   // hit-by-pitch was dropped after 2020
   const batRows = rows.filter(r=>r.bat).map(r=>r.bat);
   const pitRows = rows.filter(r=>r.pit).map(r=>r.pit);
