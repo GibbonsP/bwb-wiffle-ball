@@ -385,16 +385,18 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .hrd-side.r .hrd-team{flex-direction:row-reverse}
 .hrd-side.win .hrd-team{color:var(--ink);font-weight:800}
 .hrd-team b{font-size:1.15rem;font-variant-numeric:tabular-nums}
-.hrd-row{display:flex;gap:8px;align-items:center}
+.hrd-row{display:flex;gap:0;align-items:flex-start}
 .hrd-dot{position:relative;width:30px;height:30px;border-radius:50%;background:#d1332f;box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.3);display:inline-block;flex:none}
 .hrd-dot.hr{background:#2fa84f}
 .hrd-dot.sm{width:11px;height:11px;vertical-align:middle;margin:0 4px 0 10px;box-shadow:none}
-.hrd-dot i{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font-style:normal;font-size:.62rem;color:var(--muted);font-weight:700}
 .hrd-dot.ex{outline:2px dashed var(--muted);outline-offset:2px}
-.hrd-dot.ex i{bottom:-19px}
-.hrd-x{color:var(--muted);font-weight:800;font-size:.8rem;margin:0 -2px}
+.hrd-c{display:flex;flex-direction:column;align-items:center;width:50px;gap:3px}
+.hrd-c i{font-style:normal;font-size:.62rem;color:var(--muted);font-weight:800;margin-top:3px}
+.hrd-c em{font-style:normal;font-size:.66rem;color:var(--ink);font-weight:600;max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrd-dot.ex{margin:0}
+.hrd-x{color:var(--muted);font-weight:800;font-size:.8rem;margin:7px 0 0;align-self:flex-start}
 .hrd-vs{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.hrd-side .hrd-row{margin-bottom:18px}
+.hrd-side .hrd-row{margin-bottom:6px;gap:0}
 .hrd-key{font-size:.74rem;color:var(--muted);margin-top:10px}
 .hrd-key .hrd-dot.sm:first-child{margin-left:0}
 @media (max-width:640px){.hrd-body{flex-direction:column;align-items:flex-start}.hrd-side.r{align-items:flex-start}.hrd-side.r .hrd-team{flex-direction:row}}
@@ -8787,10 +8789,11 @@ function lineScore(g, yr){
 /* Home Run Derby shootout graphic: 5 swings per team plus extra rounds; green = home run, red = no home run */
 function hrdShootout(g){
   const so=g.so, tot=a=>a.reduce((x,y)=>x+y,0), sa=tot(so.away), sh=tot(so.home);
-  const side=(team,seq,win,cls)=>`<div class="hrd-side ${cls}${win?' win':''}"><div class="hrd-team">${esc(team)}<b>${tot(seq)}</b></div><div class="hrd-row">${seq.map((v,i)=>`${i===5?'<span class="hrd-x" title="Extra round">+</span>':''}<span class="hrd-dot${v?' hr':''}${i>=5?' ex':''}" title="Round ${i+1}: ${v?'home run':'no home run'}"><i>${i+1}</i></span>`).join('')}</div></div>`;
+  const last = n => n ? n.split(' ').slice(-1)[0] : '';
+  const side=(team,seq,by,win,cls)=>`<div class="hrd-side ${cls}${win?' win':''}"><div class="hrd-team">${esc(team)}<b>${tot(seq)}</b></div><div class="hrd-row">${seq.map((v,i)=>`${i===5?'<span class="hrd-x" title="Extra round">+</span>':''}<span class="hrd-c"><span class="hrd-dot${v?' hr':''}${i>=5?' ex':''}" title="Round ${i+1}: ${esc((by||[])[i]||'')} – ${v?'home run':'no home run'}"></span><i>${i+1}</i><em>${esc(last((by||[])[i]))}</em></span>`).join('')}</div></div>`;
   return `<div class="hrd"><div class="hrd-h">Home Run Derby shootout <span>${esc(so.winner)} wins ${Math.max(sa,sh)}–${Math.min(sa,sh)}${so.away.length>5?` · went to round ${so.away.length}`:''}</span></div>
-    <div class="hrd-body">${side(g.away.team,so.away,so.winner===g.away.team,'l')}<div class="hrd-vs">vs</div>${side(g.home.team,so.home,so.winner===g.home.team,'r')}</div>
-    <div class="hrd-key"><span class="hrd-dot hr sm"></span> Home run <span class="hrd-dot sm"></span> No home run</div></div>`;
+    <div class="hrd-body">${side(g.away.team,so.away,so.awayBy,so.winner===g.away.team,'l')}<div class="hrd-vs">vs</div>${side(g.home.team,so.home,so.homeBy,so.winner===g.home.team,'r')}</div>
+    <div class="hrd-key"><span class="hrd-dot hr sm"></span> Home run <span class="hrd-dot sm"></span> No home run${so.first?` &nbsp;·&nbsp; ${esc(so.first)} swung first each round; the dashed circle is the extra round`:''}</div></div>`;
 }
 function boxScore(gid){
   const g=GAMES[gid];
