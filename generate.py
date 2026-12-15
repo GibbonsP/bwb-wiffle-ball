@@ -3533,8 +3533,8 @@ async function saveDB(){
 /* ---- player season-row editor ---- */
 function recomputePlayer(pl){
   const live = pl.seasons.filter(s=>!s.split);
-  pl.career = sumRows(live);
   pl.careerReg = sumRows(live.filter(s=>s.type==='Regular'));
+  pl.career = pl.careerReg;   /* career totals = official regular-season games only; every other type has its own category */
   pl.careerPO = sumRows(live.filter(s=>s.type==='Playoffs'));
   pl.years = [...new Set(pl.seasons.map(s=>s.year))].sort((a,b)=>a-b);
   const tby = {};
