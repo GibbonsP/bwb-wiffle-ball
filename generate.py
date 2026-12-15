@@ -368,6 +368,25 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a}
 .apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
 .apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
+.exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
+.exbrk{overflow-x:auto;margin:4px 0 6px;padding-bottom:6px}
+.exbrk-in{position:relative}
+.exbrk svg{position:absolute;left:0;top:0;overflow:visible}
+.exbrk svg path{fill:none;stroke:var(--line-strong);stroke-width:1.6}
+.exbrk svg path.d{stroke-dasharray:5 4;stroke:var(--muted)}
+.exbc{position:absolute;box-sizing:border-box;background:var(--card);border:1px solid var(--line-strong);border-radius:7px;overflow:visible}
+.exbc-h{position:absolute;left:2px;top:-15px;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap}
+.exbc-r{height:25px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 9px;font-size:.84rem;color:var(--muted);font-weight:500}
+.exbc-r+.exbc-r{border-top:1px solid var(--line)}
+.exbc-r.win{color:var(--ink);font-weight:800;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.exbc-r:nth-of-type(1).win{border-radius:6px 6px 0 0}
+.exbc-r:last-child.win{border-radius:0 0 6px 6px}
+.exbh{font-style:normal;font-size:.58rem;font-weight:800;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line-strong);border-radius:3px;padding:0 3px;margin-left:5px;vertical-align:1px}
+.exso{font-weight:600;font-size:.72rem;color:var(--muted);margin-left:4px}
+.exbc-r b{min-width:1.2em;text-align:right;font-variant-numeric:tabular-nums}
+.exbc.gf{border:2px solid #6fb9e6;box-shadow:0 0 10px rgba(111,185,230,.55)}
+.exbk-key{max-width:760px}
+.exbk-key+.exbk-key{border-top:0;margin-top:-10px;padding-top:0}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .apill.ice .apop{text-shadow:none}
 .snowf{color:#4fa6dd;font-size:1.1em;line-height:1}
@@ -8406,6 +8425,34 @@ function computeParkFactors(yearOk, minG){
 /* One-off offseason events filed under Exhibition (DB.exhibitions): the Winter Classic and whatever comes after it.
    Each has a format and its teams with their two-player rosters; box scores and stats get added as games are logged. */
 const EXHIBS = DB.exhibitions || [];
+/* Double-elimination bracket: cards laid out on a fixed grid (the 4-team layout), solid lines for winners advancing, dashed for teams dropping to the losers side */
+function exBracket(ev){
+  const G = {}; (ev.bracket||[]).forEach(b=>b.games.forEach(g=>{ G[g.id] = Object.assign({stage:b.label}, g); }));
+  const W = 200, Hh = 52, PX = 28, PY = 22;
+  const POS = {wb1a:[0,0], wb1b:[0,84], wbf:[260,42], lb1:[0,210], lbf:[260,184], gf:[520,113]};
+  const p = id => { const [x,y] = POS[id]; return {x:x+PX, y:y+PY}; };
+  const cardHTML = id => { const g = G[id]; if(!g) return ''; const {x,y} = p(id);
+    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s}</b></div>`;
+    const ss = (g.ss || [g.sa, g.sb]).map((v,i)=>(v==null?'':v)+(g.so?`<small class="exso">(${g.so[i]})</small>`:''));
+    /* bracket order: the home-field team sits on top when known; otherwise the winner leads */
+    const rows = (g.home && g.home===g.b) ? [[g.b,ss[1],false],[g.a,ss[0],true]] : [[g.a,ss[0],true],[g.b,ss[1],false]];
+    return `<div class="exbc${id==='gf'?' gf':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}${g.so?' · SO':''}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</div>`; };
+  const mid = (id,side,dy) => { const {x,y} = p(id); return [x+(side==='r'?W:0), y+(dy==null?Hh/2:dy)]; };
+  const path = (pts,dash) => `<path d="${pts.map((q,i)=>(i?'L':'M')+q[0]+','+q[1]).join(' ')}"${dash?' class="d"':''}/>`;
+  const elb = (a,b,mx) => [a,[mx,a[1]],[mx,b[1]],b];
+  const L = [];
+  L.push(path(elb(mid('wb1a','r'),mid('wbf','l'),PX+W+30)), path(elb(mid('wb1b','r'),mid('wbf','l'),PX+W+30)));
+  L.push(path(elb(mid('wbf','r'),mid('gf','l',16),PX+260+W+30)), path(elb(mid('lbf','r'),mid('gf','l',36),PX+260+W+30)));
+  L.push(path(elb(mid('lb1','r'),mid('lbf','l'),PX+W+30)));
+  /* drops to the losers side */
+  const wa = mid('wb1a','l'), lb = mid('lb1','l'); L.push(path([wa,[wa[0]-16,wa[1]],[lb[0]-16,lb[1]],lb],true));
+  const wbb = p('wb1b'), lt = p('lb1'); L.push(path([[wbb.x+150,wbb.y+Hh],[lt.x+150,lt.y]],true));
+  const wf = p('wbf'), lf = p('lbf'); L.push(path([[wf.x+165,wf.y+Hh],[lf.x+165,lf.y]],true));
+  const TW = 520+W+PX*2, TH = 210+Hh+PY*2+20;
+  return `<div class="exbrk"><div class="exbrk-in" style="width:${TW}px;height:${TH}px"><svg width="${TW}" height="${TH}" aria-hidden="true">${L.join('')}</svg>${Object.keys(POS).map(cardHTML).join('')}</div></div>
+    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; SO: decided by Home Run Derby shootout (tied games skip extra innings; each team gets 5 swings, alternating, ending early once a team can't catch up).</p>
+    ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
+}
 function renderExhibition(id){
   const ev = EXHIBS.find(e=>e.id===id);
   if(!ev){ location.hash='#/games'; return; }
@@ -8417,7 +8464,9 @@ function renderExhibition(id){
     <h3 class="hsub">Teams</h3>
     <div class="exteams">${ev.teams.map(t=>`<div class="exteam"><h4>${esc(t.name)}</h4>
       <ul>${t.players.map(n=>`<li>${pl(n)}</li>`).join('')}</ul></div>`).join('')}</div>
-    <p class="note">${games.length ? `${games.length} game${games.length===1?'':'s'} played.` : 'Games, box scores and stats will be added once the tournament is played.'}</p>`;
+    ${ev.champion ? `<p class="exchamp"><span class="snowf">\u2744\uFE0E</span> <b>Champions: ${esc(ev.champion)}</b>${(ev.teams.find(t=>t.name===ev.champion)||{players:[]}).players.length ? ' \u00b7 '+ev.teams.find(t=>t.name===ev.champion).players.map(pl).join(' & ') : ''}</p>` : ''}
+    ${ev.bracket ? `<h3 class="hsub">Bracket</h3>${exBracket(ev)}` : ''}
+    <p class="note">${games.length ? `${games.length} game${games.length===1?'':'s'} played.` : 'Scores, box scores and stats will be added as the games are logged.'}</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
 }
