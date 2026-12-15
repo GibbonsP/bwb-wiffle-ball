@@ -370,6 +370,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
 .exstats{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:100%}.exstats>div{max-width:100%}.exstats #exStatBody{width:100%}.exstats .tscroll{width:100%}.exstats table.detail{width:100%}.exstats table.detail th,.exstats table.detail td{padding-left:9px;padding-right:9px}
 .exser{position:relative;display:inline-block;font-size:.72rem;font-weight:700;color:var(--muted);margin-right:13px;font-variant-numeric:tabular-nums}.exbc-h .exser{margin:0 0 0 3px;font-size:inherit;color:inherit}.exser .exst{position:absolute;left:100%;top:-.15em;margin-left:1px;font-size:.8rem;line-height:1}
+.exhead{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:4px 0 20px}.exhead .phead{margin:0;flex:1 1 360px;min-width:0}.exlogo{width:210px;max-width:46vw;height:auto;flex:none;filter:drop-shadow(0 3px 8px rgba(8,18,38,.28))}
 .exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
 .exbrk{overflow-x:auto;margin:4px 0 6px;padding-bottom:6px}
 .exbrk-in{position:relative}
@@ -8508,7 +8509,8 @@ function renderExhibition(id){
   const pl = n => P[n] ? `<button class="pname" data-p="${esc(n)}">${esc(n)}</button>` : esc(n);
   const games = GIDS.filter(g=>GAMES[g].phase==='Exhib' && GAMES[g].div===ev.name);
   app.innerHTML = `<button class="back" id="back">← All games</button>
-    <div class="phead"><h2>${esc(ev.name)}</h2><span class="yrs">Exhibition · ${esc(ev.format)}${ev.status?` · ${esc(ev.status)}`:''}</span></div>
+    <div class="exhead">${ev.logo?`<img class="exlogo" src="${esc(ev.logo)}" alt="${esc(ev.name)} logo" decoding="async">`:''}
+    <div class="phead"><h2>${esc(ev.name)}</h2><span class="yrs">Exhibition · ${esc(ev.format)}${ev.status?` · ${esc(ev.status)}`:''}</span></div></div>
     <h3 class="hsub">Teams</h3>
     <div class="exteams">${ev.teams.map(t=>`<div class="exteam"><h4>${esc(t.name)}</h4>
       <ul>${t.players.map(n=>`<li>${pl(n)}</li>`).join('')}</ul></div>`).join('')}</div>
