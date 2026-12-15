@@ -371,6 +371,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exbn{display:inline-flex;align-items:center;min-width:0}
 .exbc-r .exlg{width:36px;height:17px;margin-right:7px}
 .tmcell .exlg{width:46px;height:22px;margin-right:8px}
+.tk-row .exlg{width:28px;height:16px;margin-right:0}.muteam .exlg{width:auto;height:38px;margin:0}.muteam .exlg .extl{width:auto;max-width:86px}.lsn{display:inline-flex;align-items:center}.linescore .exlg{width:40px;height:20px;margin-right:8px}
 .exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
 .exbrk{overflow-x:auto;margin:4px 0 6px;padding-bottom:6px}
 .exbrk-in{position:relative}
@@ -8849,7 +8850,7 @@ function lineScore(g, yr){
   const hd=Array.from({length:n},(_,i)=>`<th class="mono">${i+1}</th>`).join('');
   /* a home team that won without needing its last at-bats has no entry for that
      half-inning — shown as X, the standard line-score mark, not an empty cell */
-  const rw=(nm,s,win,xs)=>`<tr><td class="lft${win?' wteam':''}">${histTeamLink(nm, yr)}</td>
+  const rw=(nm,s,win,xs)=>`<tr><td class="lft${win?' wteam':''}"><span class="lsn">${exTeamLogo(nm)}${histTeamLink(nm, yr)}</span></td>
     ${Array.from({length:n},(_,i)=>`<td class="mono">${s.line[i]!=null?s.line[i]:(xs?'X':'')}</td>`).join('')}
     <td class="mono b">${s.R}</td><td class="mono">${s.H}</td><td class="mono">${s.E}</td></tr>`;
   return `<div class="tscroll"><table class="detail linescore"><thead><tr><th class="lft"></th>${hd}
@@ -8894,7 +8895,7 @@ function boxScore(gid){
   const untied = (g.away.bat.length && bs(g.away)!==a) || (g.home.bat.length && bs(g.home)!==hh);
   const muTeam = (team, y) => {
     const logo = teamLogoForYear(team, y);
-    return `<span class="muteam">${logoIcon(logo, '', 'llogo-lg')}${histTeamLink(team, y)}</span>`;
+    return `<span class="muteam">${logoIcon(logo, '', 'llogo-lg')}${logo?'':exTeamLogo(team)}${histTeamLink(team, y)}</span>`;
   };
   app.innerHTML=`
     <button class="back" id="back">← All games</button>
@@ -9955,7 +9956,7 @@ function buildTicker(){
   const el = document.getElementById('ticker');
   if(!el || !GIDS.length) return;
   const ids = GIDS.slice(0, 26);
-  const tkLogo = (tm,y) => logoIcon(teamLogoForYear(tm,y), '', 'tk-logo');
+  const tkLogo = (tm,y) => { const l = teamLogoForYear(tm,y); return l ? logoIcon(l, '', 'tk-logo') : exTeamLogo(tm); };
   const tkRow = (tm,yr,r,win) => `<span class="tk-row${win?' tk-w':''}">
     ${tkLogo(tm,yr)}<span class="tk-nm">${esc(histNick(tm,yr))}</span><span class="tk-r">${r}</span></span>`;
   const items = ids.map(id=>{
