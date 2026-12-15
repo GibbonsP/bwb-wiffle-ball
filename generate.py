@@ -8566,7 +8566,7 @@ function winterSnow(){
     for(let i=Math.max(0,Math.floor(c-s*2.5)); i<Math.min(COLS,Math.ceil(c+s*2.5)); i++) bank[i] += amp*Math.exp(-((i-c)*(i-c))/(2*s*s));
   };
   const ease = p => p<0 ? 0 : p>1 ? 1 : p*p*(3-2*p);
-  const word = ['V','0','0','B'], wcol = ['#002D72','#002D72','#002D72','#FF5910'];
+  const word = ['V','0','0','B'];
   const dark = () => document.documentElement.dataset.theme==='dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   const stop = () => { _snowRun = null; removeEventListener('resize', size); cv.remove(); };
   _snowRun = stop; addEventListener('resize', size);
@@ -8584,21 +8584,22 @@ function winterSnow(){
     const floorAt = x => H - (bank[Math.min(COLS-1,Math.max(0,Math.round(x/4)))] * (1-melt));
     const wasDark = dark();
     // flakes
-    ctx.lineWidth = 1; ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.0)' : 'rgba(95,125,175,.75)';
+    ctx.lineWidth = 1; ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.0)' : 'rgba(70,92,130,.85)';
     for(let i=flakes.length-1;i>=0;i--){ const f = flakes[i];
       f.y += f.vy*dt; f.ph += f.fr*dt*2; const x = f.x + Math.sin(f.ph)*f.sw;
       if(f.y >= floorAt(x) - f.r*.4 && !f.done){ f.done = true; land(x); flakes.splice(i,1); continue; }
-      ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832); ctx.fillStyle = wasDark ? '#fff' : '#d9dfe9'; ctx.fill(); ctx.stroke(); }
     // the snow bank
     if(melt < 1){
       ctx.beginPath(); ctx.moveTo(0,H);
       for(let i=0;i<COLS;i++) ctx.lineTo(i*4, H - bank[i]*(1-melt));
       ctx.lineTo(W,H); ctx.closePath();
       const gr = ctx.createLinearGradient(0,H-70,0,H);
-      gr.addColorStop(0, `rgba(255,255,255,${1-melt*.55})`); gr.addColorStop(1, `rgba(${Math.round(226-melt*30)},${Math.round(236-melt*18)},${Math.round(248)},${1-melt*.4})`);
-      ctx.save(); if(!wasDark){ ctx.shadowColor = 'rgba(70,100,155,.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = -2; }
+      if(wasDark){ gr.addColorStop(0, `rgba(240,245,255,${1-melt*.55})`); gr.addColorStop(1, `rgba(205,218,238,${1-melt*.4})`); }
+      else { gr.addColorStop(0, `rgba(226,231,239,${1-melt*.5})`); gr.addColorStop(1, `rgba(${Math.round(190-melt*20)},${Math.round(200-melt*12)},${Math.round(216)},${1-melt*.4})`); }
+      ctx.save(); if(!wasDark){ ctx.shadowColor = 'rgba(55,80,125,.4)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = -2; }
       ctx.fillStyle = gr; ctx.fill(); ctx.restore();
-      ctx.lineWidth = 1.2; ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.35)' : 'rgba(110,140,185,.6)'; ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.35)' : 'rgba(70,92,130,.8)'; ctx.stroke();
     }
     // meltwater film under the bank, fading with it
     const wet = Math.sin(Math.PI*Math.min(1, Math.max(0, (t-T_MELT0)/(T_WRITE0+500-T_MELT0))));
@@ -8606,10 +8607,16 @@ function winterSnow(){
       ctx.fillStyle = wg; ctx.fillRect(0,H-9,W,9); }
     // V00B writes itself out once the snow is gone
     if(t >= T_WRITE0){
+      const dk = wasDark, wcol = dk ? ['#8ab8ff','#8ab8ff','#8ab8ff','#ff8a50'] : ['#002D72','#002D72','#002D72','#E8500A'];
+      const bgc = dk ? '13,19,32' : '240,242,246';
       const fs = Math.round(Math.min(W*.2, 190, H*.3)), gap = fs*.06;
       ctx.font = `700 ${fs}px Oswald, "Arial Narrow", Impact, sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
       const ws = word.map(c=>ctx.measureText(c).width), total = ws.reduce((a,b)=>a+b,0) + gap*3;
       let x = (W-total)/2; const y = H - Math.max(26, H*.07);
+      // a soft page-coloured veil behind the word so the page's own text doesn't compete with it
+      const vh = fs*1.75, va = .93*ease((t-T_WRITE0)/500), vg = ctx.createLinearGradient(0,H-vh,0,H-vh*.62);
+      vg.addColorStop(0,`rgba(${bgc},0)`); vg.addColorStop(1,`rgba(${bgc},${va})`);
+      ctx.fillStyle = vg; ctx.fillRect(0,H-vh,W,vh*.38+1); ctx.fillStyle = `rgba(${bgc},${va})`; ctx.fillRect(0,H-vh*.62,W,vh*.62);
       const per = (T_WRITE1-T_WRITE0)/ (word.length*.6+.55);
       word.forEach((c,i)=>{
         const p = (t - T_WRITE0 - i*per*.6)/per, d = Math.min(1, Math.max(0, p));
@@ -8618,7 +8625,8 @@ function winterSnow(){
           ctx.save(); ctx.lineWidth = Math.max(2, fs*.028); ctx.strokeStyle = wcol[i];
           ctx.setLineDash([L, L]); ctx.lineDashOffset = L*(1-ease(d)); ctx.strokeText(c, x, y); ctx.restore();
           const fa = ease((d-.55)/.45);
-          if(fa>0){ ctx.save(); ctx.globalAlpha = global*fa; ctx.fillStyle = wcol[i]; ctx.fillText(c, x, y); ctx.restore(); }
+          if(fa>0){ ctx.save(); ctx.globalAlpha = global*fa; ctx.lineWidth = fs*.07; ctx.strokeStyle = dk ? '#0d1320' : '#fff'; ctx.strokeText(c, x, y);
+            ctx.fillStyle = wcol[i]; ctx.fillText(c, x, y); ctx.restore(); }
         }
         x += ws[i] + gap;
       });
