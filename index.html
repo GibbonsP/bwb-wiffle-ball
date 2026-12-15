@@ -8539,7 +8539,7 @@ function exBracket(ev){
    out where it was before fading away. One pass, about eleven seconds, never blocks clicks, skipped for reduced motion. */
 let _snowRun = null;
 let _snowRolled = -1e9;
-const SNOW_CHANCE = 0.15;        // about one visit or refresh in seven sees it
+const SNOW_CHANCE = 0.10;        // about one visit or refresh in ten sees it
 function winterSnow(){
   if(_snowRun || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const nowT = performance.now(); if(nowT - _snowRolled < 3000) return; _snowRolled = nowT;   // one roll per visit, not per re-render
