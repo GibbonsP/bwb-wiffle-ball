@@ -3,8 +3,8 @@
 
 Run from the repo root after adding or editing a Winter Classic game:  python3 scripts/winter_classic_stats.py
 Idempotent: each participant gets one Exhib season row per (year, team) for the event, the
-event's game ids are added to their `gids`, and `career` is adjusted by the change in that row
-(career already includes Exhib). Home Run Derby shootouts are never counted (they are not in the box score data).
+event's game ids are added to their `gids`. Exhibition stats stay separate from career stats (not official games).
+Home Run Derby shootouts are never counted (they are not in the box score data).
 """
 import json, sys
 EVENT_ID = 'winter-classic-2026'
@@ -51,8 +51,7 @@ for (name, team), new in rows.items():
                        'honors': {'rings': [], 'awards': [], 'asg': []}}
         print('created player record:', name)
     old = next((s for s in p['seasons'] if s['year'] == year and s['type'] == 'Exhib' and s['team'] == team), None)
-    for k in STAT_KEYS:
-        p['career'][k] = p['career'].get(k, 0) + new[k] - (old.get(k, 0) if old else 0)
+    # exhibition games are not official, so they never go into career totals (career/careerReg/careerPO are left alone)
     row = {**new, 'year': year, 'type': 'Exhib', 'team': team, 'teamPartial': False}
     if old: p['seasons'][p['seasons'].index(old)] = row
     else:

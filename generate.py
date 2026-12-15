@@ -5019,8 +5019,9 @@ function detail(name){
   const rYrs = pl.years;
 
   /* a player with no regular-season games yet (only exhibition appearances, e.g. a first Winter Classic) has the cards run off his all-phase career instead */
-  const exOnly = !cr.G_bat && !cr.G_pit && (pl.career.G_bat>0 || pl.career.G_pit>0);
-  const cc = exOnly ? pl.career : cr;
+  const exSum = sumRows(pl.seasons.filter(s=>s.type==='Exhib'));
+  const exOnly = !cr.G_bat && !cr.G_pit && (exSum.G_bat>0 || exSum.G_pit>0);
+  const cc = exOnly ? exSum : cr;
   const opsp = exOnly ? NaN : opsPlusFor(cr, careerWeights(pl, false));
   const hitCard = `<div class="split"><h4>${exOnly?'Exhibition':'Career'} Hitting</h4>
     ${cc.G_bat ? `<div class="line">${slash(cc)}</div>
@@ -5114,7 +5115,7 @@ function detail(name){
         <h2>${esc(name)}</h2>
         ${curLogo?`<img loading="lazy" decoding="async" class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
       </div>
-      <span class="yrs">${exOnly ? `Exhibition · ${yearRanges([...new Set(pl.seasons.map(r=>r.year))].sort((a,b)=>a-b))} · ${pl.career.G_bat} G` : `${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}`}</span>
+      <span class="yrs">${exOnly ? `Exhibition · ${yearRanges([...new Set(pl.seasons.map(r=>r.year))].sort((a,b)=>a-b))} · ${exSum.G_bat} G` : `${rYrs.length} season${rYrs.length>1?'s':''} · ${yearRanges(rYrs)} · ${cr.G_bat} reg. G${hasPost?` · ${cp.G_bat} postseason G`:''}`}</span>
       ${editBtn('Edit seasons','editSeasonsBtn')}
       ${editBtn('Edit photo','editPhotoBtn')}
     </div>
