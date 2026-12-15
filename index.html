@@ -8630,12 +8630,16 @@ const BOX_BAT=[
 /* one chronological order for every running stat: date (or its time when logged), then game id, zero-padded so ids of different lengths compare right */
 const gameOrderKey = g => (g.dt||g.date)+'|'+String(g.gid).padStart(12,'0');
 const _batCache = {};
+/* games a player's to-date AVG/OPS/ERA/decisions run over: same season and phase; for Exhibition, only the same event (the Winter Classic is not the Field Finale) */
+function toDateIds(pl, g){
+  return g.phase==='Exhib' ? GIDS.filter(id=>GAMES[id].phase==='Exhib' && GAMES[id].div===g.div) : ((pl&&pl.gids)||[]);
+}
 function battingToDate(g, b){
-  const yr = g.date.slice(0,4), key = b.n+'|'+yr+'|'+g.phase, pl = P[b.n];
+  const yr = g.date.slice(0,4), key = b.n+'|'+yr+'|'+g.phase+(g.phase==='Exhib'?'|'+g.div:''), pl = P[b.n];
   let list = _batCache[key];
   if(!list){
     list = [];
-    ((pl&&pl.gids)||[]).forEach(id=>{
+    toDateIds(pl,g).forEach(id=>{
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.bat||[]), ...(gg.home.bat||[])].find(x=>x.n===b.n);
@@ -8693,11 +8697,11 @@ const _decCache = {};
    every ERA on the site), built from the logged pitching lines */
 const _eraCache = {};
 function pitEraToDate(g, p){
-  const yr = g.date.slice(0,4), key = p.n+'|'+yr+'|'+g.phase, pl = P[p.n];
+  const yr = g.date.slice(0,4), key = p.n+'|'+yr+'|'+g.phase+(g.phase==='Exhib'?'|'+g.div:''), pl = P[p.n];
   let list = _eraCache[key];
   if(!list){
     list = [];
-    ((pl&&pl.gids)||[]).forEach(id=>{
+    toDateIds(pl,g).forEach(id=>{
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.pit||[]), ...(gg.home.pit||[])].find(x=>x.n===p.n);
@@ -8714,11 +8718,11 @@ function pitEraToDate(g, p){
 function decisionTag(g, p){
   if(!(p.w>0 || p.l>0 || p.sv>0)) return '';
   const pl = P[p.n], yr = g.date.slice(0,4);
-  const key = p.n+'|'+yr+'|'+g.phase;
+  const key = p.n+'|'+yr+'|'+g.phase+(g.phase==='Exhib'?'|'+g.div:'');
   let list = _decCache[key];
   if(!list){
     list = [];
-    ((pl&&pl.gids)||[]).forEach(id=>{
+    toDateIds(pl,g).forEach(id=>{
       const gg = GAMES[id];
       if(!gg || gg.phase!==g.phase || gg.date.slice(0,4)!==yr) return;
       const row = [...(gg.away.pit||[]), ...(gg.home.pit||[])].find(x=>x.n===p.n);
