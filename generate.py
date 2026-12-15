@@ -4803,7 +4803,7 @@ function accoladePills(pl){
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
   const wc = (typeof WINTER_CLASSIC!=='undefined' && WINTER_CLASSIC[pl.name]) || [];
-  if(wc.length) out.push(pill('Winter Classic', wc.length, '', `<div class="apys">${wc.slice().sort((x,y)=>y-x).map(y=>`<span class="apy"><span class="snowf">\u2744\uFE0E</span>${y}</span>`).join('')}</div>`));
+  if(wc.length) out.push(pill('Winter Classic', wc.length, '', `<div class="apys">${wc.slice().sort((x,y)=>y-x).map(y=>`<a class="apy" href="#/exhibition/winter-classic-${y}"><span class="snowf">\u2744\uFE0E</span>${y}</a>`).join('')}</div>`));
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
     .forEach(k=>out.push(pill(k==='Home Run Derby Champion' ? 'HR Derby Champion' : k, grp[k].length, '', yrs(grp[k]))));
   if(h.rings.length) out.push(pill('World Series', h.rings.length, '',
