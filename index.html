@@ -363,6 +363,8 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
 .apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
+.apill.ice .apop{text-shadow:none}
+.apill.ice{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 32' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'%3E%3Cpath d='M23 0 L26 7 L21 12 L27 19 L24 25 L28 32' stroke-width='1.3' stroke-opacity='1' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M26 7 L35 9 L40 15' stroke-width='.8' stroke-opacity='.7' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M21 12 L12 14 L7 20' stroke-width='.8' stroke-opacity='.7' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M27 19 L33 24 L31 32' stroke-width='.7' stroke-opacity='.6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M74 0 L71 6 L77 13 L72 20 L76 26 L73 32' stroke-width='1.2' stroke-opacity='.95' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M77 13 L86 11 L92 17' stroke-width='.8' stroke-opacity='.7' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M72 20 L64 22 L58 27' stroke-width='.7' stroke-opacity='.6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M48 32 L50 25 L46 21 L51 15' stroke-width='.6' stroke-opacity='.5' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat,radial-gradient(circle at 18% 22%,rgba(255,255,255,.45) 0,rgba(255,255,255,0) 38%),radial-gradient(circle at 82% 80%,rgba(255,255,255,.35) 0,rgba(255,255,255,0) 40%),linear-gradient(135deg,#8fd0f5 0%,#58aee3 48%,#80c6f1 100%);color:#fff;border-color:#e9f7ff;text-shadow:0 1px 2px rgba(8,60,110,.85),0 0 2px rgba(8,60,110,.7);font-weight:700;box-shadow:inset 0 0 7px rgba(255,255,255,.85),inset 0 0 0 1px rgba(255,255,255,.45),0 0 6px rgba(140,205,245,.55);letter-spacing:.03em}
 .phead-team .yrs{flex:0 0 100%;margin-top:-4px}
 .phead .yrs{color:var(--muted);font-size:.9rem;letter-spacing:.04em}
 .pbanner{position:relative;margin:0 0 14px;border-radius:12px;overflow:hidden;box-shadow:var(--shadow);border-bottom:4px solid var(--tc,var(--accent));background:var(--line);aspect-ratio:39/20}
@@ -4770,10 +4772,12 @@ function accoladePills(pl){
   /* the league's annual awards take the club's primary colour; every other honor takes its secondary */
   const PRIMARY = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Postseason MVP'];
   const GREY = ['All-Star','All-Star Game MVP','HR Derby Champion','Home Run Derby Champion'], GRAD = ['Player of the Series','Player of the Week','No-Hitter','Perfect Game'];
-  const kind = label => GOLD.includes(label) ? 'gold' : GREY.includes(label) ? 'asg' : GRAD.includes(label) ? 'grad' : PRIMARY.includes(label) ? '' : 'sec';
+  const kind = label => label==='Winter Classic' ? 'ice' : GOLD.includes(label) ? 'gold' : GREY.includes(label) ? 'asg' : GRAD.includes(label) ? 'grad' : PRIMARY.includes(label) ? '' : 'sec';
   const pill = (label, count, cls, pop) => `<span data-n="${count}" class="apill${cls?' '+cls:''}${kind(label)?' '+kind(label):''}" data-k="${esc(label)}" tabindex="0" role="button" aria-haspopup="true">${label==='World Series'?TROPHY+'&nbsp;':/^All-Star/.test(label)?'<span class="apst">★</span>&nbsp;':''}${count>1?count+'× ':''}${esc(label)}<span class="apop" role="tooltip">${pop}</span></span>`;
   const yrs = list => `<div class="apys">${list.slice().sort((a,b)=>b-a).map(y=>`<span class="apy">${y}</span>`).join('')}</div>`;
   const out = [];
+  const wc = (typeof WINTER_CLASSIC!=='undefined' && WINTER_CLASSIC[pl.name]) || [];
+  if(wc.length) out.push(pill('Winter Classic', wc.length, '', yrs(wc)));
   Object.keys(grp).sort((a,b)=>{ const ia=AW_ORDER.indexOf(a), ib=AW_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b); })
     .forEach(k=>out.push(pill(k==='Home Run Derby Champion' ? 'HR Derby Champion' : k, grp[k].length, '', yrs(grp[k]))));
   if(h.rings.length) out.push(pill('World Series', h.rings.length, '',
@@ -4808,10 +4812,10 @@ function accoladePills(pl){
     'All-Star','All-Star Game MVP','HR Derby Champion',
     'Rookie of the Year','Batting Title','Home Run King','Golden Hands','Silver Slugger','Reliever of the Year','Comeback Player of the Year','Manager of the Year','Game Of The Year','Sox Trophy',
     'National Batting Champion','National Home Run King','NWLA All-Hitting Team','NWLA All-Pitching Team','NWLA All-Fielding Team','NWLA All-Rookie Team',
-    'Perfect Game','No-Hitter','Player of the Week','Player of the Series'];
+    'Perfect Game','No-Hitter','Winter Classic','Player of the Week','Player of the Series'];
   const rank = h => { const m = /data-k="([^"]*)"/.exec(h), i = m ? PO.indexOf(m[1].replace(/&amp;/g,'&')) : -1; return i<0 ? 99 : i; };
   /* grouped by colour: gold, the grey All-Star family, club primary, club secondary, gradient; prestige order inside each group */
-  const GR = ['gold','asg','','sec','grad'], grp0 = h => { const m = /class="apill([^"]*)"/.exec(h)||[,''], c = m[1].trim().split(/\s+/).filter(Boolean); const k = ['gold','asg','grad','sec'].find(x=>c.includes(x)) || ''; return GR.indexOf(k); };
+  const GR = ['gold','asg','','sec','grad','ice'], grp0 = h => { const m = /class="apill([^"]*)"/.exec(h)||[,''], c = m[1].trim().split(/\s+/).filter(Boolean); const k = ['gold','asg','grad','sec','ice'].find(x=>c.includes(x)) || ''; return GR.indexOf(k); };
   out.sort((a,b)=>grp0(a)-grp0(b) || rank(a)-rank(b));
   /* the tiles use the latest club's primary colour; white or dark text is picked for contrast */
   let gs = '';
@@ -4862,9 +4866,10 @@ function accolades(pl){
   const nwHonors = (typeof NWLA_BY_PLAYER!=='undefined' && NWLA_BY_PLAYER[pl.name]) || [];
   const seriesHonors = (typeof SERIES_BY_PLAYER!=='undefined' && SERIES_BY_PLAYER[pl.name]) || [];
   const weeklyHonors = (typeof WEEKLY_BY_PLAYER!=='undefined' && WEEKLY_BY_PLAYER[pl.name]) || [];
+  const wcHonors = (typeof WINTER_CLASSIC!=='undefined' && WINTER_CLASSIC[pl.name]) || [];
   const visibleAwards = h.awards.filter(a=>!HIDDEN_AWARD_YEARS.has(a.year));
   if(!(h.rings.length || visibleAwards.length || h.asg.length || nh.length || hrdYears.length || asgMvpYears.length
-    || nwHonors.length || seriesHonors.length || weeklyHonors.length)) return '';
+    || nwHonors.length || seriesHonors.length || weeklyHonors.length || wcHonors.length)) return '';
   return `<section class="stat accolades"><h3>Accolades</h3>${accoladePills(pl)}
     <p class="acc-leg">In the season tables below, the <b>Awards</b> column marks that year:
     WS champion · MVP · CYA Cy Young · RoY Rookie of the Year · SS Silver Slugger · GH Golden Hands ·
@@ -9020,6 +9025,8 @@ const NWLA_AWARDS = DB.nwlaAwards || {};
 const NWLA_TEAM_LABELS = {allHitting:'All-Hitting Team', allPitching:'All-Pitching Team',
   allRookie:'All-Rookie Team', allFielding:'All-Fielding Team'};
 const NWLA_TIER_LABEL = {First:'1st', Second:'2nd', Third:'3rd'};
+/* Winter Classic tournament honors (the 2026 event page will be linked here once it is set up) */
+const WINTER_CLASSIC = {'Vinny Spoto':[2026],'Dan Brady':[2026]};
 const NWLA_BY_PLAYER = {};
 const addNwla = (name, label, year, tier) => (NWLA_BY_PLAYER[name] = NWLA_BY_PLAYER[name] || []).push({label, year, tier});
 (NWLA_AWARDS.wiffy||[]).forEach(w=> addNwla(w.name, w.award, w.year));
