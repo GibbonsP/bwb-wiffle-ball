@@ -8854,7 +8854,7 @@ function exBoxLabel(g){
   const ev = g.phase==='Exhib' ? EXHIBS.find(e=>e.name===g.div) : null;
   if(!ev) return esc(g.div);
   let rd = '';
-  (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(g.gid)) rd = b.label==='Championship' ? 'Championship' : b.label.replace(' bracket','')+' '+x.round; }));
+  (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(g.gid)) rd = b.label==='Championship' ? 'Championship'+(x.glabel?' \u00b7 '+x.glabel:'') : b.label.replace(' bracket','')+' '+x.round; }));
   return `<a href="#/exhibition/${esc(ev.id)}">${esc(g.div)}</a>${rd?` · <b>${esc(rd)}</b>`:''}`;
 }
 function boxScore(gid){
