@@ -371,6 +371,13 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exstats{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:100%}.exstats>div{max-width:100%}.exstats #exStatBody{width:100%}.exstats .tscroll{width:100%}.exstats table.detail{width:100%}.exstats table.detail th,.exstats table.detail td{padding-left:9px;padding-right:9px}
 .exser{position:relative;display:inline-block;font-size:.72rem;font-weight:700;color:var(--muted);margin-right:13px;font-variant-numeric:tabular-nums}.exbc-h .exser{margin:0 0 0 3px;font-size:inherit;color:inherit}.exser .exst{position:absolute;left:100%;top:-.15em;margin-left:1px;font-size:.8rem;line-height:1}
 .exhead{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:4px 0 20px}.exhead .phead{margin:0;flex:1 1 360px;min-width:0}.exlogo{width:150px;max-width:40vw;height:auto;flex:none}
+.exlg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:22px;margin-right:8px}
+.exlg .extl{display:block;width:100%;height:100%;object-fit:contain}
+.exteam h4{display:flex;align-items:center}.exteam h4 .exlg{width:56px;height:30px;margin-right:10px}
+.exbn{display:inline-flex;align-items:center;min-width:0}
+.exbc-r .exlg{width:36px;height:17px;margin-right:7px}
+.tmcell .exlg{width:46px;height:22px;margin-right:8px}
+.tk-row .exlg{width:28px;height:16px;margin-right:0}.muteam .exlg{width:auto;height:38px;margin:0}.muteam .exlg .extl{width:auto;max-width:86px}.lsn{display:inline-flex;align-items:center}.linescore .exlg{width:40px;height:20px;margin-right:8px}
 .exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
 .exbrk{overflow-x:auto;margin:4px 0 6px;padding-bottom:6px}
 .exbrk-in{position:relative}
@@ -1505,7 +1512,7 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .gsrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:12px 16px;border-top:1px solid var(--line)}
 .gsrow:first-child{border-top:0}
 .gsr{display:flex;align-items:center;gap:10px;color:var(--muted);min-width:0}
-.gsr.aw{justify-content:flex-end;text-align:right}.gsr.aw .tmcell{flex-direction:row-reverse}
+.gsr.aw{justify-content:flex-end;text-align:right}.gsr.aw .tmcell{flex-direction:row-reverse}.gsr.aw .tmcell .exlg{margin:0 0 0 8px}
 .gsr .pname{font-weight:600}.gsr.win{color:var(--ink)}.gsr.win .pname{font-weight:800}
 .gsmid{display:flex;align-items:center;gap:8px;font-family:var(--mono,ui-monospace,monospace);font-size:1.15rem}
 .gsmid b.lose{color:var(--muted);font-weight:600}.gsmid i{color:var(--muted);font-style:normal}.gsmid b{min-width:1.4em;text-align:center}
@@ -1516,7 +1523,7 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .gsrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"aw as" "hm hs" "x x";gap:8px 14px;padding:12px 14px}
 .gsmid{display:contents}.gsmid i{display:none}
 .gsa,.gsh{text-align:right;font-size:1.2rem;min-width:1.6em}.gsa{grid-area:as}.gsh{grid-area:hs}
-.gsr.aw{grid-area:aw;justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}
+.gsr.aw{grid-area:aw;justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}.gsr.aw .tmcell .exlg{margin:0 8px 0 0}
 .gsr.hm{grid-area:hm}
 .gsx{grid-area:x;justify-content:center;margin-top:0}}
 .gchips{justify-content:flex-start}
@@ -5795,6 +5802,11 @@ function exRound(g){
   if(ev) (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(gid)) out = b.label==='Championship' ? 'Championship'+(x.gtag?' \u00b7 '+x.gtag:'') : b.label.replace(' bracket','')+' \u00b7 '+x.round; }));
   return out;
 }
+/* placeholder logo for an exhibition-event team (Peter², V00B, Amici's, OG Shock) */
+function exTeamLogo(name, cls){
+  for(const e of EXHIBS){ const t = (e.teams||[]).find(x=>x.name===name); if(t && t.logo) return `<span class="exlg"><img class="extl" src="${esc(t.logo)}" alt="" decoding="async"></span>`; }
+  return '';
+}
 function gameTag(g){
   if(g.phase==='Exhib'){ const r = exRound(g.away ? g : (g.gid && GAMES[g.gid])); if(r) return r; }
   if(g.phase!=='Playoffs') return phLabel(g.phase);
@@ -8478,7 +8490,7 @@ function exBracket(ev){
   const POS = {wb1a:[0,0], wb1b:[0,84], wbf:[260,42], lb1:[0,210], lbf:[260,184], gf:[520,113]};
   const p = id => { const [x,y] = POS[id]; return {x:x+PX, y:y+PY}; };
   const cardHTML = id => { const g = G[id]; if(!g) return ''; const {x,y} = p(id);
-    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s}</b></div>`;
+    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span class="exbn">${exTeamLogo(t)}${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s}</b></div>`;
     /* final score: read from the game's box score once it is logged (teams matched by name), else the stored sa/sb */
     const bx = g.gid && GAMES[g.gid];
     const fromBox = bx ? [g.a, g.b].map(t => bx.away.team===t ? bx.away.R : bx.home.team===t ? bx.home.R : null) : null;
@@ -8512,7 +8524,7 @@ function renderExhibition(id){
     <div class="exhead">${ev.logo?`<img class="exlogo" src="${esc(ev.logo)}" alt="${esc(ev.name)} logo" decoding="async">`:''}
     <div class="phead"><h2>${esc(ev.name)}</h2><span class="yrs">Exhibition · ${esc(ev.format)}${ev.status?` · ${esc(ev.status)}`:''}</span></div></div>
     <h3 class="hsub">Teams</h3>
-    <div class="exteams">${ev.teams.map(t=>`<div class="exteam"><h4>${esc(t.name)}</h4>
+    <div class="exteams">${ev.teams.map(t=>`<div class="exteam"><h4>${t.logo?`<span class="exlg"><img class="extl" src="${esc(t.logo)}" alt="" decoding="async"></span>`:''}<span>${esc(t.name)}</span></h4>
       <ul>${t.players.map(n=>`<li>${pl(n)}</li>`).join('')}</ul></div>`).join('')}</div>
     ${ev.champion ? `<p class="exchamp"><span class="snowf">\u2744\uFE0E</span> <b>Champions: ${esc(ev.champion)}</b>${(ev.teams.find(t=>t.name===ev.champion)||{players:[]}).players.length ? ' \u00b7 '+ev.teams.find(t=>t.name===ev.champion).players.map(pl).join(' & ') : ''}</p>` : ''}
     ${ev.bracket ? `<h3 class="hsub">Bracket</h3>${exBracket(ev)}` : ''}
@@ -8533,7 +8545,7 @@ function renderExhibition(id){
   const exStat = kind => {
     const rows = Object.values(agg[kind]);
     if(!rows.length) return '<p class="note">Stats will appear here as the tournament games are logged.</p>';
-    const cell = r => `<td class="lft"><button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></td><td class="lft">${esc(r.tm)}</td>`;
+    const cell = r => `<td class="lft"><button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></td><td class="lft"><span class="exbn">${exTeamLogo(r.tm)}${esc(r.tm)}</span></td>`;
     if(kind==='bat'){
       rows.forEach(r=>{ r.PA = r.AB+r.BB+r.HBP; });
       rows.sort((a,b)=>(ops(b)||0)-(ops(a)||0) || b.PA-a.PA);
@@ -8586,11 +8598,12 @@ function renderGames(){
   const ALLTIME_SIDE = {'All-Time Panthers':'Brookside Panthers', 'All-Time Kraken':'Brookside Kraken'};
   const gamesTeamCell = (team, y) => {
     const logo = teamLogoForYear(ALLTIME_SIDE[team] || team, y);
+    const xl = !logo ? exTeamLogo(team, 'extl') : '';
     const dv = /^(North|South|Brookside|Brentwood) Division$/.exec(team);
     const link = dv ? `<button class="pname" data-div="${esc(canonicalDivision(dv[1]))}">${esc(team)}</button>`
       : ALLTIME_SIDE[team] ? `<button class="pname" data-t="${esc(ALLTIME_SIDE[team])}">${esc(team)}</button>`
       : histTeamLink(team, y);
-    return `<span class="tmcell">${logoIcon(logo)}${link}</span>`;
+    return `<span class="tmcell">${logoIcon(logo)}${xl}${link}</span>`;
   };
   /* Scoreboard: games grouped under a date bar, each one a centred row. */
   const dayHead = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); };
@@ -8843,7 +8856,7 @@ function lineScore(g, yr){
   const hd=Array.from({length:n},(_,i)=>`<th class="mono">${i+1}</th>`).join('');
   /* a home team that won without needing its last at-bats has no entry for that
      half-inning — shown as X, the standard line-score mark, not an empty cell */
-  const rw=(nm,s,win,xs)=>`<tr><td class="lft${win?' wteam':''}">${histTeamLink(nm, yr)}</td>
+  const rw=(nm,s,win,xs)=>`<tr><td class="lft${win?' wteam':''}"><span class="lsn">${exTeamLogo(nm)}${histTeamLink(nm, yr)}</span></td>
     ${Array.from({length:n},(_,i)=>`<td class="mono">${s.line[i]!=null?s.line[i]:(xs?'X':'')}</td>`).join('')}
     <td class="mono b">${s.R}</td><td class="mono">${s.H}</td><td class="mono">${s.E}</td></tr>`;
   return `<div class="tscroll"><table class="detail linescore"><thead><tr><th class="lft"></th>${hd}
@@ -8888,7 +8901,7 @@ function boxScore(gid){
   const untied = (g.away.bat.length && bs(g.away)!==a) || (g.home.bat.length && bs(g.home)!==hh);
   const muTeam = (team, y) => {
     const logo = teamLogoForYear(team, y);
-    return `<span class="muteam">${logoIcon(logo, '', 'llogo-lg')}${histTeamLink(team, y)}</span>`;
+    return `<span class="muteam">${logoIcon(logo, '', 'llogo-lg')}${logo?'':exTeamLogo(team)}${histTeamLink(team, y)}</span>`;
   };
   app.innerHTML=`
     <button class="back" id="back">← All games</button>
@@ -9949,7 +9962,7 @@ function buildTicker(){
   const el = document.getElementById('ticker');
   if(!el || !GIDS.length) return;
   const ids = GIDS.slice(0, 26);
-  const tkLogo = (tm,y) => logoIcon(teamLogoForYear(tm,y), '', 'tk-logo');
+  const tkLogo = (tm,y) => { const l = teamLogoForYear(tm,y); return l ? logoIcon(l, '', 'tk-logo') : exTeamLogo(tm); };
   const tkRow = (tm,yr,r,win) => `<span class="tk-row${win?' tk-w':''}">
     ${tkLogo(tm,yr)}<span class="tk-nm">${esc(histNick(tm,yr))}</span><span class="tk-r">${r}</span></span>`;
   const items = ids.map(id=>{
