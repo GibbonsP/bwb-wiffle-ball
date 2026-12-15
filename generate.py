@@ -382,9 +382,11 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exbc-r:nth-of-type(1).win{border-radius:6px 6px 0 0}
 .exbc-r:last-child.win{border-radius:0 0 6px 6px}
 .exbh{font-style:normal;font-size:.58rem;font-weight:800;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line-strong);border-radius:3px;padding:0 3px;margin-left:5px;vertical-align:1px}
+.exso{font-weight:600;font-size:.72rem;color:var(--muted);margin-left:4px}
 .exbc-r b{min-width:1.2em;text-align:right;font-variant-numeric:tabular-nums}
 .exbc.gf{border:2px solid #6fb9e6;box-shadow:0 0 10px rgba(111,185,230,.55)}
 .exbk-key{max-width:760px}
+.exbk-key+.exbk-key{border-top:0;margin-top:-10px;padding-top:0}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .apill.ice .apop{text-shadow:none}
 .snowf{color:#4fa6dd;font-size:1.1em;line-height:1}
@@ -8430,11 +8432,11 @@ function exBracket(ev){
   const POS = {wb1a:[0,0], wb1b:[0,84], wbf:[260,42], lb1:[0,210], lbf:[260,184], gf:[520,113]};
   const p = id => { const [x,y] = POS[id]; return {x:x+PX, y:y+PY}; };
   const cardHTML = id => { const g = G[id]; if(!g) return ''; const {x,y} = p(id);
-    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s==null?'':s}</b></div>`;
-    const ss = g.ss || [g.sa, g.sb];
+    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s}</b></div>`;
+    const ss = (g.ss || [g.sa, g.sb]).map((v,i)=>(v==null?'':v)+(g.so?`<small class="exso">(${g.so[i]})</small>`:''));
     /* bracket order: the home-field team sits on top when known; otherwise the winner leads */
     const rows = (g.home && g.home===g.b) ? [[g.b,ss[1],false],[g.a,ss[0],true]] : [[g.a,ss[0],true],[g.b,ss[1],false]];
-    return `<div class="exbc${id==='gf'?' gf':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</div>`; };
+    return `<div class="exbc${id==='gf'?' gf':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}${g.so?' · SO':''}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</div>`; };
   const mid = (id,side,dy) => { const {x,y} = p(id); return [x+(side==='r'?W:0), y+(dy==null?Hh/2:dy)]; };
   const path = (pts,dash) => `<path d="${pts.map((q,i)=>(i?'L':'M')+q[0]+','+q[1]).join(' ')}"${dash?' class="d"':''}/>`;
   const elb = (a,b,mx) => [a,[mx,a[1]],[mx,b[1]],b];
@@ -8448,7 +8450,8 @@ function exBracket(ev){
   const wf = p('wbf'), lf = p('lbf'); L.push(path([[wf.x+165,wf.y+Hh],[lf.x+165,lf.y]],true));
   const TW = 520+W+PX*2, TH = 210+Hh+PY*2+20;
   return `<div class="exbrk"><div class="exbrk-in" style="width:${TW}px;height:${TH}px"><svg width="${TW}" height="${TH}" aria-hidden="true">${L.join('')}</svg>${Object.keys(POS).map(cardHTML).join('')}</div></div>
-    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team.${G.gf && G.gf.note ? ' '+esc(G.gf.note) : ''}</p>`;
+    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; SO: decided by Home Run Derby shootout (tied games skip extra innings; each team gets 5 swings, alternating, ending early once a team can't catch up).</p>
+    ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
 }
 function renderExhibition(id){
   const ev = EXHIBS.find(e=>e.id===id);
