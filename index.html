@@ -362,7 +362,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .apill.gold{background:linear-gradient(135deg,#f7dc7a 0%,#d6a62f 48%,#f3d36b 100%);color:#3b2a00;border-color:#a67c1a}
 .apill.sec{background:var(--ps1,var(--tc,var(--accent)));color:var(--pst,#fff);border-color:var(--psb,#555)}
 .apill.grad{background:linear-gradient(115deg,var(--pg1,var(--tc,var(--accent))) 15%,var(--pge,var(--tc,var(--accent))) 125%);color:var(--pgg,#fff);border-color:var(--pgb,#555)}
-.exstats{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:100%}.exstats>div{max-width:100%}.exstats .tscroll{width:100%}
+.exstats{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:100%}.exstats>div{max-width:100%}.exstats #exStatBody{width:100%}.exstats .tscroll{width:100%}.exstats table.detail{width:100%}.exstats table.detail th,.exstats table.detail td{padding-left:9px;padding-right:9px}
 .exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
 .exbrk{overflow-x:auto;margin:4px 0 6px;padding-bottom:6px}
 .exbrk-in{position:relative}
@@ -407,7 +407,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exso{font-weight:600;font-size:.72rem;color:var(--muted);margin-left:4px}
 .exbc-r b{min-width:1.2em;text-align:right;font-variant-numeric:tabular-nums}
 .exbc.gf{border:2px solid #6fb9e6;box-shadow:0 0 10px rgba(111,185,230,.55)}
-.exbk-key{max-width:760px}
+.exbk-key{max-width:none}
 .exbk-key+.exbk-key{border-top:0;margin-top:-10px;padding-top:0}
 .apill.asg{background:#d0d3d8;color:#2b2f36;border-color:#b3b8c0}
 .apill.ice .apop{text-shadow:none}
@@ -8481,7 +8481,7 @@ function exBracket(ev){
   const wa = mid('wb1a','l'), lb = mid('lb1','l'); L.push(path([wa,[wa[0]-16,wa[1]],[lb[0]-16,lb[1]],lb],true));
   const wbb = p('wb1b'), lt = p('lb1'); L.push(path([[wbb.x+150,wbb.y+Hh],[lt.x+150,lt.y]],true));
   const wf = p('wbf'), lf = p('lbf'); L.push(path([[wf.x+165,wf.y+Hh],[lf.x+165,lf.y]],true));
-  const TW = 520+W+PX*2, TH = 210+Hh+PY*2+20;
+  const TW = 520+W+PX*2, TH = 210+Hh+PY*2;
   return `<div class="exbrk"><div class="exbrk-in" style="width:${TW}px;height:${TH}px"><svg width="${TW}" height="${TH}" aria-hidden="true">${L.join('')}</svg>${Object.keys(POS).map(cardHTML).join('')}</div></div>
     <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n): Home Run Derby shootout score.</p>
     ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
@@ -8522,18 +8522,22 @@ function renderExhibition(id){
       rows.sort((a,b)=>(ops(b)||0)-(ops(a)||0) || b.PA-a.PA);
       const C = [['G','G'],['PA','PA'],['AB','AB'],['R','R'],['H','H'],['2B','2B'],['3B','3B'],['HR','HR'],['RBI','RBI'],['BB','BB'],['K','K'],['SB','SB']];
       const R = [['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops]];
-      return `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}${R.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead>
+      return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}${R.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead>
         <tbody>${rows.map(r=>`<tr>${cell(r)}${C.map(c=>`<td>${r[c[1]]}</td>`).join('')}${R.map(c=>`<td>${rate(c[1](r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
     rows.sort((a,b)=>b.IPouts-a.IPouts || a.n.localeCompare(b.n));
-    return `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th><th>G</th><th>GS</th><th>W</th><th>L</th><th>SV</th><th>IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th>ERA</th><th>WHIP</th></tr></thead>
+    return `<div class="tscroll"><table class="detail sortable"><thead><tr><th class="lft">Player</th><th class="lft">Tm</th><th>G</th><th>GS</th><th>W</th><th>L</th><th>SV</th><th>IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th>ERA</th><th>WHIP</th></tr></thead>
       <tbody>${rows.map(r=>`<tr>${cell(r)}<td>${r.G}</td><td>${r.GS}</td><td>${r.W}</td><td>${r.L}</td><td>${r.SV}</td><td>${ipStr(r.IPouts)}</td><td>${r.pH}</td><td>${r.pR}</td><td>${r.ER}</td><td>${r.pBB}</td><td>${r.pK}</td><td>${two(era(r))}</td><td>${two(whip(r))}</td></tr>`).join('')}</tbody></table></div>`;
   };
   const exBody = document.getElementById('exStatBody');
-  const showEx = kind => { exBody.innerHTML = exStat(kind); app.querySelectorAll('[data-exs]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.exs===kind));
+  const showEx = kind => { exBody.innerHTML = exStat(kind); exBody.querySelectorAll('table.sortable').forEach(makeSortable); app.querySelectorAll('[data-exs]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.exs===kind));
     exBody.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); })); };
   app.querySelectorAll('[data-exs]').forEach(b=>b.addEventListener('click',()=>showEx(b.dataset.exs)));
   showEx('bat');
+  /* the bracket scales up to fill the page width (never below its natural size; narrow screens scroll) */
+  const fitBrk = () => { const br = app.querySelector('.exbrk'), inn = app.querySelector('.exbrk-in'); if(!br || !inn){ window.removeEventListener('resize', fitBrk); return; }
+    inn.style.zoom = 1; const z = Math.min(1.7, Math.max(1, br.clientWidth / parseInt(inn.style.width))); inn.style.zoom = z; };
+  window.removeEventListener('resize', window._exFit || fitBrk); window._exFit = fitBrk; window.addEventListener('resize', fitBrk); fitBrk();
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
 }
 function renderGames(){
