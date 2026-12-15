@@ -8541,6 +8541,121 @@ function exBracket(ev){
     <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n) after a score: Home Run Derby shootout &nbsp;·&nbsp; (2–0): Championship series score.</p>
     ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${g.star?'*':''}${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
 }
+/* Winter Classic page only: a light flurry falls, pools along the bottom of the window, melts, and "V00B" writes itself
+   out where it was before fading away. One pass, about eleven seconds, never blocks clicks, skipped for reduced motion. */
+let _snowRun = null;
+function winterSnow(){
+  if(_snowRun || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const cv = document.createElement('canvas');
+  cv.setAttribute('aria-hidden','true');
+  cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:60';
+  document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  let W = innerWidth, H = innerHeight;
+  const size = () => { W = innerWidth; H = innerHeight; cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); };
+  size();
+  const ctx = cv.getContext('2d');
+  const T_FALL = 2600, T_MELT0 = 5800, T_MELT1 = 7600, T_WRITE0 = 7400, T_WRITE1 = 9800, T_FADE0 = 10800, T_END = 12000;
+  const COLS = Math.ceil(W/4) + 2, bank = new Float32Array(COLS);          // snow depth per 4px column
+  const flakes = [], sparks = [], drips = []; let spawned = 0, last = performance.now(), t0 = last, acc = 0;
+  const FLAKES = Math.round(Math.min(70, Math.max(34, W/18)));              // a light flurry, roughly a tenth of a real snowfall
+  const spawn = () => flakes.push({x:Math.random()*W, y:-8, cr:Math.random()<.34, rot:Math.random()*6.28, r:1.6+Math.random()*2.4, vy:H/(2.2+Math.random()*.8),
+    ph:Math.random()*6.28, sw:8+Math.random()*16, fr:.5+Math.random()*.9});
+  const land = x => {                                                         // a landed flake raises a soft mound
+    const c = x/4, s = 11, amp = 11;
+    for(let i=Math.max(0,Math.floor(c-s*2.5)); i<Math.min(COLS,Math.ceil(c+s*2.5)); i++) bank[i] += amp*Math.exp(-((i-c)*(i-c))/(2*s*s));
+  };
+  const ease = p => p<0 ? 0 : p>1 ? 1 : p*p*(3-2*p);
+  const word = ['V','0','0','B'];
+  const dark = () => document.documentElement.dataset.theme==='dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const stop = () => { _snowRun = null; removeEventListener('resize', size); cv.remove(); };
+  _snowRun = stop; addEventListener('resize', size);
+  const frame = now => {
+    if(_snowRun!==stop) return;
+    if(!/^#\/exhibition\/winter-classic-2026/.test(location.hash)) return stop();     // left the page
+    const t = now - t0, dt = Math.min(.05, (now-last)/1000); last = now;
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+    const global = t < T_FADE0 ? 1 : 1 - ease((t-T_FADE0)/(T_END-T_FADE0));
+    ctx.globalAlpha = global;
+    // spawn during the fall phase
+    if(t < T_FALL && spawned < FLAKES){ acc += dt*FLAKES/(T_FALL/1000)*1.15; while(acc>=1 && spawned<FLAKES){ spawn(); spawned++; acc--; } }
+    // melt factor: 0 = full snow, 1 = gone
+    const melt = ease((t-T_MELT0)/(T_MELT1-T_MELT0));
+    const floorAt = x => H - (bank[Math.min(COLS-1,Math.max(0,Math.round(x/4)))] * (1-melt));
+    const wasDark = dark();
+    // flakes
+    ctx.lineWidth = 1; ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.0)' : 'rgba(70,92,130,.85)';
+    for(let i=flakes.length-1;i>=0;i--){ const f = flakes[i];
+      f.y += f.vy*dt; f.ph += f.fr*dt*2; const x = f.x + Math.sin(f.ph)*f.sw;
+      if(f.y >= floorAt(x) - f.r*.4 && !f.done){ f.done = true; land(x); flakes.splice(i,1); continue; }
+      if(f.cr){                                                              // some flakes are six-armed crystals
+        const R = f.r*1.9; ctx.save(); ctx.translate(x, f.y); ctx.rotate(f.rot + f.ph*.25);
+        ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.95)' : 'rgba(70,92,130,.9)'; ctx.lineWidth = 1.25; ctx.lineCap = 'round'; ctx.beginPath();
+        for(let k=0;k<6;k++){ ctx.save(); ctx.rotate(k*Math.PI/3); ctx.moveTo(0,0); ctx.lineTo(R,0);
+          ctx.moveTo(R*.55,0); ctx.lineTo(R*.8,R*.28); ctx.moveTo(R*.55,0); ctx.lineTo(R*.8,-R*.28); ctx.restore(); }
+        ctx.stroke(); ctx.restore();
+      } else { ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832); ctx.fillStyle = wasDark ? '#fff' : '#d9dfe9'; ctx.fill(); ctx.stroke(); } }
+    // frost creeps in from the edges of the window while it snows, and thaws away with the melt
+    { const env = ease(t/1800) * (1-melt) * (t < T_FADE0 ? 1 : 0);
+      if(env > .01){ const vg = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.38, W/2,H/2,Math.hypot(W,H)*.56);
+        vg.addColorStop(0, wasDark ? 'rgba(150,190,240,0)' : 'rgba(165,200,238,0)'); vg.addColorStop(1, wasDark ? `rgba(150,190,240,${.2*env})` : `rgba(165,200,238,${.34*env})`);
+        ctx.fillStyle = vg; ctx.fillRect(0,0,W,H); } }
+    // glints on the snow, then meltwater drips off its surface
+    if(t > 1600 && melt < .6 && Math.random() < dt*7){ const sx = Math.random()*W; const sy = floorAt(sx); if(sy < H-4) sparks.push({x:sx, y:sy+3+Math.random()*(H-sy-6)*.5, age:0, life:.7+Math.random()*.5, r:2.5+Math.random()*2}); }
+    for(let i=sparks.length-1;i>=0;i--){ const s = sparks[i]; s.age += dt; if(s.age > s.life){ sparks.splice(i,1); continue; }
+      const k = Math.sin(Math.PI*s.age/s.life), L = s.r*(.4+k*1.3); ctx.save(); ctx.globalAlpha = global*k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(70,100,160,.8)'; ctx.shadowBlur = 3; ctx.beginPath(); ctx.moveTo(s.x-L,s.y); ctx.lineTo(s.x+L,s.y); ctx.moveTo(s.x,s.y-L); ctx.lineTo(s.x,s.y+L); ctx.stroke(); ctx.restore(); }
+    if(melt > .12 && melt < .95 && Math.random() < dt*14){ const dx = Math.random()*W, dy = floorAt(dx); if(dy < H-5) drips.push({x:dx, y:dy+2, v:0}); }
+    for(let i=drips.length-1;i>=0;i--){ const d = drips[i]; d.v += 520*dt; d.y += d.v*dt; if(d.y >= H-2){ drips.splice(i,1); continue; }
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, 1.8, 2.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(120,165,225,.9)'; ctx.fill(); }
+    // the snow bank
+    if(melt < 1){
+      ctx.beginPath(); ctx.moveTo(0,H);
+      for(let i=0;i<COLS;i++) ctx.lineTo(i*4, H - bank[i]*(1-melt));
+      ctx.lineTo(W,H); ctx.closePath();
+      const gr = ctx.createLinearGradient(0,H-70,0,H);
+      if(wasDark){ gr.addColorStop(0, `rgba(240,245,255,${1-melt*.55})`); gr.addColorStop(1, `rgba(205,218,238,${1-melt*.4})`); }
+      else { gr.addColorStop(0, `rgba(226,231,239,${1-melt*.5})`); gr.addColorStop(1, `rgba(${Math.round(190-melt*20)},${Math.round(200-melt*12)},${Math.round(216)},${1-melt*.4})`); }
+      ctx.save(); if(!wasDark){ ctx.shadowColor = 'rgba(55,80,125,.4)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = -2; }
+      ctx.fillStyle = gr; ctx.fill(); ctx.restore();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = wasDark ? 'rgba(255,255,255,.35)' : 'rgba(70,92,130,.8)'; ctx.stroke();
+    }
+    // meltwater film under the bank, fading with it
+    const wet = Math.sin(Math.PI*Math.min(1, Math.max(0, (t-T_MELT0)/(T_WRITE0+500-T_MELT0))));
+    if(wet > 0){ const wg = ctx.createLinearGradient(0,H-9,0,H); wg.addColorStop(0,'rgba(150,185,230,0)'); wg.addColorStop(1,`rgba(150,185,230,${.5*wet})`);
+      ctx.fillStyle = wg; ctx.fillRect(0,H-9,W,9); }
+    // V00B writes itself out once the snow is gone
+    if(t >= T_WRITE0){
+      const dk = wasDark, wcol = dk ? ['#8ab8ff','#f2f4f8','#f2f4f8','#ff8a50'] : ['#002D72','#000','#000','#E8500A'];
+      const bgc = dk ? '13,19,32' : '240,242,246';
+      const fs = Math.round(Math.min(W*.2, 190, H*.3)), gap = fs*.06;
+      ctx.font = `700 ${fs}px Oswald, "Arial Narrow", Impact, sans-serif`; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+      const ws = word.map(c=>ctx.measureText(c).width), total = ws.reduce((a,b)=>a+b,0) + gap*3;
+      let x = (W-total)/2; const y = H - Math.max(26, H*.07);
+      // a soft page-coloured veil behind the word so the page's own text doesn't compete with it
+      const vh = fs*1.75, va = .93*ease((t-T_WRITE0)/500), vg = ctx.createLinearGradient(0,H-vh,0,H-vh*.62);
+      vg.addColorStop(0,`rgba(${bgc},0)`); vg.addColorStop(1,`rgba(${bgc},${va})`);
+      ctx.fillStyle = vg; ctx.fillRect(0,H-vh,W,vh*.38+1); ctx.fillStyle = `rgba(${bgc},${va})`; ctx.fillRect(0,H-vh*.62,W,vh*.62);
+      const per = (T_WRITE1-T_WRITE0)/ (word.length*.6+.55);
+      word.forEach((c,i)=>{
+        const p = (t - T_WRITE0 - i*per*.6)/per, d = Math.min(1, Math.max(0, p));
+        if(d>0){
+          const L = fs*3.2;
+          ctx.save(); ctx.lineWidth = Math.max(2, fs*.028); ctx.strokeStyle = wcol[i];
+          ctx.setLineDash([L, L]); ctx.lineDashOffset = L*(1-ease(d)); ctx.strokeText(c, x, y); ctx.restore();
+          const fa = ease((d-.55)/.45);
+          if(fa>0){ ctx.save(); ctx.globalAlpha = global*fa; ctx.lineWidth = fs*.07; ctx.strokeStyle = dk ? '#0d1320' : '#fff'; ctx.strokeText(c, x, y);
+            ctx.fillStyle = wcol[i]; ctx.fillText(c, x, y); ctx.restore(); }
+        }
+        x += ws[i] + gap;
+      });
+    }
+    ctx.globalAlpha = 1;
+    if(t >= T_END) return stop();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 function renderExhibition(id){
   const ev = EXHIBS.find(e=>e.id===id);
   if(!ev){ location.hash='#/games'; return; }
@@ -8597,6 +8712,7 @@ function renderExhibition(id){
     inn.style.zoom = 1; const z = Math.min(1.7, Math.max(1, br.clientWidth / parseInt(inn.style.width))); inn.style.zoom = z; };
   window.removeEventListener('resize', window._exFit || fitBrk); window._exFit = fitBrk; window.addEventListener('resize', fitBrk); fitBrk();
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
+  if(id==='winter-classic-2026') winterSnow();
 }
 function renderGames(){
   setNav('games');
