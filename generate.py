@@ -371,6 +371,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exstats{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:100%}.exstats>div{max-width:100%}.exstats #exStatBody{width:100%}.exstats .tscroll{width:100%}.exstats table.detail{width:100%}.exstats table.detail th,.exstats table.detail td{padding-left:9px;padding-right:9px}
 .exser{position:relative;display:inline-block;font-size:.72rem;font-weight:700;color:var(--muted);margin-right:13px;font-variant-numeric:tabular-nums}.exbc-h .exser{margin:0 0 0 3px;font-size:inherit;color:inherit}.exser .exst{position:absolute;left:100%;top:-.15em;margin-left:1px;font-size:.8rem;line-height:1}
 .exhead{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:4px 0 20px}.exhead .phead{margin:0;flex:1 1 360px;min-width:0}.exlogo{width:150px;max-width:40vw;height:auto;flex:none}
+.extl{width:18px;height:18px;border-radius:50%;flex:none;vertical-align:middle;margin-right:7px;object-fit:cover}.extl.big{width:34px;height:34px;margin:0 10px 0 0}.exteam h4{display:flex;align-items:center}.exbn{display:inline-flex;align-items:center;min-width:0}.exbc-r .extl{width:16px;height:16px;margin-right:6px}.tmcell .extl{width:22px;height:22px;margin-right:8px}
 .exchamp{margin:2px 0 18px;font-size:1.02rem;color:var(--ink)}
 .exbrk{overflow-x:auto;margin:4px 0 6px;padding-bottom:6px}
 .exbrk-in{position:relative}
@@ -5795,6 +5796,11 @@ function exRound(g){
   if(ev) (ev.bracket||[]).forEach(b=>b.games.forEach(x=>{ if(String(x.gid)===String(gid)) out = b.label==='Championship' ? 'Championship'+(x.gtag?' \u00b7 '+x.gtag:'') : b.label.replace(' bracket','')+' \u00b7 '+x.round; }));
   return out;
 }
+/* placeholder logo for an exhibition-event team (Peter², V00B, Amici's, OG Shock) */
+function exTeamLogo(name, cls){
+  for(const e of EXHIBS){ const t = (e.teams||[]).find(x=>x.name===name); if(t && t.logo) return `<img class="${cls||'extl'}" src="${esc(t.logo)}" alt="" decoding="async">`; }
+  return '';
+}
 function gameTag(g){
   if(g.phase==='Exhib'){ const r = exRound(g.away ? g : (g.gid && GAMES[g.gid])); if(r) return r; }
   if(g.phase!=='Playoffs') return phLabel(g.phase);
@@ -8478,7 +8484,7 @@ function exBracket(ev){
   const POS = {wb1a:[0,0], wb1b:[0,84], wbf:[260,42], lb1:[0,210], lbf:[260,184], gf:[520,113]};
   const p = id => { const [x,y] = POS[id]; return {x:x+PX, y:y+PY}; };
   const cardHTML = id => { const g = G[id]; if(!g) return ''; const {x,y} = p(id);
-    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span>${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s}</b></div>`;
+    const row = (t, s, win) => `<div class="exbc-r${win?' win':''}"><span class="exbn">${exTeamLogo(t)}${esc(t)}${g.home===t?' <i class="exbh" title="Home team">H</i>':''}</span><b>${s}</b></div>`;
     /* final score: read from the game's box score once it is logged (teams matched by name), else the stored sa/sb */
     const bx = g.gid && GAMES[g.gid];
     const fromBox = bx ? [g.a, g.b].map(t => bx.away.team===t ? bx.away.R : bx.home.team===t ? bx.home.R : null) : null;
@@ -8512,7 +8518,7 @@ function renderExhibition(id){
     <div class="exhead">${ev.logo?`<img class="exlogo" src="${esc(ev.logo)}" alt="${esc(ev.name)} logo" decoding="async">`:''}
     <div class="phead"><h2>${esc(ev.name)}</h2><span class="yrs">Exhibition · ${esc(ev.format)}${ev.status?` · ${esc(ev.status)}`:''}</span></div></div>
     <h3 class="hsub">Teams</h3>
-    <div class="exteams">${ev.teams.map(t=>`<div class="exteam"><h4>${esc(t.name)}</h4>
+    <div class="exteams">${ev.teams.map(t=>`<div class="exteam"><h4>${t.logo?`<img class="extl big" src="${esc(t.logo)}" alt="" decoding="async">`:''}<span>${esc(t.name)}</span></h4>
       <ul>${t.players.map(n=>`<li>${pl(n)}</li>`).join('')}</ul></div>`).join('')}</div>
     ${ev.champion ? `<p class="exchamp"><span class="snowf">\u2744\uFE0E</span> <b>Champions: ${esc(ev.champion)}</b>${(ev.teams.find(t=>t.name===ev.champion)||{players:[]}).players.length ? ' \u00b7 '+ev.teams.find(t=>t.name===ev.champion).players.map(pl).join(' & ') : ''}</p>` : ''}
     ${ev.bracket ? `<h3 class="hsub">Bracket</h3>${exBracket(ev)}` : ''}
@@ -8533,7 +8539,7 @@ function renderExhibition(id){
   const exStat = kind => {
     const rows = Object.values(agg[kind]);
     if(!rows.length) return '<p class="note">Stats will appear here as the tournament games are logged.</p>';
-    const cell = r => `<td class="lft"><button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></td><td class="lft">${esc(r.tm)}</td>`;
+    const cell = r => `<td class="lft"><button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></td><td class="lft"><span class="exbn">${exTeamLogo(r.tm)}${esc(r.tm)}</span></td>`;
     if(kind==='bat'){
       rows.forEach(r=>{ r.PA = r.AB+r.BB+r.HBP; });
       rows.sort((a,b)=>(ops(b)||0)-(ops(a)||0) || b.PA-a.PA);
@@ -8586,11 +8592,12 @@ function renderGames(){
   const ALLTIME_SIDE = {'All-Time Panthers':'Brookside Panthers', 'All-Time Kraken':'Brookside Kraken'};
   const gamesTeamCell = (team, y) => {
     const logo = teamLogoForYear(ALLTIME_SIDE[team] || team, y);
+    const xl = !logo ? exTeamLogo(team, 'extl') : '';
     const dv = /^(North|South|Brookside|Brentwood) Division$/.exec(team);
     const link = dv ? `<button class="pname" data-div="${esc(canonicalDivision(dv[1]))}">${esc(team)}</button>`
       : ALLTIME_SIDE[team] ? `<button class="pname" data-t="${esc(ALLTIME_SIDE[team])}">${esc(team)}</button>`
       : histTeamLink(team, y);
-    return `<span class="tmcell">${logoIcon(logo)}${link}</span>`;
+    return `<span class="tmcell">${logoIcon(logo)}${xl}${link}</span>`;
   };
   /* Scoreboard: games grouped under a date bar, each one a centred row. */
   const dayHead = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); };
