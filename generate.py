@@ -375,6 +375,8 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .exbrk svg path{fill:none;stroke:var(--line-strong);stroke-width:1.6}
 .exbrk svg path.d{stroke-dasharray:5 4;stroke:var(--muted)}
 .exbc{position:absolute;box-sizing:border-box;background:var(--card);border:1px solid var(--line-strong);border-radius:7px;overflow:visible}
+.exbc.lnk{display:block;color:inherit;text-decoration:none;cursor:pointer}
+.exbc.lnk:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .exbc-h{position:absolute;left:2px;top:-15px;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap}
 .exbc-r{height:25px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 9px;font-size:.84rem;color:var(--muted);font-weight:500}
 .exbc-r+.exbc-r{border-top:1px solid var(--line)}
@@ -8436,7 +8438,7 @@ function exBracket(ev){
     const ss = (g.ss || [g.sa, g.sb]).map((v,i)=>(v==null?'':v)+(g.so?`<small class="exso">(${g.so[i]})</small>`:''));
     /* bracket order: the home-field team sits on top when known; otherwise the winner leads */
     const rows = (g.home && g.home===g.b) ? [[g.b,ss[1],false],[g.a,ss[0],true]] : [[g.a,ss[0],true],[g.b,ss[1],false]];
-    return `<div class="exbc${id==='gf'?' gf':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</div>`; };
+    return `<${g.gid?`a href="#/g/${g.gid}"`:'div'} class="exbc${id==='gf'?' gf':''}${g.gid?' lnk':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</${g.gid?'a':'div'}>`; };
   const mid = (id,side,dy) => { const {x,y} = p(id); return [x+(side==='r'?W:0), y+(dy==null?Hh/2:dy)]; };
   const path = (pts,dash) => `<path d="${pts.map((q,i)=>(i?'L':'M')+q[0]+','+q[1]).join(' ')}"${dash?' class="d"':''}/>`;
   const elb = (a,b,mx) => [a,[mx,a[1]],[mx,b[1]],b];
@@ -8786,9 +8788,10 @@ function boxScore(gid){
     <div class="phead"><h2>${muTeam(g.away.team,yr)}<span class="vs">${a}–${hh}</span>${muTeam(g.home.team,yr)}</h2></div>
     <p class="pmeta">${esc(g.div)} · ${g.date}${g.loc?' · '+esc(g.loc):''} · ${g.innings} innings${(k=>k?` · <a href="#/series/${yr}/${k}">Full series →</a>`:'')(g.phase==='Playoffs' ? playoffSeriesKey(gid, yr) : regSeriesIndex().byGid[gid])}</p>
     ${lineScore(g, yr)}
+    ${g.so ? `<p class="note"><b>Home Run Derby shootout:</b> ${esc(g.so.winner)} won ${Math.max(g.so.away,g.so.home)}\u2013${Math.min(g.so.away,g.so.home)} (${g.so.rounds} rounds) after the game ended ${a}\u2013${hh}.</p>` : ''}
     <div class="bxgrid">${boxSide(g,'away',yr)}${boxSide(g,'home',yr)}</div>
     <p class="note">The line score is the recorded official result. Batting and pitching lines are the
-    player stats logged for the game${untied?', whose totals do not tie to the line score — both appear as recorded':''}.${g.away.bat.length<3&&g.home.bat.length<3?' This game predates per-player logging; the single line is the team total.':''}</p>`;
+    player stats logged for the game${untied?', whose totals do not tie to the line score — both appear as recorded':''}.${g.away.bat.length<3&&g.home.bat.length<3&&g.phase!=='Exhib'?' This game predates per-player logging; the single line is the team total.':''}</p>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/games'; });
   wirePlayerLinks();
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{
