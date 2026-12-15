@@ -8797,7 +8797,8 @@ function hrdShootout(g){
   const side=(team,seq,by,win,cls)=>`<div class="hrd-side ${cls}${win?' win':''}"><div class="hrd-team">${esc(team)}<b>${tot(seq)}</b></div><div class="hrd-row">${seq.map((v,i)=>`${i===5?'<span class="hrd-x" title="Extra round">+</span>':''}<span class="hrd-c"><span class="hrd-dot${v?' hr':''}${i>=5?' ex':''}" title="Round ${i+1}: ${esc((by||[])[i]||'')} – ${v?'home run':'no home run'}"></span><i>${i+1}</i><em>${esc(last((by||[])[i]))}</em></span>`).join('')}</div></div>`;
   return `<div class="hrd"><div class="hrd-h">Home Run Derby shootout <span>${esc(so.winner)} wins ${Math.max(sa,sh)}–${Math.min(sa,sh)}${so.away.length>5?` · went to round ${so.away.length}`:''}</span></div>
     <div class="hrd-body">${side(g.away.team,so.away,so.awayBy,so.winner===g.away.team,'l')}<div class="hrd-vs">vs</div>${side(g.home.team,so.home,so.homeBy,so.winner===g.home.team,'r')}</div>
-    <div class="hrd-key"><span class="hrd-dot hr sm"></span> Home run <span class="hrd-dot sm"></span> No home run${so.first?` &nbsp;·&nbsp; ${esc(so.first)} swung first each round; the dashed circle is the extra round`:''}</div></div>`;
+    <div class="hrd-key"><span class="hrd-dot hr sm"></span> Home run <span class="hrd-dot sm"></span> No home run${so.first?` &nbsp;·&nbsp; ${esc(so.first)} swung first each round; the dashed circle is the extra round`:''}</div>
+    <div class="hrd-key">The shootout only decides who advances. It does not count toward the line score or any player or team stats.</div></div>`;
 }
 function boxScore(gid){
   const g=GAMES[gid];
