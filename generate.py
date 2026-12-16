@@ -8742,20 +8742,20 @@ function renderExhibition(id){
   /* ---- team stats: each team's record and its players' combined batting and pitching across the event's games ---- */
   const sideOf = (g, name) => g.away.team===name ? g.away : g.home.team===name ? g.home : null;
   const tstat = ev.teams.map(t=>{
-    let W=0, L=0, RF=0, RA=0; const bat=[], pit=[];
+    let W=0, L=0, T=0, G=0, RF=0, RA=0; const bat=[], pit=[];
     games.forEach(id=>{ const g = GAMES[id], me = sideOf(g, t.name); if(!me) return;
       const them = me===g.away ? g.home : g.away;
-      RF += me.R; RA += them.R; if(me.R>them.R) W++; else if(them.R>me.R) L++;
+      G++; RF += me.R; RA += them.R; if(me.R>them.R) W++; else if(them.R>me.R) L++; else T++;   /* a tie after regulation is a tie; the Home Run Derby shootout only decides who advances */
       (me.bat||[]).forEach(b=>bat.push(gameBatRow(b))); (me.pit||[]).forEach(p=>pit.push(gamePitRow(p))); });
-    return {t, W, L, G:W+L, RF, RA, B:sumRows(bat), Pt:sumRows(pit), hasBat:bat.length>0, hasPit:pit.length>0};
+    return {t, W, L, T, G, RF, RA, B:sumRows(bat), Pt:sumRows(pit), hasBat:bat.length>0, hasPit:pit.length>0};
   });
   const nm = r => `<td class="lft"><span class="exbn">${exTeamLogo(r.t.name)}${esc(r.t.name)}</span></td>`;
   const dc = d => `<td class="mono ${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${d}</td>`;
   const tt = (head, rows) => `<div class="tscroll"><table class="detail"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
-  const stRows = tstat.slice().sort((a,b)=>(b.W-a.W)||(a.L-b.L)||((b.RF-b.RA)-(a.RF-a.RA))).map(r=>`<tr>${nm(r)}<td>${r.W}</td><td>${r.L}</td><td class="mono">${r.G?rate(r.W/r.G):'\u2014'}</td><td>${r.RF}</td><td>${r.RA}</td>${dc(r.RF-r.RA)}</tr>`).join('');
+  const stRows = tstat.slice().sort((a,b)=>(b.W-a.W)||(a.L-b.L)||((b.RF-b.RA)-(a.RF-a.RA))).map(r=>`<tr>${nm(r)}<td>${r.W}</td><td>${r.L}</td><td>${r.T}</td><td class="mono">${r.G?rate((r.W+r.T/2)/r.G):'\u2014'}</td><td>${r.RF}</td><td>${r.RA}</td>${dc(r.RF-r.RA)}</tr>`).join('');
   const tbRows = tstat.filter(r=>r.hasBat).map(r=>`<tr>${nm(r)}<td>${r.G}</td><td>${r.B.AB}</td><td>${r.B.H}</td><td>${r.B['2B']}</td><td>${r.B['3B']}</td><td>${r.B.HR}</td><td>${r.B.RBI}</td><td>${r.B.BB}</td><td>${r.B.K}</td><td class="mono">${rate(avg(r.B))}</td><td class="mono">${rate(obp(r.B))}</td><td class="mono">${rate(slg(r.B))}</td><td class="mono">${rate(ops(r.B))}</td></tr>`).join('');
   const tpRows = tstat.filter(r=>r.hasPit).map(r=>`<tr>${nm(r)}<td>${r.G}</td><td class="mono">${ipStr(r.Pt.IPouts)}</td><td>${r.Pt.pH}</td><td>${r.Pt.pR}</td><td>${r.Pt.ER}</td><td>${r.Pt.pBB}</td><td>${r.Pt.pK}</td><td class="mono">${two(era(r.Pt))}</td><td class="mono">${two(whip(r.Pt))}</td><td class="mono">${two(k9(r.Pt))}</td></tr>`).join('');
-  document.getElementById('exTeamStats').innerHTML = `<h4 class="exl-h">Record</h4>${tt('<th class="lft">Team</th><th>W</th><th>L</th><th class="mono">PCT</th><th>RF</th><th>RA</th><th class="mono">Diff</th>', stRows)}
+  document.getElementById('exTeamStats').innerHTML = `<h4 class="exl-h">Record</h4>${tt('<th class="lft">Team</th><th>W</th><th>L</th><th>T</th><th class="mono">PCT</th><th>RF</th><th>RA</th><th class="mono">Diff</th>', stRows)}
     ${tbRows ? `<h4 class="exl-h">Batting</h4>${tt('<th class="lft">Team</th><th>G</th><th>AB</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>RBI</th><th>BB</th><th>K</th><th class="mono">AVG</th><th class="mono">OBP</th><th class="mono">SLG</th><th class="mono">OPS</th>', tbRows)}` : ''}
     ${tpRows ? `<h4 class="exl-h">Pitching</h4>${tt('<th class="lft">Team</th><th>G</th><th class="mono">IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th class="mono">ERA</th><th class="mono">WHIP</th><th class="mono">K/3</th>', tpRows)}` : ''}`;
   const exBody = document.getElementById('exStatBody');
