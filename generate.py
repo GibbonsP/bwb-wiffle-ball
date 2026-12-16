@@ -8824,8 +8824,7 @@ function renderGames(){
     day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
   const dayBlocks = byDay.map(({d, ids})=>`<section class="gday"><h3 class="gdh"><span>${dayHead(d)}</span><span class="gdn">${ids.length} game${ids.length===1?'':'s'}</span></h3>
     <div class="gsrows">${ids.map(rowOf).join('')}</div></section>`).join('') || '<p class="mut">No games match this year and round.</p>';
-  const exStrip = EXHIBS.length ? `<p class="note exstrip"><b>Exhibition events</b> · ${EXHIBS.map(e=>`<a href="#/exhibition/${esc(e.id)}">${esc(e.name)}</a>`).join(' · ')}</p>` : '';
-  app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}${exStrip}
+    app.innerHTML=`<div class="phead"><h2>Games</h2></div>${viewToggle}${chips}${fieldNote}
     ${dayBlocks}
     ${gRound==='exh'?'<p class="note">Exhibition: spring training, fall ball and other games outside the regular season and postseason.</p>':gRound==='wc'?'<p class="note">Wild Card: first-round postseason games, 2015–2024.</p>':gRound==='div'?'<p class="note">Divisional Series: first-round games from the 2025 postseason on.</p>':/^wk/.test(gRound||'')?'<p class="note">Weeks follow the league\'s matchup sheet, 2022 on (when Player of the Week and Series began).</p>':''}
     ${list.some(id=>GAMES[id].noBox) ? `<p class="note">${[...new Set(list.filter(id=>GAMES[id].noBox).map(id=>GAMES[id].date.slice(0,4)))].sort().join(' and ')} games are final scores only — no box scores were kept, so they have no box score page, and the field each was played at is unknown.</p>` : ''}`;
