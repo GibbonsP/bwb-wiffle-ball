@@ -5828,6 +5828,13 @@ function playoffRound(year, teamA, teamB){
   return 'World Series';
 }
 /* where an exhibition-tournament game sits in its bracket: "Winners · Round 1", "Losers · Semifinal", "Championship · Game 2" ('' when the game isn't on a bracket) */
+/* who won a game: the higher score, or when the game was tied after regulation, the Home Run Derby shootout winner.
+   The shootout only decides the result; it never adds to a score or any stat. */
+function gWinner(g){
+  if(g.away.R>g.home.R) return 'away'; if(g.home.R>g.away.R) return 'home';
+  if(g.so && g.so.winner) return g.so.winner===g.away.team ? 'away' : g.so.winner===g.home.team ? 'home' : null;
+  return null;
+}
 function exRound(g){
   const gid = g && g.gid; if(!gid || g.phase!=='Exhib') return '';
   const ev = EXHIBS.find(e=>e.name===g.div); let out = '';
@@ -8742,20 +8749,20 @@ function renderExhibition(id){
   /* ---- team stats: each team's record and its players' combined batting and pitching across the event's games ---- */
   const sideOf = (g, name) => g.away.team===name ? g.away : g.home.team===name ? g.home : null;
   const tstat = ev.teams.map(t=>{
-    let W=0, L=0, T=0, G=0, RF=0, RA=0; const bat=[], pit=[];
+    let W=0, L=0, G=0, RF=0, RA=0; const bat=[], pit=[];
     games.forEach(id=>{ const g = GAMES[id], me = sideOf(g, t.name); if(!me) return;
       const them = me===g.away ? g.home : g.away;
-      G++; RF += me.R; RA += them.R; if(me.R>them.R) W++; else if(them.R>me.R) L++; else T++;   /* a tie after regulation is a tie; the Home Run Derby shootout only decides who advances */
+      G++; RF += me.R; RA += them.R; const gw = gWinner(g); if(gw) { if(g[gw]===me) W++; else L++; }   /* a game tied after regulation goes to the Home Run Derby shootout winner; the shootout adds no runs */
       (me.bat||[]).forEach(b=>bat.push(gameBatRow(b))); (me.pit||[]).forEach(p=>pit.push(gamePitRow(p))); });
-    return {t, W, L, T, G, RF, RA, B:sumRows(bat), Pt:sumRows(pit), hasBat:bat.length>0, hasPit:pit.length>0};
+    return {t, W, L, G, RF, RA, B:sumRows(bat), Pt:sumRows(pit), hasBat:bat.length>0, hasPit:pit.length>0};
   });
   const nm = r => `<td class="lft"><span class="exbn">${exTeamLogo(r.t.name)}${esc(r.t.name)}</span></td>`;
   const dc = d => `<td class="mono ${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${d}</td>`;
   const tt = (head, rows) => `<div class="tscroll"><table class="detail"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
-  const stRows = tstat.slice().sort((a,b)=>(b.W-a.W)||(a.L-b.L)||((b.RF-b.RA)-(a.RF-a.RA))).map(r=>`<tr>${nm(r)}<td>${r.W}</td><td>${r.L}</td><td>${r.T}</td><td class="mono">${r.G?rate((r.W+r.T/2)/r.G):'\u2014'}</td><td>${r.RF}</td><td>${r.RA}</td>${dc(r.RF-r.RA)}</tr>`).join('');
+  const stRows = tstat.slice().sort((a,b)=>(b.W-a.W)||(a.L-b.L)||((b.RF-b.RA)-(a.RF-a.RA))).map(r=>`<tr>${nm(r)}<td>${r.W}</td><td>${r.L}</td><td class="mono">${r.G?rate(r.W/r.G):'\u2014'}</td><td>${r.RF}</td><td>${r.RA}</td>${dc(r.RF-r.RA)}</tr>`).join('');
   const tbRows = tstat.filter(r=>r.hasBat).map(r=>`<tr>${nm(r)}<td>${r.G}</td><td>${r.B.AB}</td><td>${r.B.H}</td><td>${r.B['2B']}</td><td>${r.B['3B']}</td><td>${r.B.HR}</td><td>${r.B.RBI}</td><td>${r.B.BB}</td><td>${r.B.K}</td><td class="mono">${rate(avg(r.B))}</td><td class="mono">${rate(obp(r.B))}</td><td class="mono">${rate(slg(r.B))}</td><td class="mono">${rate(ops(r.B))}</td></tr>`).join('');
   const tpRows = tstat.filter(r=>r.hasPit).map(r=>`<tr>${nm(r)}<td>${r.G}</td><td class="mono">${ipStr(r.Pt.IPouts)}</td><td>${r.Pt.pH}</td><td>${r.Pt.pR}</td><td>${r.Pt.ER}</td><td>${r.Pt.pBB}</td><td>${r.Pt.pK}</td><td class="mono">${two(era(r.Pt))}</td><td class="mono">${two(whip(r.Pt))}</td><td class="mono">${two(k9(r.Pt))}</td></tr>`).join('');
-  document.getElementById('exTeamStats').innerHTML = `<h4 class="exl-h">Record</h4>${tt('<th class="lft">Team</th><th>W</th><th>L</th><th>T</th><th class="mono">PCT</th><th>RF</th><th>RA</th><th class="mono">Diff</th>', stRows)}
+  document.getElementById('exTeamStats').innerHTML = `<h4 class="exl-h">Record</h4>${tt('<th class="lft">Team</th><th>W</th><th>L</th><th class="mono">PCT</th><th>RF</th><th>RA</th><th class="mono">Diff</th>', stRows)}
     ${tbRows ? `<h4 class="exl-h">Batting</h4>${tt('<th class="lft">Team</th><th>G</th><th>AB</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>RBI</th><th>BB</th><th>K</th><th class="mono">AVG</th><th class="mono">OBP</th><th class="mono">SLG</th><th class="mono">OPS</th>', tbRows)}` : ''}
     ${tpRows ? `<h4 class="exl-h">Pitching</h4>${tt('<th class="lft">Team</th><th>G</th><th class="mono">IP</th><th>H</th><th>R</th><th>ER</th><th>BB</th><th>K</th><th class="mono">ERA</th><th class="mono">WHIP</th><th class="mono">K/3</th>', tpRows)}` : ''}`;
   const exBody = document.getElementById('exStatBody');
@@ -8818,7 +8825,7 @@ function renderGames(){
   const byDay = []; list.forEach(id=>{ const d = GAMES[id].date; const last = byDay[byDay.length-1]; if(last && last.d===d) last.ids.push(id); else byDay.push({d, ids:[id]}); });
   const rowOf = id => { const g = GAMES[id], yr = +g.date.slice(0,4), a = g.away.R, h = g.home.R;
     const tm = (team, win, cls) => `<span class="gsr ${cls}${win?' win':''}">${gamesTeamCell(team, yr)}</span>`;
-    return `<div class="gsrow">${tm(g.away.team, a>h, 'aw')}<span class="gsmid"><b class="gsa${a<h?' lose':''}">${a}</b><i>–</i><b class="gsh${h<a?' lose':''}">${h}</b></span>${tm(g.home.team, h>a, 'hm')}
+    return `<div class="gsrow">${tm(g.away.team, gWinner(g)==='away', 'aw')}<span class="gsmid"><b class="gsa${a<h?' lose':''}">${a}</b><i>–</i><b class="gsh${h<a?' lose':''}">${h}</b></span>${tm(g.home.team, gWinner(g)==='home', 'hm')}
       <span class="gsx"><span class="gsm">${window._gNum[id]?`<b class="ggm">Game ${window._gNum[id]}</b>`:''}${exRound(g)?`<b class="ggm">${esc(exRound(g))}</b>`:''}${exRound(g)?`<span class="gtg">${esc((EXHIBS.find(e=>e.name===g.div)||{}).short||g.div)}</span>`:(g.phase==='Regular' && weekOfGame(g) ? `<a class="gtg gtgl" href="#/week/${yr}/${weekOfGame(g)}">Week ${weekOfGame(g)} stats</a>` : `<span class="gtg">${gTag(g)}</span>`)}${g.loc?`<span class="gfin">${esc(g.loc)}</span>`:''}</span><span class="gsl">${serLink(id, yr)}${g.noBox?'':`<button class="pname" data-g="${id}">Box score →</button>`}</span></span></div>`; };
   byDay.forEach(day=>{ const first = {}; day.ids.forEach(id=>{ const k = window._gGrp[id]; if(!(k in first) || gOrd(id, first[k])<0) first[k] = id; });
     day.ids.sort((a,b)=> window._gGrp[a]===window._gGrp[b] ? gOrd(a,b) : gOrd(first[window._gGrp[a]], first[window._gGrp[b]])); });
@@ -9061,7 +9068,7 @@ function lineScore(g, yr){
     <td class="mono b">${s.R}</td><td class="mono">${s.H}</td><td class="mono">${s.E}</td></tr>`;
   return `<div class="tscroll"><table class="detail linescore"><thead><tr><th class="lft"></th>${hd}
     <th class="mono b">R</th><th class="mono">H</th><th class="mono">E</th></tr></thead><tbody>
-    ${rw(g.away.team,g.away,g.away.R>g.home.R)}${rw(g.home.team,g.home,g.home.R>g.away.R,g.home.R>g.away.R)}</tbody></table></div>`;
+    ${rw(g.away.team,g.away,gWinner(g)==='away')}${rw(g.home.team,g.home,gWinner(g)==='home',g.home.R>g.away.R)}</tbody></table></div>`;
 }
 /* Home Run Derby shootout graphic: 5 swings per team plus extra rounds; green = home run, red = no home run */
 function hrdShootout(g){
@@ -10168,7 +10175,7 @@ function buildTicker(){
   const items = ids.map(id=>{
     const g = GAMES[id];
     const yr = +g.date.slice(0,4);
-    const aw = g.away.R>g.home.R, hw = g.home.R>g.away.R;
+    const aw = gWinner(g)==='away', hw = gWinner(g)==='home';
     return `<span class="tk-item" data-g="${id}">
       <span class="tk-head"><span class="tk-d">${g.date.slice(5).replace('-','/')}</span>
       ${g.phase!=='Regular'?`<span class="gtag">${esc(gameTag(g))}</span>`:''}</span>
