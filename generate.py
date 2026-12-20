@@ -23,7 +23,7 @@ HTML = r'''<meta charset="utf-8">
 <link rel="apple-touch-icon" href="__FAVICON__">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Saira+Condensed:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Saira+Condensed:wght@700&family=Silkscreen:wght@400;700&display=swap">
 <style>
 :root{
   --brandbar:#041e42; --brandbar-ink:#ffffff; --brandbar-line:#0c2c56;
@@ -1157,9 +1157,6 @@ sup.seed.x{color:var(--clay)}
 .ctr-crit{position:absolute;left:calc(var(--ch-l) + var(--cw)/2);width:32px;height:24px;transform:translate(-50%,-50%);pointer-events:none;z-index:4;opacity:0}
 .ctr-crit svg{display:block;width:100%;height:100%;overflow:visible}
 .ctr-crit[data-say]::after{content:attr(data-say);position:absolute;left:50%;bottom:100%;transform:translateX(-30%);margin-bottom:2px;padding:2px 7px;border-radius:9px;background:#f3fbff;color:#27465a;font:600 .62rem/1.2 "IBM Plex Sans",sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.35)}
-.ctarena[data-tod=dawn]{background:linear-gradient(175deg,#b86a80 0%,#2f7388 44%,#072534 100%)}
-.ctarena[data-tod=dusk]{background:linear-gradient(175deg,#e08a45 0%,#585089 40%,#0a2a3a 100%)}
-.ctarena[data-tod=night]{background:linear-gradient(175deg,#0b1d3b 0%,#07202f 52%,#040f18 100%)}
 .ctamb{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .ctamb span{position:absolute;left:var(--x)}
 .ctamb-leaves span,.ctamb-petals span{top:-6%;width:calc(10px*var(--sz));height:calc(14px*var(--sz));border-radius:70% 0 70% 0;background:#e0782b;opacity:.8;animation:ctfall var(--d) linear var(--delay) infinite}
@@ -1269,6 +1266,47 @@ sup.seed.x{color:var(--clay)}
 @keyframes ctthrob{to{transform:translateX(-50%) scale(1.18)}}
 @keyframes ctpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes ctrise{0%{transform:translateY(10px);opacity:0}100%{transform:none;opacity:1}}
+/* ---- Brookrillion baseball skin: night game at Brookside Field, 8-bit scoreboard ---- */
+.ctarena{--accent:#f2c230;--ink:#f7f2e4;--muted:#aebbd9;--card:rgba(10,20,50,.78);--line:rgba(255,255,255,.18);--line-strong:rgba(255,255,255,.34);
+  --r-common:#c9d2e8;--r-uncommon:#7fd08a;--r-rare:#6fb3ff;--r-legend:#ffd35c;--r-miss:#ff6b6b;--clay:#ff6b6b;--clay-soft:rgba(255,107,107,.16);
+  border:3px solid #1b2c5e;border-radius:6px;background:linear-gradient(180deg,#0a1432 0%,#112656 46%,#17432f 100%);box-shadow:0 0 0 2px #0a1432,var(--shadow)}
+.ctarena::before{inset:0 0 auto 0;height:110px;opacity:.6;animation:none;background-color:transparent;
+  background-image:radial-gradient(circle 2.5px at 3px 3px,#e8dcc0 98%,transparent),radial-gradient(circle 2.5px at 10px 5px,#c4222f 98%,transparent),radial-gradient(circle 2.5px at 6px 10px,#4a6fd0 98%,transparent),radial-gradient(circle 2.5px at 12px 11px,#f2c230 98%,transparent);
+  background-size:14px 14px;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.ctarena .pname{color:#ffd35c}
+.ctsb{position:relative;z-index:1;margin:0 auto 18px;max-width:600px}
+.ctsb-t{background:linear-gradient(180deg,#d02a38,#a31d29);border:3px solid #5b0f17;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2),0 4px 0 #3a0a10;text-align:center;padding:12px 12px 9px}
+.ctsb-t b{display:block;font:700 clamp(1.45rem,7.2vw,2.7rem)/1 "Silkscreen","Courier New",monospace;letter-spacing:.06em;color:#fff;text-shadow:0 3px 0 #5b0f17}
+.ctsb-t span{display:block;margin-top:6px;font:400 .6rem "Silkscreen","Courier New",monospace;letter-spacing:.22em;color:#ffd7d7}
+.ctsb-led{margin-top:8px;background:#05080f;border:3px solid #1a2238;padding:10px 12px;text-align:center;font:400 clamp(.8rem,3.4vw,1.05rem)/1.2 "Silkscreen","Courier New",monospace;letter-spacing:.14em;text-transform:uppercase;color:#fff2c4;text-shadow:0 0 7px rgba(255,214,102,.6)}
+.ctsb-led small{display:block;margin-top:4px;font-size:.62rem;color:#f2c230;letter-spacing:.2em}
+.ctscore{font-family:"Silkscreen","Courier New",monospace}
+.ctscore b{text-shadow:0 0 18px rgba(242,194,48,.55)}
+.cttier{font-family:"Silkscreen","Courier New",monospace;font-size:.8rem;background:linear-gradient(90deg,#fff2c4,#f2c230);-webkit-background-clip:text;background-clip:text}
+.ctpip{border-radius:3px;border:2px dashed rgba(255,255,255,.28);background:rgba(255,255,255,.06)}
+.ctpip.now{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 3px rgba(242,194,48,.35)}
+.ctpip[class*=" r-"]{border-radius:3px;background:color-mix(in srgb,var(--rc) 26%,rgba(6,12,32,.7))}
+.ctr-chan{border-radius:5px;background:linear-gradient(90deg,#a8703f,#c58a52 50%,#a8703f);box-shadow:0 0 0 5px #2f8a46,0 0 0 7px rgba(8,40,20,.65),inset 0 2px 8px rgba(0,0,0,.35)}
+.ctr-chan::before{border-radius:0;inset:0 calc(50% - 1.5px);background:repeating-linear-gradient(180deg,rgba(255,255,255,.6) 0 6px,transparent 6px 14px);animation:none}
+.ctr-fill{border-radius:4px 4px 0 0;background:linear-gradient(180deg,rgba(255,211,92,.7),rgba(242,194,48,.3))}
+.ctr-mark.on{color:#ffd35c}
+.ctr-bot{color:#ffd35c}
+.ctpool{background:radial-gradient(circle at 50% 70%,#3aa354 0%,#23763b 62%,#17512a 100%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),0 4px 10px rgba(0,0,0,.4)}
+.ctpool::before,.ctpool::after{display:none}
+.ctgo{color:#fff;background:#c4222f;border:3px solid #f2c230;border-radius:4px;font:700 .95rem "Silkscreen","Courier New",monospace;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 4px 0 #5b0f17;animation:ctpulse 2.2s ease-out infinite}
+.ctform input{background:rgba(5,10,28,.82);border-color:rgba(242,194,48,.6);border-radius:4px}
+.ctnum{background:#05080f;border:2px solid #f2c230;border-radius:3px;font-family:"Silkscreen","Courier New",monospace}
+.ctq h3{font-family:"Oswald","Arial Narrow",sans-serif}
+.ctresult{border-radius:6px;background:color-mix(in srgb,var(--rc,transparent) 14%,rgba(6,12,32,.84))}
+.ctpts span,.ctft{font-family:"Silkscreen","Courier New",monospace}
+.ctpts span{font-size:2.8rem}
+.ctft{font-size:clamp(1.5rem,6.2vw,2.5rem);background:linear-gradient(90deg,#fff2c4,#f2c230);-webkit-background-clip:text;background-clip:text}
+.ctarena .detail th{background:rgba(8,16,40,.96)}
+.ctcal-h span{font-family:"Silkscreen","Courier New",monospace;font-size:.75rem}
+.ctday{border-radius:3px}
+.ctr-crit[data-say]::after{background:#fff2c4;color:#2a1a00}
+.ctr-mark{width:64px}.ctr-mark .lbl{letter-spacing:.03em}.ctr-scene{margin-top:22px}
+@keyframes ctpulse{0%{box-shadow:0 4px 0 #5b0f17,0 0 0 0 rgba(242,194,48,.6)}70%,100%{box-shadow:0 4px 0 #5b0f17,0 0 0 14px transparent}}
 @media (max-width:560px){
   .ctarena{padding:16px 14px}
   .ctscore b{font-size:2.5rem}
@@ -2328,7 +2366,7 @@ function gsDestinations(){
   add('15-0','Arcade','perfect game','#/15-0');
   add('Guess the Player','Arcade','guess mystery player daily','#/guess');
   EXHIBS.forEach(e=>add(e.name,'Exhibition','exhibition offseason tournament winter classic teams '+e.format.toLowerCase(),'#/exhibition/'+e.id));
-  add('Brookrillion','Arcade','daily rare answers timed obscure player trivia beaver brook swim deep cuts','#/brookrillion');
+  add('Brookrillion','Arcade','daily rare answers timed obscure player trivia baseball scoreboard innings pitch clock deep cuts','#/brookrillion');
   [['season','Single-Season Records'],['game','Single-Game Records'],['postseason','Postseason Records'],['streaks','Streaks'],
    ['nohit','No-Hitters & Perfect Games'],['milestones','Milestone Tracker']].forEach(([k,l])=>
     add(l,'Records',(k==='nohit'?'no-hitter nohitter perfect game ':k==='milestones'?'milestones horizon recent achieved ':'')+'records tab',
@@ -2997,7 +3035,7 @@ function arcadePromoCard(){
   const board = [[G,G,N],[R,G,G],[N,R,G]].map((row,r)=>row.map((c,i)=>cell(4+i*34,4+r*34,c)).join('')).join('');
   const games = [['Grid','Name a player who fits both categories'],['Stat Pad','Find the biggest single seasons'],
     ['15-0','Draft a team and play a 15-game season'],['Guess the Player','A mystery player, with more hints after each miss'],
-    ['Brookrillion','Swim Beaver Brook: 7 prompts, 25 seconds each — the rarer the answer, the farther you go']];
+    ['Brookrillion','A night game at Brookside Field: 7 innings, 25 seconds each — the rarer the answer, the farther it flies']];
   return `<a class="svpromo arpromo" href="#/arcade">
     <div class="svpromo-logo"><svg class="arico" viewBox="0 0 108 108" role="img" aria-label="Arcade">${board}</svg></div>
     <div class="svpromo-main">
@@ -10728,7 +10766,7 @@ function gridCellHTML(k, ans, poolNames){
   if(gridActiveCell===k){
     return `<form class="gform" data-cell="${k}">
       <input type="text" list="gridNames" placeholder="Player name…" autocomplete="off" value="${gridError?esc(gridError.name):''}">
-      <div class="gformbtns"><button type="submit" class="gsubmit">Lock in</button>
+      <div class="gformbtns"><button type="submit" class="gsubmit">Swing</button>
         <button type="button" class="gcancel" data-cell="${k}">Cancel</button></div>
       ${gridError?`<p class="gerr">${gridError.reason==='used'
         ? `You've already used "${esc(gridError.name)}" elsewhere in this grid — pick someone else.`
@@ -15863,7 +15901,7 @@ function cutsScore(pr, name){
   return Math.round(10 + 90*more/Math.max(1, pr.set.size-1));
 }
 const cutsDeepest = pr => [...pr.set].sort((a,b)=>cutsFame(a)-cutsFame(b)||a.localeCompare(b))[0];
-const CUTS_TIERS = [[0,'Kit'],[200,'Paddler'],[300,'Stick Gatherer'],[400,'Dam Builder'],[500,'Lodge Master'],[600,'Brook Legend']];
+const CUTS_TIERS = [[0,'Rookie Ball'],[200,'Single-A'],[300,'Double-A'],[400,'Triple-A'],[500,'The Show'],[600,'Hall of Fame']];
 const cutsTier = tot => CUTS_TIERS.filter(t=>tot>=t[0]).pop()[1];
 function cutsFind(typed){
   if(!_cutsLower){ _cutsLower = {}; NAMES.forEach(n=>{ _cutsLower[n.toLowerCase()] = n; }); }
@@ -15872,11 +15910,11 @@ function cutsFind(typed){
 function cutsShareText(pz){
   const tot = pz.a.reduce((x,r)=>x+r.p,0);
   const sq = pz.a.map(r=> r.p===0 ? '🟥' : r.p<30 ? '⬜' : r.p<60 ? '🟨' : r.p<90 ? '🟩' : '🟪').join('');
-  return `🦫 BWB Brookrillion ${pz.key}\n${sq}\n${tot}/700 · ${cutsTier(tot)}`;
+  return `⚾ BWB Brookrillion ${pz.key}\n${sq}\n${tot}/700 · ${cutsTier(tot)}`;
 }
-/* what the beaver hauls home: rarity bands for a pick's points */
-const cutsRarity = p => p===0 ? {k:'miss', l:'Miss'} : p<30 ? {k:'common', l:'Twig'} : p<60 ? {k:'uncommon', l:'Branch'} : p<90 ? {k:'rare', l:'Log'} : {k:'legend', l:'Golden Log'};
-/* the swimmer: a beaver's head above the waterline (front view) */
+/* how far the pick goes: rarity bands for a pick's points */
+const cutsRarity = p => p===0 ? {k:'miss', l:'Strikeout'} : p<30 ? {k:'common', l:'Single'} : p<60 ? {k:'uncommon', l:'Double'} : p<90 ? {k:'rare', l:'Triple'} : {k:'legend', l:'Home Run'};
+/* the batter: the Beavers' mascot in a red helmet (front view) */
 function cutsBeaver(){
   return `<svg class="ctbvr" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="26" cy="27" r="10" fill="#6a4122"/><circle cx="26" cy="27" r="5.2" fill="#c58f67"/>
@@ -15888,31 +15926,31 @@ function cutsBeaver(){
       <circle cx="38.6" cy="47.4" r="1.5" fill="#fff"/><circle cx="64.6" cy="47.4" r="1.5" fill="#fff"/>
       <ellipse cx="50" cy="58" rx="7" ry="4.4" fill="#2a190d"/>
       <rect x="43.5" y="63" width="13" height="14" rx="2.6" fill="#fff8e8" stroke="#cdbf9d" stroke-width="1"/>
+      <path d="M16 42 C13 8 87 8 84 42 C70 36 30 36 16 42 Z" fill="#c4222f" stroke="#7a1019" stroke-width="2"/>
+      <path d="M22 41 C38 33 62 33 78 41 C68 47 32 47 22 41 Z" fill="#9c1a26" stroke="#7a1019" stroke-width="1.5"/>
+      <text x="50" y="30" font-size="17" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif">B</text>
       <line x1="50" y1="63.5" x2="50" y2="77" stroke="#cdbf9d" stroke-width="1"/>
       <path d="M30 60 L14 56 M30 64 L13 66 M70 60 L86 56 M70 64 L87 66" stroke="#f4e6cf" stroke-width="1.1" stroke-linecap="round" opacity=".8"/>
     </svg>`;
 }
-/* small inline icons for the brook: what the beaver carries (twig, branch, log, golden log) and the landmarks along the way */
+/* small inline icons: the bases and ball that mark a pick (1B, 2B, 3B, home run) and the landmarks along the base path */
 function cutsIcon(k){
   const W = (vb,inner)=>`<svg viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
-  const st = (c,w)=>`stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"`;
+  const base = t=>W('0 0 32 32',`<path d="M16 3 L29 16 L16 29 L3 16 Z" fill="#fff" stroke="#9fb0d6" stroke-width="1.5"/><text x="16" y="20.5" font-size="10" font-weight="700" text-anchor="middle" fill="#1b2c5e" font-family="Arial,sans-serif">${t}</text>`);
+  const stitch = '<path d="M8 7 C12 12 12 20 8 25 M24 7 C20 12 20 20 24 25" stroke="#d6362f" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
   switch(k){
-    case 'twig': return W('0 0 32 32',`<path d="M4 27 L27 6" ${st('#a8794a',3)}/><path d="M15 17 L22 20 M20 11 L26 13 M10 22 L8 15" ${st('#a8794a',2)}/><circle cx="26" cy="13" r="2.4" fill="#6fbf6a"/>`);
-    case 'branch': return W('0 0 32 32',`<path d="M3 26 L26 8" ${st('#8b5a2b',4)}/><path d="M12 18 L12 7 M18 13 L27 14 M8 22 L4 14" ${st('#8b5a2b',3)}/><ellipse cx="12" cy="6" rx="3.4" ry="2.4" fill="#58b05a"/><ellipse cx="27" cy="14" rx="3.2" ry="2.2" fill="#6fbf6a"/>`);
-    case 'log': return W('0 0 32 32',`<rect x="3" y="10" width="23" height="13" rx="3.5" fill="#8b5a2b"/><path d="M8 13 L22 13 M7 18 L21 18" stroke="#6b4423" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="26" cy="16.5" rx="4.2" ry="6.5" fill="#d8ab74" stroke="#6b4423" stroke-width="1.2"/><ellipse cx="26" cy="16.5" rx="1.8" ry="3" fill="none" stroke="#a8743f" stroke-width="1"/>`);
-    case 'golden': return W('0 0 32 32',`<rect x="3" y="10" width="23" height="13" rx="3.5" fill="#e3a521"/><path d="M8 13 L22 13 M7 18 L21 18" stroke="#b9780f" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="26" cy="16.5" rx="4.2" ry="6.5" fill="#ffe08a" stroke="#b9780f" stroke-width="1.2"/><path d="M8 2 L9.3 5.2 L12.5 6.5 L9.3 7.8 L8 11 L6.7 7.8 L3.5 6.5 L6.7 5.2 Z" fill="#fff6c4"/><path d="M26 25 L26.9 27.3 L29.2 28.2 L26.9 29.1 L26 31.4 L25.1 29.1 L22.8 28.2 L25.1 27.3Z" fill="#fff6c4"/>`);
-    case 'fallenlog': return W('0 0 36 24',`<rect x="2" y="7" width="29" height="11" rx="3" fill="#7a5230"/><path d="M7 10 L26 10 M6 15 L24 15" stroke="#5b3b20" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="31" cy="12.5" rx="3.6" ry="5.5" fill="#cfa06a" stroke="#5b3b20" stroke-width="1"/><path d="M11 7 L9 2 M20 7 L23 3" ${st('#58b05a',2)}/>`);
-    case 'stickpile': return W('0 0 32 28',`<path d="M3 22 L25 8" ${st('#9a6b3b',3)}/><path d="M6 12 L28 22" ${st('#8b5a2b',3)}/><path d="M4 18 L29 17" ${st('#a8794a',3)}/><path d="M10 25 L24 6" ${st('#7a5230',2.4)}/>`);
-    case 'dam': return W('0 0 64 24',`<rect x="1" y="2" width="62" height="6" rx="3" fill="#7a5230"/><rect x="1" y="9" width="62" height="6" rx="3" fill="#8b5a2b"/><rect x="1" y="16" width="62" height="6" rx="3" fill="#6b4423"/><path d="M8 5 L56 5 M6 12 L58 12 M10 19 L54 19" stroke="#4f321b" stroke-width="1" stroke-linecap="round" opacity=".7"/><path d="M12 2 L14 22 M30 2 L28 22 M46 2 L48 22" stroke="#caa06a" stroke-width="1" opacity=".5"/>`);
-    case 'lodge': return W('0 0 40 30',`<path d="M3 27 C3 11 14 3 20 3 C26 3 37 11 37 27 Z" fill="#7a5230"/><path d="M6 22 L34 14 M5 17 L30 9 M8 26 L36 20 M12 8 L33 24 M24 5 L9 20" stroke="#a8794a" stroke-width="1.6" stroke-linecap="round"/><path d="M15 27 C15 20 25 20 25 27 Z" fill="#1d1208"/>`);
-    case 'field': return W('0 0 44 30',`<path d="M1 28 C6 16 38 16 43 28 Z" fill="#3e9a4f"/><path d="M6 27 C12 20 32 20 38 27" stroke="#2f7d3d" stroke-width="1.4" fill="none"/><circle cx="30" cy="19" r="5.6" fill="#fff" stroke="#c9d3dc" stroke-width="1"/><ellipse cx="28" cy="18" rx="1.1" ry="1.6" fill="#9aa8b6"/><ellipse cx="32" cy="17" rx="1.1" ry="1.6" fill="#9aa8b6"/><ellipse cx="30" cy="21.5" rx="1.1" ry="1.5" fill="#9aa8b6"/><rect x="8" y="5" width="3.4" height="19" rx="1.6" fill="#ffcf3f" transform="rotate(-18 9 14)"/><rect x="7" y="3.5" width="5.4" height="5" rx="2" fill="#e6a919" transform="rotate(-18 9 6)"/>`);
-    case 'fish': return W('0 0 36 24',`<path d="M26 12 L35 4 L35 20 Z" fill="#f08a2a"/><ellipse cx="14" cy="12" rx="13" ry="8" fill="#ff9d3a"/><path d="M6 12 C10 8 18 8 22 12" stroke="#ffc178" stroke-width="2" fill="none"/><circle cx="7" cy="10" r="1.8" fill="#1b1209"/><path d="M13 5 L17 1 L19 6" fill="#f08a2a"/>`);
-    case 'frog': return W('0 0 32 26',`<ellipse cx="16" cy="17" rx="13" ry="8" fill="#4aa84f"/><circle cx="8" cy="9" r="5" fill="#5bc062"/><circle cx="24" cy="9" r="5" fill="#5bc062"/><circle cx="8" cy="8.5" r="2.4" fill="#fff"/><circle cx="24" cy="8.5" r="2.4" fill="#fff"/><circle cx="8.4" cy="8.6" r="1.2" fill="#10240f"/><circle cx="23.6" cy="8.6" r="1.2" fill="#10240f"/><path d="M9 19 Q16 24 23 19" stroke="#2c6a30" stroke-width="1.6" fill="none" stroke-linecap="round"/>`);
-    case 'duck': return W('0 0 36 28',`<ellipse cx="15" cy="19" rx="13" ry="7.5" fill="#f3d23a"/><circle cx="25" cy="10" r="6.5" fill="#f6dc57"/><path d="M30 10 L36 12 L30 14 Z" fill="#f08a2a"/><circle cx="26" cy="8.5" r="1.3" fill="#1b1209"/><path d="M8 18 Q14 14 20 19" stroke="#d6b21f" stroke-width="1.6" fill="none" stroke-linecap="round"/>`);
-    case 'turtle': return W('0 0 36 24',`<path d="M4 20 C4 6 24 4 28 20 Z" fill="#4a8f4d"/><path d="M10 18 C10 10 20 9 22 18 M16 8 L16 18" stroke="#2f6a33" stroke-width="1.3" fill="none"/><ellipse cx="31" cy="15" rx="5" ry="4" fill="#79b86c"/><circle cx="33" cy="14" r="1.1" fill="#10240f"/>`);
-    case 'dragonfly': return W('0 0 36 20',`<path d="M6 10 L30 10" stroke="#2fb7c9" stroke-width="3" stroke-linecap="round"/><ellipse cx="15" cy="5" rx="7" ry="2.4" fill="rgba(210,240,255,.7)"/><ellipse cx="22" cy="5" rx="7" ry="2.4" fill="rgba(210,240,255,.7)"/><ellipse cx="15" cy="15" rx="7" ry="2.4" fill="rgba(210,240,255,.7)"/><ellipse cx="22" cy="15" rx="7" ry="2.4" fill="rgba(210,240,255,.7)"/><circle cx="30" cy="10" r="2.4" fill="#1f8fa0"/>`);
-    case 'reeds': return W('0 0 24 40',`<path d="M8 40 L8 12 M15 40 L15 6" ${st('#4f8a4a',2)}/><rect x="6" y="6" width="4" height="12" rx="2" fill="#7a4a26"/><rect x="13" y="1" width="4" height="12" rx="2" fill="#8b5a2b"/><path d="M3 40 L1 18 M20 40 L23 20" ${st('#5ea057',1.6)}/>`);
-    case 'lily': return W('0 0 28 18',`<ellipse cx="14" cy="10" rx="12" ry="6.5" fill="#3f9d57"/><path d="M14 10 L24 6" stroke="#2c7b41" stroke-width="1.2"/><ellipse cx="17" cy="7" rx="3" ry="2" fill="#ffb8d0"/>`);
+    case 'twig': return base('1B');
+    case 'branch': return base('2B');
+    case 'log': return base('3B');
+    case 'golden': return W('0 0 32 32',`<circle cx="16" cy="16" r="13" fill="#ffd35c" stroke="#d99a12" stroke-width="2"/>${stitch}`);
+    case 'ball': return W('0 0 32 32',`<circle cx="16" cy="16" r="12.5" fill="#fff" stroke="#c9d3dc" stroke-width="1.5"/>${stitch}`);
+    case 'hrball': return W('0 0 36 24',`<path d="M2 8 H14 M0 13 H12 M4 18 H15" stroke="#ffd35c" stroke-width="2" stroke-linecap="round"/><circle cx="26" cy="12" r="8.5" fill="#fff6d6" stroke="#d99a12" stroke-width="1.8"/><path d="M21 6 C24 10 24 14 21 18 M31 6 C28 10 28 14 31 18" stroke="#d6362f" stroke-width="1.4" fill="none" stroke-linecap="round"/>`);
+    case 'glove': return W('0 0 36 28',`<path d="M6 24 C2 14 6 4 14 4 C16 2 19 2 21 4 C23 2 27 3 27 7 C31 9 31 15 28 20 C26 24 20 26 6 24Z" fill="#a8622a" stroke="#6b3a14" stroke-width="1.5"/><path d="M12 18 C16 20 22 20 25 17" stroke="#6b3a14" stroke-width="1.5" fill="none"/>`);
+    case 'bat': return W('0 0 36 24',`<path d="M3 21 L18 11" stroke="#c9985a" stroke-width="2.6" stroke-linecap="round"/><path d="M16 12 L31 3" stroke="#e3b87a" stroke-width="6" stroke-linecap="round"/><path d="M19 10 L23 8" stroke="#b07a3a" stroke-width="1.2"/>`);
+    case 'lights': return W('0 0 40 30',`<path d="M20 29 V12" stroke="#9aa6c4" stroke-width="2.6"/><rect x="7" y="2" width="26" height="11" rx="1.5" fill="#2a3566" stroke="#9aa6c4" stroke-width="1.2"/>${[0,1,2,3].map(i=>`<circle cx="${12+i*5.3}" cy="6" r="1.7" fill="#fff2a8"/><circle cx="${12+i*5.3}" cy="10" r="1.7" fill="#fff2a8"/>`).join('')}`);
+    case 'trophy': return W('0 0 32 32',`<path d="M9 4 H23 V13 C23 18 20 21 16 21 C12 21 9 18 9 13 Z" fill="#ffd35c" stroke="#b9780f" stroke-width="1.5"/><path d="M9 7 H4 C4 13 7 15 10 15 M23 7 H28 C28 13 25 15 22 15" stroke="#b9780f" stroke-width="1.5" fill="none"/><rect x="14" y="21" width="4" height="5" fill="#d99a12"/><rect x="9" y="26" width="14" height="3" rx="1" fill="#b9780f"/>`);
+    case 'bag': return W('0 0 64 24',`<rect x="1" y="5" width="62" height="14" rx="3" fill="#fff" stroke="#9fb0d6" stroke-width="2"/>`);
+    case 'plate': return W('0 0 44 30',`<path d="M8 4 H36 V16 L22 27 L8 16 Z" fill="#fff" stroke="#9fb0d6" stroke-width="2"/>`);
     default: return '';
   }
 }
@@ -15922,7 +15960,7 @@ const cutsBurst = () => '<span class="ctburst" aria-hidden="true">'+Array.from({
   const a = i*(Math.PI*2/18)+(i%2?.15:0), d = 46+((i*37)%46);
   return `<span style="--dx:${Math.round(Math.cos(a)*d)}px;--dy:${Math.round(Math.sin(a)*d)}px;--rot:${(i*67)%360}deg;--c:${['#ffd35c','#f5a524','#c7e36a','#ffe9a3'][i%4]}"></span>`;
 }).join('')+'</span>';
-/* the calendar of past days: one lily pad per day, filled in the colour of that day's score, today first */
+/* the calendar of past days: one ticket per day, filled in the colour of that day's score, today first */
 let cutsCalAll = false;
 function cutsDayInfo(key){
   let raw=null; try{ raw = localStorage.getItem('bwb-cuts-'+key); }catch(e){}
@@ -15942,16 +15980,16 @@ function cutsCalendar(){
     return `${label}<button type="button" class="ctday${k===cur?' cur':''}${cls}" data-cday="${k}" aria-label="${esc(arcadeDayLabel(k))}${inf?', '+inf.total+' of 700'+(inf.done?'':', in progress'):''}"
       title="${esc(arcadeDayLabel(k))}${inf?' — '+inf.total+'/700'+(inf.done?'':' (in progress)'):''}${k===today?' · today':''}"><b>${+k.slice(8)}</b></button>`;
   }).join('');
-  return `<div class="ctcal"><div class="ctcal-h"><span>Past swims</span><em>Your record: ${played} of ${days.length} days played · ${finished} finished</em></div>
+  return `<div class="ctcal"><div class="ctcal-h"><span>Past games</span><em>Your record: ${played} of ${days.length} days played · ${finished} finished</em></div>
     <div class="ctcal-grid">${pads}</div>
     ${days.length>LIM?`<button type="button" class="pname ctcal-more" id="ctCalMore">${cutsCalAll?'Show fewer days':`Show all ${days.length} days`}</button>`:''}</div>`;
 }
-/* the scene follows the clock and the calendar: dawn, dusk and night skies, and leaves, snow, petals, sparkles or fireflies drifting through */
+/* camera flashes pop in the stands; it snows at Brookside Field through the winter */
 function cutsScene(){
   const d = new Date(), h = d.getHours(), m = d.getMonth();
   const tod = h>=5&&h<8 ? 'dawn' : h>=8&&h<17 ? 'day' : h>=17&&h<20 ? 'dusk' : 'night';
   const season = m>=8&&m<=10 ? 'fall' : (m===11||m<=1) ? 'winter' : m<=4 ? 'spring' : 'summer';
-  const kind = (tod==='night' && season!=='winter') || (tod==='dusk' && season==='summer') ? 'fireflies' : season==='fall' ? 'leaves' : season==='winter' ? 'snow' : season==='spring' ? 'petals' : 'sparkles';
+  const kind = season==='winter' ? 'snow' : 'sparkles';   // snow in the off-season, camera flashes in the stands the rest of the year
   const n = kind==='fireflies' ? 12 : 16;
   const spans = Array.from({length:n},(_,i)=>`<span style="--x:${(i*37+11)%96}%;--y:${(i*53+7)%88}%;--d:${(kind==='snow'?9:7)+(i%5)*1.6}s;--delay:-${((i*1.7)%9).toFixed(1)}s;--sw:${(i%2?1:-1)*(20+(i%4)*14)}px;--sz:${(.7+(i%4)*.18).toFixed(2)}"></span>`).join('');
   return {tod, season, html:`<div class="ctamb ctamb-${kind}" aria-hidden="true">${spans}</div>`};
@@ -15962,35 +16000,35 @@ async function buildBrookCard(pz){
   const W = 1080, H = 1350, PAD = 70, total = pz.a.reduce((x,r)=>x+r.p,0), tier = cutsTier(total);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
   const svgImg = svg => loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')));
-  const col = {common:'#b7a58a', uncommon:'#d49a4e', rare:'#79c2ff', legend:'#ffd35c', miss:'#ff8a7a'};
-  const bg = ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#127184'); bg.addColorStop(.5,'#0a3b4e'); bg.addColorStop(1,'#061c29');
+  const col = {common:'#c9d2e8', uncommon:'#7fd08a', rare:'#6fb3ff', legend:'#ffd35c', miss:'#ff6b6b'};
+  const bg = ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#0a1432'); bg.addColorStop(.5,'#13275a'); bg.addColorStop(1,'#0f3a28');
   ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
   const sheen = ctx.createRadialGradient(W*.2,-80,40,W*.2,-80,900); sheen.addColorStop(0,'rgba(255,255,255,.2)'); sheen.addColorStop(1,'rgba(255,255,255,0)');
   ctx.fillStyle = sheen; ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 3;
-  for(let r=0;r<22;r++){ const y = 120+r*58, x = (r*173)%W; ctx.beginPath(); ctx.ellipse(x, y, 90+((r*29)%70), 12, 0, 0, Math.PI*2); ctx.stroke(); }
-  ctx.textAlign = 'left'; ctx.fillStyle = '#bfe8e4'; ctx.font = '600 26px "IBM Plex Mono", monospace';
+  const crowd = ['#e8dcc0','#c4222f','#4a6fd0','#f2c230'];
+  ctx.globalAlpha = .35; for(let y=0;y<300;y+=14) for(let x=0;x<W;x+=14){ ctx.fillStyle = crowd[((x/14)*7+(y/14)*3)%4|0]; ctx.globalAlpha = .38*(1-y/300); ctx.fillRect(x+((y/14)%2?5:2), y+3, 5, 5); } ctx.globalAlpha = 1;
+  ctx.textAlign = 'left'; ctx.fillStyle = '#cdd7f0'; ctx.font = '600 26px "IBM Plex Mono", monospace';
   try{ ctx.letterSpacing = '5px'; }catch(e){}
   ctx.fillText('BWB WIFFLEBALL', PAD, 90);
   ctx.textAlign = 'right'; ctx.fillText(pz.key==='practice' ? 'PRACTICE' : pz.key, W-PAD, 90);
   try{ ctx.letterSpacing = '0px'; }catch(e){}
   ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '700 104px Oswald, Arial, sans-serif'; ctx.fillText('BROOKRILLION', W/2, 215);
-  /* the pool and the swimmer */
+  /* the infield grass and the batter */
   const cx = W/2, cy = 470, R = 200;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
-  const pool = ctx.createRadialGradient(cx,cy+60,10,cx,cy,R); pool.addColorStop(0,'#1d8c96'); pool.addColorStop(.7,'#0d5367'); pool.addColorStop(1,'#08394a');
+  const pool = ctx.createRadialGradient(cx,cy+60,10,cx,cy,R); pool.addColorStop(0,'#3aa354'); pool.addColorStop(.7,'#23763b'); pool.addColorStop(1,'#17512a');
   ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fill(); ctx.restore();
-  ctx.strokeStyle = 'rgba(143,240,228,.85)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(cx,cy,R+12,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,total/700)); ctx.stroke();
+  ctx.strokeStyle = '#ffd35c'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(cx,cy,R+12,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,total/700)); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 4;
   [[cx,cy+105,150,40],[cx,cy+105,115,30]].forEach(([x,y,rx,ry])=>{ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.stroke(); });
   const bImg = await svgImg(cutsBeaver()); if(bImg) ctx.drawImage(bImg, cx-150, cy-175, 300, 300);
   /* tier + score */
-  const tg = ctx.createLinearGradient(W*.2,0,W*.8,0); tg.addColorStop(0,'#8ff0e4'); tg.addColorStop(1,'#ffd35c');
-  ctx.fillStyle = '#9ccfd1'; ctx.font = '600 28px "IBM Plex Mono", monospace'; try{ ctx.letterSpacing = '6px'; }catch(e){} ctx.fillText('MY SWIM', cx, 760); try{ ctx.letterSpacing = '0px'; }catch(e){}
+  const tg = ctx.createLinearGradient(W*.2,0,W*.8,0); tg.addColorStop(0,'#fff2c4'); tg.addColorStop(1,'#f2c230');
+  ctx.fillStyle = '#aebbd9'; ctx.font = '600 28px "IBM Plex Mono", monospace'; try{ ctx.letterSpacing = '6px'; }catch(e){} ctx.fillText('FINAL SCORE', cx, 760); try{ ctx.letterSpacing = '0px'; }catch(e){}
   ctx.fillStyle = tg; ctx.font = '700 118px Oswald, Arial, sans-serif'; ctx.fillText(tier.toUpperCase(), cx, 875);
   ctx.fillStyle = '#fff'; ctx.font = '700 84px Oswald, Arial, sans-serif'; ctx.fillText(String(total), cx-52, 975);
-  ctx.fillStyle = '#9ccfd1'; ctx.font = '500 44px Oswald, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('/ 700', cx+(String(total).length*20)-30, 975);
-  /* the seven bends */
+  ctx.fillStyle = '#aebbd9'; ctx.font = '500 44px Oswald, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('/ 700', cx+(String(total).length*20)-30, 975);
+  /* the seven innings */
   ctx.textAlign = 'center';
   const gap = 14, pw = (W-PAD*2-gap*6)/7;
   pz.a.forEach((r,i)=>{
@@ -16000,18 +16038,18 @@ async function buildBrookCard(pz){
     ctx.fillStyle = '#fff'; ctx.font = '700 36px "IBM Plex Mono", monospace'; ctx.fillText(String(r.p), x+pw/2, 1064);
   });
   /* haul: how many of each */
-  const kinds = [['golden',90,101,'Golden Log'],['log',60,90,'Log'],['branch',30,60,'Branch'],['twig',1,30,'Twig']];
+  const kinds = [['golden',90,101,'Home Run'],['log',60,90,'Triple'],['branch',30,60,'Double'],['twig',1,30,'Single']];
   const counts = kinds.map(k=>pz.a.filter(r=>r.p>=k[1] && r.p<k[2]).length);
   const imgs = await Promise.all(kinds.map(k=>svgImg(cutsIcon(k[0]))));
   const cw = (W-PAD*2)/4;
   kinds.forEach((k,i)=>{
     const x = PAD+cw*i+cw/2;
     if(imgs[i]){ ctx.globalAlpha = counts[i]?1:.35; ctx.drawImage(imgs[i], x-62, 1128, 52, 52); ctx.globalAlpha = 1; }
-    ctx.textAlign = 'left'; ctx.fillStyle = counts[i]?'#fff':'#6f9aa0'; ctx.font = '700 44px Oswald, Arial, sans-serif'; ctx.fillText('×'+counts[i], x-4, 1170);
-    ctx.fillStyle = '#9ccfd1'; ctx.font = '500 21px "IBM Plex Sans", Arial, sans-serif'; ctx.fillText(k[3], x-62, 1212);
+    ctx.textAlign = 'left'; ctx.fillStyle = counts[i]?'#fff':'#667396'; ctx.font = '700 44px Oswald, Arial, sans-serif'; ctx.fillText('×'+counts[i], x-4, 1170);
+    ctx.fillStyle = '#aebbd9'; ctx.font = '500 21px "IBM Plex Sans", Arial, sans-serif'; ctx.fillText(k[3], x-62, 1212);
   });
-  ctx.textAlign = 'center'; ctx.fillStyle = '#7fb3b8'; ctx.font = '500 26px "IBM Plex Sans", Arial, sans-serif';
-  ctx.fillText('Swim Beaver Brook at bwbwiffleball.com', W/2, H-58);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#8f9cc0'; ctx.font = '500 26px "IBM Plex Sans", Arial, sans-serif';
+  ctx.fillText('Play Brookrillion at bwbwiffleball.com', W/2, H-58);
   return cv;
 }
 async function downloadBrookCard(pz){
@@ -16052,28 +16090,32 @@ function renderDeepCuts(){
   }).join('');
   const tierPct = Math.min(100, total/7);
   const board = `<div class="ctboard"><div class="ctscore"><b id="ctScoreNum">${total}</b><span>/ 700</span></div>
-      <div class="cttier">${done || idx>0 ? esc(cutsTier(total)) : running ? 'Swimming…' : 'Ready to swim'}</div></div>
+      <div class="cttier">${done || idx>0 ? esc(cutsTier(total)) : running ? 'At bat…' : 'Ready to play'}</div></div>
       <div class="ctpips">${pips}</div>`;
-  /* the brook runs down the left edge: the beaver swims from the top (Beaver Brook) toward Brookside Field at the bottom, passing a landmark per tier */
+  /* the base path runs down the left edge: the batter goes from the dugout (top) to home plate (bottom), passing a landmark per tier */
   const lastP = between && pz.a[idx-1] ? pz.a[idx-1].p : null;
   const lastRar = lastP==null ? null : cutsRarity(lastP);
-  const landmarks = {200:'fallenlog', 300:'stickpile', 400:'', 500:'lodge', 600:'golden'};
-  const lilies = [[9,18],[33,58],[52,24],[76,54],[91,30]].map(([t,x])=>`<span class="ctr-lily" style="top:${t}%;left:${x}%">${cutsIcon('lily')}</span>`).join('');
-  const reeds = [12,39,63,86].map((t,i)=>`<span class="ctr-reeds" style="top:${t}%;${i%2?'transform:translateY(-50%) scaleX(-1)':''}">${cutsIcon('reeds')}</span>`).join('');
-  const river = `<div class="ctriver${lastRar?' ctr-react r-'+lastRar.k:''}" role="img" aria-label="${total} of 700 points downstream"><span class="ctr-top">Beaver Brook</span>
+  const landmarks = {200:'bat', 300:'glove', 400:'', 500:'lights', 600:'trophy'};
+  const river = `<div class="ctriver${lastRar?' ctr-react r-'+lastRar.k:''}" role="img" aria-label="${total} of 700 points around the bases"><span class="ctr-top">Dugout</span>
       <div class="ctr-scene">
-        <div class="ctr-chan"><i class="ctr-fill" style="height:${tierPct}%"></i>${lilies}
-          <span class="ctr-dam${total>=400?' on':''}" style="top:${400/7}%">${cutsIcon('dam')}</span></div>
-        ${reeds}
+        <div class="ctr-chan"><i class="ctr-fill" style="height:${tierPct}%"></i>
+          <span class="ctr-dam${total>=400?' on':''}" style="top:${400/7}%">${cutsIcon('bag')}</span></div>
         ${CUTS_TIERS.slice(1).map(([t,nm])=>`<span class="ctr-mark${total>=t?' on':''}" style="top:${t/7}%">${landmarks[t]?`<i>${cutsIcon(landmarks[t])}</i>`:''}<b class="lbl">${esc(nm)}</b></span>`).join('')}
         <span class="ctr-bvr" style="top:${tierPct}%">${cutsBeaver()}<span class="ctr-splash"></span>
           ${lastP>0?`<span class="ctr-item">${cutsItemIcon(lastP)}</span>`:''}
           ${lastP===0?'<span class="ctr-bub"><i></i><i></i><i></i></span>':''}
           ${lastP>=90?cutsBurst():''}</span>
-        ${lastP==null?'':(()=>{ const c = lastP===0?'duck':lastP<30?'dragonfly':lastP<60?'turtle':lastP<90?'frog':'fish', say = {duck:'quack?',frog:'ribbit!'}[c]||'';
-          return `<span class="ctr-crit ctc-${c}" style="top:${tierPct}%"${say?` data-say="${say}"`:''}>${cutsIcon(c)}</span>`; })()}
+        ${lastP==null?'':(()=>{ const c = lastP===0?'duck':lastP<30?'dragonfly':lastP<60?'turtle':lastP<90?'frog':'fish', ic = {duck:'glove',dragonfly:'ball',turtle:'bat',frog:'ball',fish:'hrball'}[c], say = {duck:'yer out!',fish:'gone!'}[c]||'';
+          return `<span class="ctr-crit ctc-${c}" style="top:${tierPct}%"${say?` data-say="${say}"`:''}>${cutsIcon(ic)}</span>`; })()}
       </div>
-      <span class="ctr-bot"><i>${cutsIcon('field')}</i><b>Brookside Field</b></span></div>`;
+      <span class="ctr-bot"><i>${cutsIcon('plate')}</i><b>Home Plate</b></span></div>`;
+  const lastRarL = between && pz.a[idx-1] ? cutsRarity(pz.a[idx-1].p) : null;
+  const led = done ? [cutsTier(total), `${total} / 700`]
+    : running ? [`Inning ${idx+1} of ${CUTS_N}`, 'On the pitch clock']
+    : between ? (lastP===0 ? [pz.a[idx-1].n ? 'Strikeout' : "Time's up", 'No points'] : [lastRarL.l+'!', `+${lastP} points`])
+    : ['Play ball', `${CUTS_N} innings · ${CUTS_MS/1000} sec clock`];
+  const sb = `<div class="ctsb"><div class="ctsb-t"><b>BROOKRILLION</b><span>BWB WIFFLEBALL · BROOKSIDE FIELD</span></div>
+      <div class="ctsb-led">${esc(led[0])}<small>${esc(led[1])}</small></div></div>`;
   let body = '';
   const last = pz.a[idx-1];
   const lastBlock = between && last ? (()=>{
@@ -16089,48 +16131,48 @@ function renderDeepCuts(){
       <div class="ctrnote">${pr.set.size} players qualified. The deepest cut was <button class="pname" data-p="${esc(best)}">${esc(best)}</button> (+100).</div></div>`;
   })() : '';
   if(fresh){
-    body = `<div class="ctintro"><div class="ctpool ctpool-big">${cutsBeaver()}</div><div class="ctintro-txt"><p><b>${CUTS_N} bends in the brook, ${CUTS_MS/1000} seconds each.</b> Name any player who fits.
-      Every match keeps you afloat, but the obvious star is worth the least. The deeper the cut, the farther you swim — 10 to 100 a bend, 700 to reach Brookside Field.</p>
-      <button type="button" class="cardbtn ctgo" id="ctStart">Dive in</button>
-      ${cutsMode==='daily'?'<p class="note">One swim per day. Once you start, the current keeps moving even if you close the page.</p>':''}</div></div>`;
+    body = `<div class="ctintro"><div class="ctpool ctpool-big">${cutsBeaver()}</div><div class="ctintro-txt"><p><b>${CUTS_N} innings, ${CUTS_MS/1000} seconds on the pitch clock each.</b> Name any player who fits.
+      Every match is a hit, but the obvious star is a bunt single. The deeper the cut, the farther it flies — 10 to 100 an at-bat, 700 to circle the bases.</p>
+      <button type="button" class="cardbtn ctgo" id="ctStart">Play ball ▶</button>
+      ${cutsMode==='daily'?'<p class="note">One game per day. Once you start, the clock keeps running even if you close the page.</p>':''}</div></div>`;
   } else if(running){
     const pr = pz.prompts[idx];
     body = `<div class="ctrun"><div class="ctdial" id="ctTimer" role="timer" aria-live="off">
         <svg class="ctring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ctring-bg" cx="60" cy="60" r="56"/><circle class="ctring-fg" id="ctRing" cx="60" cy="60" r="56"/></svg>
         <div class="ctpool">${cutsBeaver()}</div><span class="ctnum" id="ctTimerTxt">${CUTS_MS/1000}</span></div>
-      <div class="ctq"><span class="ctn">Prompt ${idx+1} of ${CUTS_N}</span><h3>${esc(pr.text)}</h3></div></div>
+      <div class="ctq"><span class="ctn">Inning ${idx+1} of ${CUTS_N}</span><h3>${esc(pr.text)}</h3></div></div>
       <form class="gpform ctform" id="ctForm" autocomplete="off">
         <input id="ctInput" list="ctNames" placeholder="Type a player's name…" aria-label="Your answer" autofocus>
         <button type="submit" class="cardbtn">Lock in</button>
       </form>
       ${cutsError?`<p class="gerr">${esc(cutsError)}</p>`:''}`;
   } else if(between){
-    body = `${lastBlock}<p><button type="button" class="cardbtn ctgo" id="ctNext">Next prompt →</button></p>`;
+    body = `${lastBlock}<p><button type="button" class="cardbtn ctgo" id="ctNext">Next inning →</button></p>`;
   } else {
     const rows = pz.prompts.map((pr,i)=>{ const r = pz.a[i], best = cutsDeepest(pr), rar = cutsRarity(r.p);
       return `<tr><td class="lft">${esc(pr.text)}</td>
         <td class="lft">${r.n?`<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button>`:'—'}</td>
         <td class="mono"><span class="ctbadge r-${rar.k}">${r.p} · ${rar.l}</span></td>
         <td class="lft"><button class="pname" data-p="${esc(best)}">${esc(best)}</button></td></tr>`; }).join('');
-    body = `<div class="ctfinal"><div class="ctfl">Your swim</div><div class="ctft">${esc(cutsTier(total))}</div>
+    body = `<div class="ctfinal"><div class="ctfl">Final score</div><div class="ctft">${esc(cutsTier(total))}</div>
         <div class="ctfs"><b id="ctFinalNum">${total}</b> / 700</div></div>
       <div class="tscroll"><table class="detail"><thead><tr><th class="lft">Prompt</th><th class="lft">You said</th><th class="mono">Pts</th><th class="lft">Deepest cut</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="ctcardrow"><button type="button" class="cardbtn" id="ctCard">Save result image</button></p>
-      ${cutsMode==='daily' ? shareResultButton('ctShare') : '<p class="note"><button class="pname" id="ctAgain">Swim again →</button></p>'}`;
+      ${cutsMode==='daily' ? shareResultButton('ctShare') : '<p class="note"><button class="pname" id="ctAgain">Play again →</button></p>'}`;
   }
   app.innerHTML = `
     <div class="phead"><h2>Arcade</h2></div>
     ${arcadeTabBar('cuts')}
-    <p class="lead"><b>Brookrillion.</b> Swim down Beaver Brook, where the league began. Seven prompts a day, 25 seconds each. Any correct player counts —
-      but the more obscure the pick, the farther you swim. The pick that feels clever? The league thought of it too.</p>
+    <p class="lead"><b>Brookrillion.</b> A night game at Brookside Field. Seven innings a day, 25 seconds on the pitch clock each. Any correct player counts —
+      but the more obscure the pick, the farther it flies. The pick that feels clever? The league thought of it too.</p>
     <div class="segs" role="group" aria-label="Brookrillion mode">
-      <button data-cm="daily" aria-pressed="${cutsMode==='daily' && !arcadeDay}">Today's Swim</button>
+      <button data-cm="daily" aria-pressed="${cutsMode==='daily' && !arcadeDay}">Today's Game</button>
       <button data-cm="practice" aria-pressed="${cutsMode==='practice'}">Practice</button>
     </div>${cutsCalendar()}
-    <div class="ctarena${running?' ctrunning':''}" id="ctArena" data-tod="${scene.tod}" data-season="${scene.season}">${scene.html}<div class="ctgrid">${river}<div class="ctmain">${board}<div class="ctbody">${body}</div></div></div></div>
+    <div class="ctarena${running?' ctrunning':''}" id="ctArena" data-tod="${scene.tod}" data-season="${scene.season}">${scene.html}${sb}<div class="ctgrid">${river}<div class="ctmain">${board}<div class="ctbody">${body}</div></div></div></div>
     <datalist id="ctNames">${NAMES.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <p class="note">Points compare each answer with every other valid answer to the same prompt, using games played and honors from the league
-      record: the most famous valid player earns 10 and the least famous 100. A wrong answer or a timeout earns nothing, and a name can only be used once per swim.</p>`;
+      record: the most famous valid player earns 10 and the least famous 100. A wrong answer or a timeout earns nothing, and a name can only be used once per game.</p>`;
   wireArcadeTabBar(); wirePlayerLinks();
   app.querySelectorAll('[data-cday]').forEach(b=>b.addEventListener('click',()=>{
     arcadeDay = b.dataset.cday===arcadeTodayKey() ? null : b.dataset.cday; cutsMode = 'daily'; cutsError = null; renderDeepCuts(); }));
