@@ -8610,7 +8610,7 @@ function exBracket(ev){
     const ss = (g.ss || (fromBox && fromBox[0]!=null ? fromBox : [g.sa, g.sb])).map((v,i)=>(v==null?'':v)+(g.so?`<small class="exso">(${g.so[i]})</small>`:''));
     /* bracket order: the home-field team sits on top when known; otherwise the winner leads */
     const rows = (g.home && g.home===g.b) ? [[g.b,ss[1],false],[g.a,ss[0],true]] : [[g.a,ss[0],true],[g.b,ss[1],false]];
-    return `<${g.gid?`a href="#/g/${g.gid}"`:'div'} class="exbc${id==='gf'?' gf':''}${g.gid?' lnk':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${g.stage==='Championship' && g.ser ? esc('Championship · Best of 3')+` <span class="exser" title="Series score">(${g.ser[0]}\u2013${g.ser[1]})${g.star?'<sup class="exst">*</sup>':''}</span>` : esc(g.stage==='Championship' ? 'Championship · Best of 3' : g.stage.replace(' bracket','')+' · '+g.round)}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</${g.gid?'a':'div'}>`; };
+    return `<${g.gid?`a href="#/g/${g.gid}"`:'div'} class="exbc${id==='gf'?' gf':''}${g.gid?' lnk':''}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><span class="exbc-h">${g.stage==='Championship' && g.ser ? esc('Championship · Best of 3')+` <span class="exser" title="Series score">(${g.ser[0]}\u2013${g.ser[1]})${g.star?'<sup class="exst">*</sup>':''}</span>` : esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' · '+g.round)}</span>${rows.map(r=>row(r[0],r[1],r[2])).join('')}</${g.gid?'a':'div'}>`; };
   const mid = (id,side,dy) => { const {x,y} = p(id); return [x+(side==='r'?W:0), y+(dy==null?Hh/2:dy)]; };
   const path = (pts,dash) => `<path d="${pts.map((q,i)=>(i?'L':'M')+q[0]+','+q[1]).join(' ')}"${dash?' class="d"':''}/>`;
   const elb = (a,b,mx) => [a,[mx,a[1]],[mx,b[1]],b];
@@ -8624,7 +8624,7 @@ function exBracket(ev){
   const wf = p('wbf'), lf = p('lbf'); L.push(path([[wf.x+165,wf.y+Hh],[lf.x+165,lf.y]],true));
   const TW = 520+W+PX*2, TH = 210+Hh+PY+4;
   return `<div class="exbrk"><div class="exbrk-in" style="width:${TW}px;height:${TH}px"><svg width="${TW}" height="${TH}" aria-hidden="true">${L.join('')}</svg>${Object.keys(POS).map(cardHTML).join('')}</div></div>
-    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n) after a score: Home Run Derby shootout &nbsp;·&nbsp; (2–0): Championship series score.</p>
+    <p class="note exbk-key">Solid lines: winner advances &nbsp;·&nbsp; dashed lines: loser drops to the losers bracket &nbsp;·&nbsp; H: home team &nbsp;·&nbsp; (n) after a score: Home Run Derby shootout.</p>
     ${Object.values(G).filter(g=>g.note).map(g=>`<p class="note exbk-key"><b>${g.star?'*':''}${esc(g.stage==='Championship' ? 'Championship' : g.stage.replace(' bracket','')+' '+g.round)}:</b> ${esc(g.note)}</p>`).join('')}`;
 }
 /* Winter Classic page only: a light flurry falls, pools along the bottom of the window, melts, and "V00B" writes itself
