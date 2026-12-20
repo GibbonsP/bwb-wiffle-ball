@@ -3940,12 +3940,13 @@ function phaseBlock(pl, type){
     const isWS = type==='Playoffs' && !d.split && ((pl.honors||{}).rings||[]).some(r=>r.year===d.year);
     return d.year+(isASG?'<span class="asgstar" title="All-Star">★</span>':'')
       +(isWS?`<span class="wstrophy" title="World Series champion">${TROPHY}</span>`:'');
-  }},{l:'Tm',f:teamCell,noTot:1},
+  }},
   /* Exhibition is several one-off events: name the event each club's row came from (read off that player's own games) */
   ...(type==='Exhib' ? [{l:'Event',lft:1,noTot:1,f:d=>{
     const hit = collectPlayerGames(pl, type).find(r=>+r.g.date.slice(0,4)===d.year && (r.side==='away'?r.g.away.team:r.g.home.team)===d.team && r.g.div);
     return hit ? esc(hit.g.div.replace(/^\d{4}\s+/, '')) : '';
-  }}] : [])];
+  }}] : []),
+  {l:'Tm',f:teamCell,noTot:1}];
   /* Golden Hands is a Fielding-table award, but a season with no fielding line (before 2020) shows it in Batting instead */
   const fldYears = new Set(rows.filter(d=>d.TC>0||d.G_fld>0).map(d=>d.year));
   const awColFor = role => type==='Regular'
