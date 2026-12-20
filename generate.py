@@ -1014,6 +1014,15 @@ sup.seed.x{color:var(--clay)}
   letter-spacing:.09em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .pbicon{height:160px;width:auto}
 .exteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 14px}.exteam{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;background:var(--card)}.exteam h4{margin:0 0 6px;font-size:1.05rem}.exteam ul{margin:0;padding:0;list-style:none}.exteam li{padding:3px 0}
+.newslink{margin:8px 2px 0;text-align:right;font-size:.85rem}
+.newsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:10px}
+.newscard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
+.newscard .nwthumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center 22%;background:var(--line)}
+.newscard .nwart{display:flex;align-items:center;justify-content:center;background:#0f1d46}
+.newsbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.newsbody .herotag{align-self:flex-start}
+.newsbody h3{margin:0;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.15rem;line-height:1.2}
+.newsbody p{margin:0;font-size:.85rem;color:var(--muted)}
 .serrow{display:flex;align-items:center;gap:16px}.serrow .phead{flex:1;min-width:0}.serrow .serlogo{height:104px;width:auto;max-width:34%;object-fit:contain;margin-left:auto;flex:none}
 @media (max-width:600px){.serrow .serlogo{height:64px;max-width:30%}}
 .pb-conn{grid-row:2;display:flex;align-items:center;justify-content:center;
@@ -3229,7 +3238,7 @@ function renderHome(){
       <button class="tickerarrow next" data-tnav="1" aria-label="Next">›</button>` : '';
     champbar = `<div class="herofeature hometicker"><div class="tkslide">${tickerSlideHTML(s)}</div>
       ${arrows}${dots}
-    </div>`;
+    </div>${(DB.newsArchive||[]).length || slides.length ? '<p class="newslink"><a href="#/news">News archive \u2192</a></p>' : ''}`;
   } else if(!rc){
     champbar = '';
   } else if(rc.photo){
@@ -8846,6 +8855,20 @@ function renderExhibition(id){
   window.removeEventListener('resize', window._exFit || fitBrk); window._exFit = fitBrk; window.addEventListener('resize', fitBrk); fitBrk();
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   if(id==='winter-classic-2026') winterSnow();
+}
+/* News archive page: every home-page post, newest first — the live slideshow's slides, then the retired ones (DB.newsArchive) */
+function renderNews(){
+  setNav('home');
+  const posts = [...(DB.homeTicker||[]).map(p=>({p,live:true})), ...(DB.newsArchive||[]).map(p=>({p,live:false}))];
+  const thumb = s => s.art==='savant' ? `<div class="nwthumb nwart">${savantLogoSVG(90)}</div>`
+    : (s.photo || (s.photos||[])[0]) ? `<img class="nwthumb" loading="lazy" decoding="async" src="${esc(s.photo || s.photos[0])}" alt="">` : '';
+  const links = s => (s.links||(s.link?[{link:s.link,linkText:s.linkText}]:[])).map(l=>`<a class="pname" href="${esc(l.link)}">${esc(l.linkText||'See more \u2192')}</a>`).join('<span class="herosep"> \u00b7 </span>');
+  app.innerHTML = `<button class="back" id="back">← Home</button>
+    <div class="phead"><h2>News archive</h2><span class="yrs">${posts.length} post${posts.length===1?'':'s'}</span></div>
+    <div class="newsgrid">${posts.map(({p})=>`<article class="newscard">${thumb(p)}<div class="newsbody">
+      ${p.tag?`<span class="herotag">${esc(p.tag)}</span>`:''}${p.title?`<h3>${esc(p.title)}</h3>`:''}
+      <p>${p.caption?esc(p.caption)+' ':''}${links(p)}</p></div></article>`).join('')}</div>`;
+  document.getElementById('back').addEventListener('click',()=>{ location.hash='#/'; });
 }
 function renderGames(){
   setNav('games');
@@ -16256,6 +16279,7 @@ function dispatch(h){
   let m;
   if(h === '#/standings') return renderStandings();
   if((m = h.match(/^#\/div\/(.+)$/))) return renderDivision(decodeURIComponent(m[1]));
+  if(h === '#/news') return renderNews();
   if((m = h.match(/^#\/exhibition\/([\w-]+)$/))) return renderExhibition(m[1]);
   if((m = h.match(/^#\/series\/(\d+)\/(\w+)$/))) return renderSeries(+m[1], m[2]);
   if((m = h.match(/^#\/week\/(\d+)\/(\d)$/))) return renderWeek(+m[1], +m[2]);
