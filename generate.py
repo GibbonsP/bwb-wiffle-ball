@@ -1316,6 +1316,30 @@ sup.seed.x{color:var(--clay)}
   .ctpts{min-width:88px}.ctpts span{font-size:2.7rem}
   .ctgrid{grid-template-columns:70px minmax(0,1fr);gap:10px}.ctriver{--ch-l:10px;--cw:30px;font-size:.5rem;min-height:380px}.ctr-bvr{width:36px;height:36px}.ctr-mark{width:26px;left:calc(var(--ch-l) + var(--cw) + 10px)}.ctr-mark .lbl{display:none}.ctr-mark i{width:24px;height:20px}.ctr-bot i{width:34px;height:23px}.ctr-bot b{display:none}.ctr-dam{left:-7px;right:-7px;height:16px}.ctr-reeds{width:13px;height:24px}.ctr-item{width:22px;height:22px}
 }
+/* the base path runs left to right, like a ball carrying across the field */
+.ctgrid{grid-template-columns:minmax(0,1fr);gap:14px}
+.ctriver{--cw:34px;position:relative;min-height:0;display:block;font-size:.6rem}
+.ctr-top,.ctr-bot{position:absolute;top:0;margin:0;line-height:1.2}
+.ctr-top{left:0}
+.ctr-bot{right:0;flex-direction:row-reverse}
+.ctr-bot i{width:20px;height:20px}
+.ctr-scene{position:relative;flex:none;margin:0 26px;min-height:0;height:104px}
+.ctr-chan{left:0;right:0;top:auto;bottom:18px;height:var(--cw);width:auto}
+.ctr-chan::before{inset:calc(50% - 1.5px) 0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 6px,transparent 6px 14px)}
+.ctr-fill{inset:0 auto 0 0;border-radius:4px 0 0 4px;background:linear-gradient(90deg,rgba(255,211,92,.25),rgba(255,211,92,.7));transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.ctr-dam{left:auto;right:auto;top:auto;bottom:24px;width:22px;height:22px;transform:translateX(-50%)}
+.ctr-mark{top:0;bottom:auto;transform:translateX(-50%);align-items:center;width:auto;gap:1px}
+.ctr-mark .lbl{white-space:nowrap;text-align:center}
+.ctr-mark i{width:24px;height:20px}
+.ctr-bvr{top:auto;bottom:8px;transform:translateX(-50%);transition:left .9s cubic-bezier(.2,.8,.2,1)}
+.ctr-crit{top:auto;bottom:54px;transform:translateX(-50%)}
+@media (max-width:560px){
+  .ctgrid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .ctriver{--cw:28px}
+  .ctr-scene{margin:0 20px;height:92px}
+  .ctr-chan{bottom:16px}.ctr-bvr{width:36px;height:36px;bottom:10px}.ctr-dam{bottom:19px}.ctr-crit{bottom:46px}
+  .ctr-mark .lbl{font-size:.46rem}.ctr-mark i{width:18px;height:16px}
+}
 @media (prefers-reduced-motion:reduce){.ctarena::before,.ctgo,.ctpool::before,.ctpool::after,.ctbvr,.ctr-bvr .ctbvr,.ctr-chan::before,.ctamb span,.ctr-lily,.ctr-item,.ctr-crit,.ctburst span,.ctr-splash,.ctr-bub,.ctr-bub i,.ctitem,.ctdial.ctlow .ctnum,.ctpts span,.ctresult{animation:none!important}.ctr-fill,.ctr-bvr{transition:none}}
 .gscoreboard{font-family:"Oswald","Arial Narrow",sans-serif;font-size:.95rem;letter-spacing:.03em;
   margin:14px 0;text-align:center;color:var(--ink)}
@@ -15949,7 +15973,7 @@ function cutsIcon(k){
     case 'bat': return W('0 0 36 24',`<path d="M3 21 L18 11" stroke="#c9985a" stroke-width="2.6" stroke-linecap="round"/><path d="M16 12 L31 3" stroke="#e3b87a" stroke-width="6" stroke-linecap="round"/><path d="M19 10 L23 8" stroke="#b07a3a" stroke-width="1.2"/>`);
     case 'lights': return W('0 0 40 30',`<path d="M20 29 V12" stroke="#9aa6c4" stroke-width="2.6"/><rect x="7" y="2" width="26" height="11" rx="1.5" fill="#2a3566" stroke="#9aa6c4" stroke-width="1.2"/>${[0,1,2,3].map(i=>`<circle cx="${12+i*5.3}" cy="6" r="1.7" fill="#fff2a8"/><circle cx="${12+i*5.3}" cy="10" r="1.7" fill="#fff2a8"/>`).join('')}`);
     case 'trophy': return W('0 0 32 32',`<path d="M9 4 H23 V13 C23 18 20 21 16 21 C12 21 9 18 9 13 Z" fill="#ffd35c" stroke="#b9780f" stroke-width="1.5"/><path d="M9 7 H4 C4 13 7 15 10 15 M23 7 H28 C28 13 25 15 22 15" stroke="#b9780f" stroke-width="1.5" fill="none"/><rect x="14" y="21" width="4" height="5" fill="#d99a12"/><rect x="9" y="26" width="14" height="3" rx="1" fill="#b9780f"/>`);
-    case 'bag': return W('0 0 64 24',`<rect x="1" y="5" width="62" height="14" rx="3" fill="#fff" stroke="#9fb0d6" stroke-width="2"/>`);
+    case 'bag': return W('0 0 24 24',`<path d="M12 2 L22 12 L12 22 L2 12 Z" fill="#fff" stroke="#9fb0d6" stroke-width="2"/>`);
     case 'plate': return W('0 0 44 30',`<path d="M8 4 H36 V16 L22 27 L8 16 Z" fill="#fff" stroke="#9fb0d6" stroke-width="2"/>`);
     default: return '';
   }
@@ -16092,23 +16116,23 @@ function renderDeepCuts(){
   const board = `<div class="ctboard"><div class="ctscore"><b id="ctScoreNum">${total}</b><span>/ 700</span></div>
       <div class="cttier">${done || idx>0 ? esc(cutsTier(total)) : running ? 'At bat…' : 'Ready to play'}</div></div>
       <div class="ctpips">${pips}</div>`;
-  /* the base path runs down the left edge: the batter goes from the dugout (top) to home plate (bottom), passing a landmark per tier */
+  /* the base path runs across the top of the arena: the batter goes from the dugout (top) to home plate (bottom), passing a landmark per tier */
   const lastP = between && pz.a[idx-1] ? pz.a[idx-1].p : null;
   const lastRar = lastP==null ? null : cutsRarity(lastP);
   const landmarks = {200:'bat', 300:'glove', 400:'', 500:'lights', 600:'trophy'};
   const river = `<div class="ctriver${lastRar?' ctr-react r-'+lastRar.k:''}" role="img" aria-label="${total} of 700 points around the bases"><span class="ctr-top">Dugout</span>
       <div class="ctr-scene">
-        <div class="ctr-chan"><i class="ctr-fill" style="height:${tierPct}%"></i>
-          <span class="ctr-dam${total>=400?' on':''}" style="top:${400/7}%">${cutsIcon('bag')}</span></div>
-        ${CUTS_TIERS.slice(1).map(([t,nm])=>`<span class="ctr-mark${total>=t?' on':''}" style="top:${t/7}%">${landmarks[t]?`<i>${cutsIcon(landmarks[t])}</i>`:''}<b class="lbl">${esc(nm)}</b></span>`).join('')}
-        <span class="ctr-bvr" style="top:${tierPct}%">${cutsBeaver()}<span class="ctr-splash"></span>
+        <div class="ctr-chan"><i class="ctr-fill" style="width:${tierPct}%"></i>
+          <span class="ctr-dam${total>=400?' on':''}" style="left:${400/7}%">${cutsIcon('bag')}</span></div>
+        ${CUTS_TIERS.slice(1).map(([t,nm])=>`<span class="ctr-mark${total>=t?' on':''}" style="left:${t/7}%">${landmarks[t]?`<i>${cutsIcon(landmarks[t])}</i>`:''}<b class="lbl">${esc(nm)}</b></span>`).join('')}
+        <span class="ctr-bvr" style="left:${tierPct}%">${cutsBeaver()}<span class="ctr-splash"></span>
           ${lastP>0?`<span class="ctr-item">${cutsItemIcon(lastP)}</span>`:''}
           ${lastP===0?'<span class="ctr-bub"><i></i><i></i><i></i></span>':''}
           ${lastP>=90?cutsBurst():''}</span>
         ${lastP==null?'':(()=>{ const c = lastP===0?'duck':lastP<30?'dragonfly':lastP<60?'turtle':lastP<90?'frog':'fish', ic = {duck:'glove',dragonfly:'ball',turtle:'bat',frog:'ball',fish:'hrball'}[c], say = {duck:'yer out!',fish:'gone!'}[c]||'';
-          return `<span class="ctr-crit ctc-${c}" style="top:${tierPct}%"${say?` data-say="${say}"`:''}>${cutsIcon(ic)}</span>`; })()}
+          return `<span class="ctr-crit ctc-${c}" style="left:${tierPct}%"${say?` data-say="${say}"`:''}>${cutsIcon(ic)}</span>`; })()}
       </div>
-      <span class="ctr-bot"><i>${cutsIcon('plate')}</i><b>Home Plate</b></span></div>`;
+      <span class="ctr-bot"><i>${cutsIcon('golden')}</i><b>Over the fence</b></span></div>`;
   const lastRarL = between && pz.a[idx-1] ? cutsRarity(pz.a[idx-1].p) : null;
   const led = done ? [cutsTier(total), `${total} / 700`]
     : running ? [`Inning ${idx+1} of ${CUTS_N}`, 'On the pitch clock']
