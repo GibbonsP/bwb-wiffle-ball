@@ -1014,7 +1014,7 @@ sup.seed.x{color:var(--clay)}
   letter-spacing:.09em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .pbicon{height:160px;width:auto}
 .exteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 14px}.exteam{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;background:var(--card)}.exteam h4{margin:0 0 6px;font-size:1.05rem}.exteam ul{margin:0;padding:0;list-style:none}.exteam li{padding:3px 0}
-.exphoto{margin:12px 0 4px}.exphoto img{display:block;width:100%;max-height:520px;aspect-ratio:16/9;object-fit:cover;object-position:center 22%;border-radius:10px;border:1px solid var(--line)}.exphoto figcaption{margin-top:6px;font-size:.8rem;color:var(--muted)}
+.exphoto{margin:12px 0 4px}.exphoto img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}.exphoto figcaption{margin-top:6px;font-size:.8rem;color:var(--muted)}
 .newslink{margin:8px 2px 0;text-align:right;font-size:.85rem}
 .newsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:10px}
 .newscard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
