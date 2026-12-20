@@ -3869,7 +3869,7 @@ const PHASE_META = {
 const AW_ABBR = {
   'MVP':'MVP', 'CY Young':'CYA', 'Rookie of the Year':'RoY', 'Batting Title':'BT',
   'Home Run King':'HRK', 'Comeback Player of the Year':'CPoY', 'Golden Hands':'GH',
-  'Silver Slugger':'SS', 'Reliever of the Year':'RoR', 'Manager of the Year':'MgrY',
+  'Silver Slugger':'SS', 'Reliever of the Year':'RPOY', 'Manager of the Year':'MgrY',
   'Postseason MVP':'PoMVP',
 };
 const AW_ORDER = ['MVP','CY Young','Postseason MVP','All-Star Game MVP','Rookie of the Year','Silver Slugger',
@@ -5039,7 +5039,7 @@ function accolades(pl){
   return `<section class="stat accolades"><h3>Accolades</h3>${accoladePills(pl)}
     <p class="acc-leg">In the season tables below, the <b>Awards</b> column marks that year:
     WS champion · MVP · CYA Cy Young · RoY Rookie of the Year · SS Silver Slugger · GH Golden Hands ·
-    BT Batting Title · HRK Home Run King · RoR Reliever · CPoY Comeback · MgrY Manager · PoMVP Postseason MVP. Hitting awards appear in the Batting table, pitching awards in Pitching, and Golden Hands in Fielding; MVP, Rookie and Comeback show in both Batting and Pitching.
+    BT Batting Title · HRK Home Run King · RPOY Reliever · CPoY Comeback · MgrY Manager · PoMVP Postseason MVP. Hitting awards appear in the Batting table, pitching awards in Pitching, and Golden Hands in Fielding; MVP, Rookie and Comeback show in both Batting and Pitching.
     A <span class="asgstar">★</span> next to the year marks an All-Star season.${nh.length?' No-hitters and perfect games are from the league\'s own record — see the Records page.':''}</p></section>`;
 }
 
