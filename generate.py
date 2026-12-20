@@ -3214,7 +3214,9 @@ function renderHome(){
      hero, or a plain text pill if there's no champion photo) when empty, so
      nothing regresses before any slides are added. Add slides by asking for
      one; there's no in-page editor (the old ones relied on the Claude Artifact
-     publish capability, which doesn't exist on this GitHub Pages deployment). */
+     publish capability, which doesn't exist on this GitHub Pages deployment).
+     DB.newsArchive holds retired slides in the same shape: it is kept in the data but deliberately has no page and
+     is never shown on the site. To retire a slide, move it from homeTicker to newsArchive. */
   const slides = DB.homeTicker || [];
   let champbar;
   if(slides.length){
