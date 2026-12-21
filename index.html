@@ -6915,8 +6915,8 @@ function renderLeaders(){
   const teamChips = teamList.length ? `<div class="chips tchips" role="group" aria-label="Filter by team">
     <button data-lt="" aria-pressed="${!leadTeam}">All teams</button>
     ${teamList.map(t=>`<button data-lt="${esc(t)}" aria-pressed="${leadTeam===t}">${logoIcon(teamLogoForYear(t, tmYear),'')}${esc(histNick(t, tmYear))}</button>`).join('')}</div>` : '';
-  const minAB = isPost ? 0 : 150, minPA = isPost ? 0 : 150, minG = isPost ? 0 : 9,
-    minO = isCareer ? (isPost ? 0 : 180) : (isPost ? 0 : 36);
+  const minAB = isPost ? 0 : 50, minPA = isPost ? 0 : 50, minG = isPost ? 0 : 9,
+    minO = isCareer ? (isPost ? 0 : 60) : (isPost ? 0 : 36);
   const cW = n => leadTeam ? careerTeamRows(n,leadTeam).map(r=>({year:r.year, pa:r.PA, post:isPost})) : careerWeights(P[n], isPost);
   const cWp = n => leadTeam ? careerTeamRows(n,leadTeam).map(r=>({year:r.year, outs:r.IPouts, post:isPost})) : careerWeightsPit(P[n], isPost);
   const teamOf = x => {
@@ -6996,8 +6996,8 @@ function renderLeaders(){
     if(o.min==='ab') a = a.filter(x=>isCareer ? x.s.AB>=minAB : x.s.G_bat>=minG);
     else if(o.min==='pa') a = a.filter(x=>isCareer ? x.s.PA>=minPA : x.s.G_bat>=minG);
     else if(o.min==='o') a = a.filter(x=>x.s.IPouts>=minO);
-    else if(o.min==='dec') a = a.filter(x=>x.s.W+x.s.L>=(isPost ? (isCareer ? 3 : 1) : (isCareer ? 20 : 4)));
-    else if(o.min==='fldg') a = a.filter(x=> isCareer ? x.s.INN>=(isPost?0:45) : x.s.INN>=(isPost?0:20));
+    else if(o.min==='dec') a = a.filter(x=>x.s.W+x.s.L>=(isPost ? (isCareer ? 3 : 1) : (isCareer ? 10 : 4)));
+    else if(o.min==='fldg') a = a.filter(x=> isCareer ? x.s.INN>=(isPost?0:20) : x.s.INN>=(isPost?0:20));
     const dir = o.dir||1;
     const items = a.map(x=>{ const ti=teamOf(x); return {n:x.n, v:f(x.s), tm:ti.label, tmh:ti.html, lt:ti.lt, ly:ti.ly, logo:ti.logo, logo2:ti.logo2}; })
       .filter(x=>isFinite(x.v) && (o.zero||x.v!==0)).sort((p,q)=>dir*(q.v-p.v)).slice(0,10);
@@ -7084,8 +7084,8 @@ function renderLeaders(){
       ? `Every player who ${leadMode==='bat'?'batted':'pitched'} in this scope, no minimum — click a header to sort.`
       : `Top 10 per category, ${isPost?'postseason':'regular season'}${leadTeam?`, ${esc(histName(leadTeam, tmYear))} only`:''}.${isPost
         ? ' No minimum AB/PA/IP — small postseason samples all qualify.'
-        : ` Rate stats need ${isCareer?'150+ AB/PA and 60+ IP (fielding % needs 45+ innings fielded)':'9+ games played and 12+ IP (fielding % needs 20+ innings fielded)'};`}
-    ERA, WHIP, opponent AVG/OBP, walks and hits per 3 IP and strikeout % list the lowest. Win % needs ${isPost?(isCareer?'3+':'1+'):(isCareer?'20+':'4+')} decisions. Opponent AVG and OBP estimate at-bats against as outs recorded plus hits allowed, since batters faced aren't recorded.`} Career covers ${RANGE}. Names link to player pages.</p>`;
+        : ` Rate stats need ${isCareer?'50+ AB/PA and 20+ IP (fielding % needs 20+ innings fielded)':'9+ games played and 12+ IP (fielding % needs 20+ innings fielded)'};`}
+    ERA, WHIP, opponent AVG/OBP, walks and hits per 3 IP and strikeout % list the lowest. Win % needs ${isPost?(isCareer?'3+':'1+'):(isCareer?'10+':'4+')} decisions. Opponent AVG and OBP estimate at-bats against as outs recorded plus hits allowed, since batters faced aren't recorded.`} Career covers ${RANGE}. Names link to player pages.</p>`;
   app.querySelectorAll('.chips button[data-ly]').forEach(b=>b.addEventListener('click',()=>{
     leadYear = b.dataset.ly==='career' ? 'career' : +b.dataset.ly; renderLeaders();
   }));
