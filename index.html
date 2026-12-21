@@ -1592,14 +1592,14 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .gsmid b.lose{color:var(--muted);font-weight:600}.gsmid i{color:var(--muted);font-style:normal}.gsmid b{min-width:1.4em;text-align:center}
 .ggm{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--line);border-radius:999px;padding:2px 9px}
 .gsm,.gsl{display:contents}
-.gsx{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;font-size:.74rem;margin-top:-4px}
+.gsrow .gsx{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;align-items:center;font-size:.74rem;margin-top:-4px}
 @media(max-width:560px){
 .gsrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"aw as" "hm hs" "x x";gap:8px 14px;padding:12px 14px}
 .gsmid{display:contents}.gsmid i{display:none}
 .gsa,.gsh{text-align:right;font-size:1.2rem;min-width:1.6em}.gsa{grid-area:as}.gsh{grid-area:hs}
 .gsr.aw{grid-area:aw;justify-content:flex-start;text-align:left}.gsr.aw .tmcell{flex-direction:row}.gsr.aw .tmcell .exlg{margin:0 8px 0 0}
 .gsr.hm{grid-area:hm}
-.gsx{grid-area:x;justify-content:center;margin-top:0}}
+.gsrow .gsx{grid-area:x;justify-content:center;margin-top:0}}
 .gchips{justify-content:flex-start}
 .pwcap{font-size:.74rem;color:var(--muted);margin-top:2px}.pwcap b{color:var(--ink)}
 .wkt thead th:not(.lft),.wkt tbody td:not(.lft){text-align:center;padding-left:7px;padding-right:7px}
@@ -1620,7 +1620,7 @@ a.gtgl{color:var(--accent);text-decoration:none;font-weight:700}a.gtgl:hover{tex
 .chips.gchips:has(> :nth-child(8)){flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding:0;justify-content:flex-start}
 .chips.gchips > *{white-space:nowrap}
 .chips.gchips button{padding:5px 11px}
-.gsx{flex-direction:column;align-items:center;gap:6px}
+.gsrow .gsx{flex-direction:column;align-items:center;gap:6px}
 .gsm{gap:4px 8px !important}.gsm .gtg,.gsm .gfin,.gsm .ggm{letter-spacing:.02em;font-size:.7rem}
 .gsm,.gsl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px}
 .gsl{gap:4px 20px}
