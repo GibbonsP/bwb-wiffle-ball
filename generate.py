@@ -931,6 +931,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .trnum{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:3.4rem;line-height:1.1;color:var(--gold)}
 .trcard .pname{color:#fff;font-weight:700}
 .trsub{font-size:.74rem;color:rgba(255,255,255,.62)}
+.trsub .pname{font-size:inherit;font-weight:600;color:var(--gold)}
 .trbook .llist{border-top:4px solid var(--tp,var(--gold))}
 .trbook .llist ol{counter-reset:tr}
 .trbook .llist li{counter-increment:tr}
@@ -10176,7 +10177,7 @@ function renderTeamRecords(name){
   const span = x => x.yrs.length>1 ? `${x.yrs[0]}–${x.yrs[x.yrs.length-1]} · ${x.yrs.length} seasons` : String(x.yrs[0]);
 
   /* single games, from the box scores (regular season and playoffs) */
-  const gameSets = () => {
+  const gamePools = () => {
     const bats = [], pits = [];
     GIDS.forEach(gid=>{
       const g = GAMES[gid];
@@ -10188,6 +10189,10 @@ function renderTeamRecords(name){
         side.pit.forEach(p=>{ if(p.n) pits.push({...x, n:p.n, s:p}); });
       });
     });
+    return {bats, pits};
+  };
+  const gameSets = () => {
+    const {bats, pits} = gamePools();
     const L = (pool, title, f, fmt) => {
       const items = pool.map(x=>({n:x.n, v:f(x.s), logo:logoFor(x.y),
         tm:`${x.date}${x.po?' · playoffs':''} · vs ${esc(histNick(x.opp, x.y))}`,
@@ -10264,6 +10269,7 @@ function renderTeamRecords(name){
   /* one card per headline record; the same player can appear on several */
   const marquee = () => {
     const career = teamRecView==='career';
+    if(teamRecView==='game') return gameCards();
     if(!career && teamRecView!=='season') return '';
     const pool = career ? careers : seasons, sub = career ? span : (x=>String(x.y));
     const rateMin = career ? {minPA:50} : {minPA:25}, armMin = {minO:career?60:36};
@@ -10273,14 +10279,31 @@ function renderTeamRecords(name){
       holder(pool, 'OPS', s=>ops(s), rate, sub, rateMin), holder(pool, 'Wins', s=>s.W, v=>v, sub),
       holder(pool, 'Strikeouts', s=>s.pK, v=>v, sub), holder(pool, 'ERA', s=>era(s), two, sub, {...armMin, dir:-1, zero:true}),
     ].filter(Boolean);
-    return marks.length ? `<div class="trmq">${marks.map(c=>{
-      const pl = P[c.n];
-      return `<div class="trcard">${pl&&pl.photo?`<img loading="lazy" decoding="async" class="trface" src="${pl.photo}" alt="">`:`<span class="trface trblank">${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}
-        <span class="trlab">${career?'Franchise':'Season'} ${c.label} record</span>
-        <b class="trnum">${c.shown}</b>
-        <button class="pname" data-p="${esc(c.n)}">${esc(c.n)}</button>
-        <span class="trsub">${c.sub}</span></div>`;
-    }).join('')}</div>` : '';
+    return cardRow(marks, career?'Franchise':'Season');
+  };
+  const cardRow = (marks, kind) => marks.length ? `<div class="trmq">${marks.map(c=>{
+    const pl = P[c.n];
+    return `<div class="trcard">${pl&&pl.photo?`<img loading="lazy" decoding="async" class="trface" src="${pl.photo}" alt="">`:`<span class="trface trblank">${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}
+      <span class="trlab">${kind} ${c.label} record</span>
+      <b class="trnum">${c.shown}</b>
+      <button class="pname" data-p="${esc(c.n)}">${esc(c.n)}</button>
+      <span class="trsub">${c.sub}</span></div>`;
+  }).join('')}</div>` : '';
+  /* single-game cards: a tied mark goes to whoever did it first, with the number of later ties noted */
+  const gameCards = () => {
+    const {bats, pits} = gamePools();
+    const mark = (pool, label, f, fmt) => {
+      let best = 0, hits = [];
+      pool.forEach(x=>{ const v=f(x.s); if(v>best){ best=v; hits=[x]; } else if(v===best && v>0) hits.push(x); });
+      if(!hits.length) return null;
+      const x = hits.slice().sort((a,b)=>a.date.localeCompare(b.date))[0], more = hits.length-1;
+      return {n:x.n, label, shown:fmt(best), sub:`<button class="pname" data-g="${x.gid}">${esc(x.date)}</button> vs ${esc(histNick(x.opp, x.y))}${more?`<br>tied ${more} more time${more>1?'s':''}`:''}`};
+    };
+    return cardRow([
+      mark(bats, 'HR', s=>s.hr, v=>v), mark(bats, 'Hits', s=>s.h, v=>v), mark(bats, 'RBI', s=>s.rbi, v=>v),
+      mark(bats, 'Runs', s=>s.r, v=>v), mark(bats, 'Total Bases', s=>s.h+s['2b']+2*s['3b']+3*s.hr, v=>v),
+      mark(bats, 'Walks', s=>s.bb, v=>v), mark(pits, 'Strikeouts', s=>s.k, v=>v), mark(pits, 'Innings', s=>s.ip, v=>ipStr(v)),
+    ].filter(Boolean), 'Single-game');
   };
   const titles = Object.keys(PLAYOFFS).filter(y=>PLAYOFFS[y].championFull===name).sort();
   /* same totals as the team page header, which counts the record-only 2012–2014 seasons */
