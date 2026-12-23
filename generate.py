@@ -599,11 +599,13 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .cmpsvside{border-top:2px solid var(--line-strong);padding-top:10px}
 .svpctl{display:flex;flex-wrap:wrap;gap:0 24px;align-items:flex-start}
 .svpctl .chips,.svpmodes{margin:6px 0 14px}
-.svptabs{margin:14px 0 8px}
+.svback{margin:14px 0 8px;font-family:'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
+.svback a{text-decoration:none}
+.svback a:hover{text-decoration:underline}
 @media (max-width:700px){
-  .chips.svptabs,.chips.svptv{flex-wrap:nowrap;overflow-x:auto;position:relative;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin-left:-16px;margin-right:-16px;padding:2px 16px}
-  .chips.svptabs::-webkit-scrollbar,.chips.svptv::-webkit-scrollbar{display:none}
-  .chips.svptabs button,.chips.svptv button{flex:none;white-space:nowrap}
+  .chips.svptv{flex-wrap:nowrap;overflow-x:auto;position:relative;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin-left:-16px;margin-right:-16px;padding:2px 16px}
+  .chips.svptv::-webkit-scrollbar{display:none}
+  .chips.svptv button{flex:none;white-space:nowrap}
 }
 .svptable{min-width:100%}
 .regrid{max-width:680px}
@@ -11829,17 +11831,13 @@ function savantLogoSVG(size){
 }
 function svpShell(tab, inner){
   setNav('savant');
-  const t = (k,l)=>`<button data-svpt="${k}" aria-pressed="${tab===k}">${l}</button>`;
   const span = SVP_YEARS.length ? `${SVP_YEARS[0]}–${SVP_YEARS[SVP_YEARS.length-1]}` : '';
   app.innerHTML = `
     <div class="phead"><div class="hero-row">${savantLogoSVG(64)}<h2>Savant</h2></div></div>
     <p class="pmeta">The league's advanced statistics. Percentile rankings, wOBA and wRC+, how scoring has changed over the years,
       matched seasons, a scatter plot and search across every player season, and team graphs of playstyle, luck and the season race.</p>
-    <div class="chips svptabs">${t('home','Home')}${t('pct','Percentile Rankings')}${t('pizza','Pizza Chart')}${t('trends','League Trends')}${t('compare','Season Comparison')}${t('scatter','Scatter')}${t('form','Rolling Form')}${t('gains','Gains &amp; Losses')}${t('gamescore','Game Score')}${t('weeks','Player Weeks')}${t('war','WAR')}${t('search','Search')}${t('parks','Park Factors')}${t('teams','Teams')}</div>
+    ${tab==='home' ? '' : '<p class="svback"><a href="#/savant">← All Savant tools</a></p>'}
     ${inner}`;
-  app.querySelectorAll('.svptabs button').forEach(b=>b.addEventListener('click',()=>{
-    location.hash = b.dataset.svpt==='home' ? '#/savant' : b.dataset.svpt==='pct' ? '#/savant/rankings' : '#/savant/'+b.dataset.svpt;
-  }));
   wirePlayerLinks();
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{
     location.hash = '#/t/'+encodeURIComponent(b.dataset.t); }));
@@ -11848,7 +11846,7 @@ function svpShell(tab, inner){
 }
 /* on a phone the tab rows scroll sideways: start with the current tab in view */
 function svpCenterTabs(){
-  app.querySelectorAll('.svptabs, .svptv').forEach(c=>{
+  app.querySelectorAll('.svptv').forEach(c=>{
     const b = c.querySelector('[aria-pressed="true"]'); if(!b || c.scrollWidth<=c.clientWidth) return;
     c.scrollLeft = Math.max(0, b.offsetLeft - (c.clientWidth - b.offsetWidth)/2);
   });
