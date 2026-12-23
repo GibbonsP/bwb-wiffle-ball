@@ -912,6 +912,40 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 
 .accolades{margin:0 0 34px}
 .accolades .trecbtn{display:block;margin-top:8px}
+.trhero{position:relative;overflow:hidden;display:flex;align-items:center;gap:22px;margin:6px 0 20px;padding:28px 30px;border-radius:14px;color:#fff;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--tp,#14284b) 80%,#000) 0%,color-mix(in srgb,var(--tp,#14284b) 55%,#050b18) 60%,#050b18 100%);border-bottom:6px solid var(--ts,var(--gold))}
+.trhero .trwm{position:absolute;right:-40px;top:50%;transform:translateY(-50%) rotate(-10deg);width:300px;height:300px;object-fit:contain;opacity:.14;pointer-events:none}
+.trhero .trlogo{width:112px;height:112px;object-fit:contain;flex:none;position:relative;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+.trhero div{position:relative;min-width:0}
+.trhero h2{margin:2px 0 4px;font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(1.9rem,5vw,3.1rem);line-height:1.02;text-transform:uppercase;color:#fff}
+.trhero p{margin:0;font-size:.88rem;color:rgba(255,255,255,.82)}
+.trkick{font-family:"Oswald","Arial Narrow",sans-serif;letter-spacing:.22em;text-transform:uppercase;font-size:.78rem;color:var(--gold)}
+.trmq{display:flex;flex-wrap:wrap;gap:13px;margin:18px 0 6px}
+.trcard{flex:1 1 240px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 14px 16px;border-radius:14px;color:#fff;
+  background:linear-gradient(170deg,color-mix(in srgb,var(--tp,#14284b) 75%,#000),#070f1f 78%);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);
+  box-shadow:0 8px 22px rgba(0,0,0,.25);transition:transform .18s ease}
+.trcard:hover{transform:translateY(-4px)}
+.trcard.lead{flex:2.4 1 420px}
+.trface{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);background:#1b2433}
+.trcard.lead .trface{width:118px;height:118px}
+.trblank{display:flex;align-items:center;justify-content:center;font-family:"Oswald",sans-serif;font-size:1.7rem}
+.trwho{display:flex;flex-direction:column;align-items:center;gap:2px}
+.trlab{font-family:"Oswald","Arial Narrow",sans-serif;letter-spacing:.14em;text-transform:uppercase;font-size:.7rem;color:rgba(255,255,255,.72)}
+.trcard .pname{color:#fff;font-weight:700;font-size:1.15rem}
+.trmarks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 26px}
+.trmarks>div{display:flex;flex-direction:column}
+.trnum{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:700;font-size:2.7rem;line-height:1.1;color:var(--gold)}
+.trmarks span{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+.trbook .llist{border-top:4px solid var(--tp,var(--gold))}
+.trbook .llist ol{counter-reset:tr}
+.trbook .llist li{counter-increment:tr}
+.trbook .llist li>.lphoto:first-child,.trbook .llist li>.llogo:first-child{margin-left:0}
+.trbook .llist li::after{content:counter(tr);order:-1;width:1.5em;flex:none;text-align:center;font-family:"Oswald",sans-serif;font-weight:700;opacity:.55;position:relative}
+.trbook .llist li:first-child{box-shadow:inset 0 0 0 2px var(--gold);border-radius:8px}
+.trbook .llist li:first-child::after{content:"★";color:var(--gold);opacity:1;font-size:1.15rem}
+.trbook .llist li:first-child>b{color:var(--gold);font-size:1.15rem}
+@media (max-width:560px){.trhero{gap:14px;padding:20px 16px}.trhero .trlogo{width:72px;height:72px}.trnum{font-size:2.2rem}}
+@media (prefers-reduced-motion:reduce){.trcard{transition:none}.trcard:hover{transform:none}}
 .mslist li{align-items:center;flex-wrap:wrap;gap:6px 14px}
 .msbs{display:inline-flex;flex-wrap:wrap;gap:6px}
 .msb{display:inline-block;background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:5px;padding:2px 9px;font-size:.84rem;font-weight:600;white-space:nowrap}
@@ -10224,12 +10258,52 @@ function renderTeamRecords(name){
     game: `Best single games, regular season and playoffs, from games with a box score.`,
     team: `Regular-season records unless marked. Forfeits are left out of streaks and game records; win % needs 8+ games.`,
   };
+  /* the headline marks: who holds the franchise's biggest numbers, as large cards over the lists */
+  const holder = (pool, label, f, fmt, sub, o={}) => {
+    const dir = o.dir||1;
+    const best = pool.filter(x=>(!o.minPA||x.s.PA>=o.minPA) && (!o.minO||x.s.IPouts>=o.minO))
+      .map(x=>({x, v:f(x.s)})).filter(a=>isFinite(a.v) && (o.zero||a.v!==0)).sort((p,q)=>dir*(q.v-p.v))[0];
+    return best ? {n:best.x.n, label, shown:fmt(best.v), sub:sub(best.x)} : null;
+  };
+  /* one card per record holder, most records first, so a dominant player gets one big card rather than four copies */
+  const marquee = () => {
+    const career = teamRecView==='career';
+    if(!career && teamRecView!=='season') return '';
+    const pool = career ? careers : seasons, sub = career ? span : (x=>String(x.y));
+    const rateMin = career ? {minPA:50} : {minPA:25}, armMin = {minO:career?60:36};
+    const marks = [
+      holder(pool, 'HR', s=>s.HR, v=>v, sub), holder(pool, 'Hits', s=>s.H, v=>v, sub),
+      holder(pool, 'RBI', s=>s.RBI, v=>v, sub), holder(pool, 'AVG', s=>avg(s), rate, sub, rateMin),
+      holder(pool, 'OPS', s=>ops(s), rate, sub, rateMin), holder(pool, 'Wins', s=>s.W, v=>v, sub),
+      holder(pool, 'Strikeouts', s=>s.pK, v=>v, sub), holder(pool, 'ERA', s=>era(s), two, sub, {...armMin, dir:-1, zero:true}),
+    ].filter(Boolean);
+    const by = new Map();
+    marks.forEach(m=>{ if(!by.has(m.n)) by.set(m.n, []); by.get(m.n).push(m); });
+    const cards = [...by].sort((a,b)=>b[1].length-a[1].length);
+    return cards.length ? `<div class="trmq">${cards.map(([n,ms],i)=>{
+      const pl = P[n];
+      return `<div class="trcard${i===0?' lead':''}">${pl&&pl.photo?`<img loading="lazy" decoding="async" class="trface" src="${pl.photo}" alt="">`:`<span class="trface trblank">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}
+        <div class="trwho"><span class="trlab">Holds ${ms.length} ${career?'franchise':'season'} record${ms.length>1?'s':''}</span>
+        <button class="pname" data-p="${esc(n)}">${esc(n)}</button></div>
+        <div class="trmarks">${ms.map(m=>`<div><b class="trnum">${m.shown}</b><span>${m.label}${career?'':' · '+m.sub}</span></div>`).join('')}</div></div>`;
+    }).join('')}</div>` : '';
+  };
+  const titles = Object.keys(PLAYOFFS).filter(y=>PLAYOFFS[y].championFull===name).sort();
+  /* same totals as the team page header, which counts the record-only 2012–2014 seasons */
+  const olds = oldSeasonsFor(name);
+  const fr = {W:t.record.W + olds.reduce((a,o)=>a+o.W,0), L:t.record.L + olds.reduce((a,o)=>a+o.L,0), T:t.record.T}, g = fr.W+fr.L+fr.T;
   app.innerHTML = `
     <button class="back" id="back">← ${esc(name)}</button>
-    <div class="phead"><div class="hero-row">${curLogo?`<img loading="lazy" decoding="async" class="tlogo" src="${curLogo}" alt="">`:''}<h2>${esc(name)} — Record Book</h2></div></div>
+    <div class="trhero">
+      ${curLogo?`<img class="trwm" src="${curLogo}" alt="" aria-hidden="true">`:''}
+      ${curLogo?`<img class="trlogo" src="${curLogo}" alt="">`:''}
+      <div><span class="trkick">Franchise record book</span><h2>${esc(name)}</h2>
+        <p>${fr.W}–${fr.L} regular season${g?` · ${rate(fr.W/g)}`:''} · ${olds.length?olds[0].y:t.firstYear}–${t.lastYear}${titles.length?` · ${titles.length}× champion (${titles.join(', ')})`:''}</p></div>
+    </div>
     <div class="chips trecviews">${views.map(([k,l])=>`<button data-trv="${k}" aria-pressed="${teamRecView===k}">${l}</button>`).join('')}</div>
     <p class="pmeta">${notes[teamRecView]}</p>
-    ${body || '<p class="empty">No records yet.</p>'}`;
+    ${marquee()}
+    <div class="trbook">${body || '<p class="empty">No records yet.</p>'}</div>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/t/'+encodeURIComponent(name); });
   app.querySelectorAll('.trecviews button').forEach(b=>b.addEventListener('click',()=>{ teamRecView=b.dataset.trv; renderTeamRecords(name); }));
   wirePlayerLinks();
