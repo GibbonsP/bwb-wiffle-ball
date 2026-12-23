@@ -8263,7 +8263,8 @@ function renderRecords(){
       const s = t.seasons[y]; if(!s || !inEra(+y)) return;
       (s.games||[]).forEach(g=>{ if(g.phase==='Regular') games.push(g); });
     });
-    games = dropForfeitDays(games);
+    /* a forfeit (no stats on either side) neither extends nor ends a streak */
+    games = dropForfeitDays(games).filter(g=>{ const G = g.gid && GAMES[g.gid]; return !(G && !G.noBox && isForfeitGame(G)); });
     games.sort((a,b)=>(a.dt||a.date).localeCompare(b.dt||b.date));
     let curRes=null, curLen=0, curStart=null;
     const flush = (res,len,start,end,ongoing) => (res==='W'?teamWinStreaks:teamLoseStreaks)
@@ -8306,7 +8307,7 @@ function renderRecords(){
     const out = [];
     NAMES.forEach(n=>{
       const batGames = collectPlayerGames(P[n], 'Regular')
-        .filter(r=>r.bat && +r.g.date.slice(0,4)>=2020 && inEra(+r.g.date.slice(0,4)))
+        .filter(r=>r.bat && !isForfeitGame(r.g) && +r.g.date.slice(0,4)>=2020 && inEra(+r.g.date.slice(0,4)))
         .sort((a,b)=>((a.g.dt||a.g.date)).localeCompare(b.g.dt||b.g.date));
       let curLen=0, curStart=null;
       const flush = (len,start,end,side,g,ongoing) => out.push({n, v:len, start, end, side, g, ongoing});
@@ -8354,7 +8355,7 @@ function renderRecords(){
     const out = [];
     NAMES.forEach(n=>{
       const pitGames = collectPlayerGames(P[n], 'Regular')
-        .filter(r=>r.pit && +r.g.date.slice(0,4)>=2020 && inEra(+r.g.date.slice(0,4)))
+        .filter(r=>r.pit && !isForfeitGame(r.g) && +r.g.date.slice(0,4)>=2020 && inEra(+r.g.date.slice(0,4)))
         .sort((a,b)=>((a.g.dt||a.g.date)).localeCompare(b.g.dt||b.g.date));
       let curVal=0, curGames=0, curStart=null;
       const flush = (val,start,end,side,g,ongoing) => out.push({n, v:val, start, end, side, g, ongoing});
@@ -8445,8 +8446,7 @@ function renderRecords(){
     ['streaks', 'Streaks', 'Streaks', `<div class="phase">
       <p class="pmeta">Longest runs in the selected era, regular season. Team win/loss streaks are unified
       across a franchise's name changes; player streaks are limited to games with an individual batting or
-      pitching line, 2020 on. A handful of days in the record are forfeit batches rather than real games (many
-      results logged at once, mostly at the same canned score) — those games are excluded from streaks.</p>
+      pitching line, 2020 on. Forfeits (games with no stats) are skipped: they neither extend nor end a streak.</p>
       <h4 class="hsub">Team</h4><div class="llgrid">${streakTeam}</div>
       <h4 class="hsub">Batting</h4><div class="llgrid">${streakHit}${streakHR}${streakOB}</div>
       <h4 class="hsub">Pitching</h4><div class="llgrid">${streakScoreless}${streakCG}</div>
