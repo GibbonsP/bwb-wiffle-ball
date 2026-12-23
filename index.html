@@ -905,6 +905,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .cmpsvname{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:600;font-size:1.05rem;margin:0 0 6px}
 
 .accolades{margin:0 0 34px}
+.accolades .trecbtn{display:block;margin-top:8px}
 .mslist li{align-items:center;flex-wrap:wrap;gap:6px 14px}
 .msbs{display:inline-flex;flex-wrap:wrap;gap:6px}
 .msb{display:inline-block;background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:5px;padding:2px 9px;font-size:.84rem;font-weight:600;white-space:nowrap}
@@ -7657,7 +7658,8 @@ function teamAccolades(name){
   });
   const hasAwards = teamAwardEntries(name).length > 0 || teamNwlaEntries(name).length > 0
     || teamAsgEntries(name).length > 0 || teamSeriesEntries(name).length > 0 || teamWeeklyEntries(name).length > 0;
-  if(!wsYears.length && !pennantEntries.length && !titleEntries.length && !hasAwards) return '';
+  const recordsBtn = `<button class="pname trecbtn" data-trecords="${esc(name)}">Record book →</button>`;
+  if(!wsYears.length && !pennantEntries.length && !titleEntries.length && !hasAwards) return `<section class="stat accolades">${recordsBtn}</section>`;
   /* a classic 3-column trophy — a wiffleball finial, star, tapering neck,
      a disc on three gold pillars around a center medallion, a base with a
      nameplate — rather than the plain cup icon (TROPHY) used elsewhere
@@ -7699,6 +7701,7 @@ function teamAccolades(name){
     ${block('Division Titles', titleEntries, pennants(titleEntries, 'title'))}
     ${block('Division Pennants', pennantEntries, pennants(pennantEntries, 'pennant'))}
     ${hasAwards ? `<button class="pname" data-tawards="${esc(name)}">Awards →</button>` : ''}
+    ${recordsBtn}
   </section>`;
 }
 /* team social links shown as icons in the team page header — keyed by franchise
@@ -10076,6 +10079,155 @@ function teamWeeklyEntries(fullName){
     });
   });
   return out.sort((a,b)=>b.year-a.year || b.week-a.week);
+}
+/* a franchise's own record book: the Records page's lists, counting only what was done in that club's uniform */
+let teamRecView = 'career';
+function renderTeamRecords(name){
+  setNav('teams');
+  const t = TEAMS[name];
+  if(!t){ location.hash='#/t/'+encodeURIComponent(name); return; }
+  llistPhotos = true;
+  setTeamVars(name, null);
+  const logoFor = y => teamLogoForYear(name, y);
+  const curLogo = logoFor(t.lastYear);
+  const ipfmt = v => ipStr(Math.round(v*3));
+  /* one row per player per season with this club */
+  const seasons = [], careers = [];
+  NAMES.forEach(n=>{
+    const rows = P[n].seasons.filter(x=>x.type==='Regular' && x.team===name && !x.tot);
+    if(!rows.length) return;
+    const byYear = {};
+    rows.forEach(x=>(byYear[x.year] = byYear[x.year] || []).push(x));
+    Object.entries(byYear).forEach(([y,rs])=>seasons.push({n, s:sumRows(rs), y:+y}));
+    const yrs = Object.keys(byYear).map(Number).sort((a,b)=>a-b);
+    careers.push({n, s:sumRows(rows), yrs, rows});
+  });
+  const list = (pool, title, f, fmt, o, sub) => {
+    let a = pool;
+    if(o.minPA) a = a.filter(x=>x.s.PA>=o.minPA);
+    if(o.minG) a = a.filter(x=>x.s.G_bat>=o.minG);
+    if(o.minO) a = a.filter(x=>x.s.IPouts>=o.minO);
+    const dir = o.dir||1;
+    const items = a.map(x=>({n:x.n, v:f(x.s, x), tm:sub(x), logo:logoFor(x.y || x.yrs[x.yrs.length-1])}))
+      .filter(x=>isFinite(x.v) && (o.zero||x.v!==0)).sort((p,q)=>dir*(q.v-p.v)).slice(0,10);
+    return items.length ? llist(title, items, fmt, dir<0) : '';
+  };
+  const counting = v => v, plus = v => isFinite(v) ? String(v) : '—';
+  const sets = (pool, sub, isCareer) => {
+    const bm = isCareer ? {minPA:50} : {minG:9}, pm = {minO:isCareer?60:36}, low = {...pm, dir:-1, zero:true};
+    const opsW = x => isCareer ? x.rows.map(r=>({year:r.year, pa:r.PA})) : [{year:x.y, pa:1}];
+    const eraW = x => isCareer ? x.rows.map(r=>({year:r.year, outs:r.IPouts})) : [{year:x.y, outs:1}];
+    const L = (title, f, fmt, o={}) => list(pool, title, f, fmt, o, sub);
+    return {
+      bat: [
+        L('Batting Average', s=>avg(s), rate, bm), L('On-Base %', s=>obp(s), rate, bm),
+        L('Slugging %', s=>slg(s), rate, bm), L('OPS', s=>ops(s), rate, bm),
+        L('OPS+', (s,x)=>opsPlusFor(s, opsW(x)), plus, bm),
+        L('Home Runs', s=>s.HR, counting), L('RBI', s=>s.RBI, counting), L('Runs', s=>s.R, counting),
+        L('Hits', s=>s.H, counting), L('Total Bases', s=>s.TB, counting), L('Doubles', s=>s['2B'], counting),
+        L('Triples', s=>s['3B'], counting), L('Walks', s=>s.BB, counting),
+        ...(isCareer ? [L('Games Played', s=>s.G_bat, counting)] : []),
+      ].join(''),
+      pit: [
+        L('Wins', s=>s.W, counting), L('Strikeouts', s=>s.pK, counting), L('ERA', s=>era(s), two, low),
+        L('ERA+', (s,x)=>eraPlusFor(s, eraW(x)), plus, pm), L('WHIP', s=>whip(s), two, low),
+        L('K per 3 IP', s=>k9(s), two, pm), L('Innings Pitched', s=>s.IPouts/3, ipfmt),
+        L('Saves', s=>s.SV, counting), L('Complete Games', s=>s.CG, counting),
+      ].join(''),
+    };
+  };
+  const block = (title, html) => html ? `<h3 class="hsub">${title}</h3><div class="llgrid">${html}</div>` : '';
+  const span = x => x.yrs.length>1 ? `${x.yrs[0]}–${x.yrs[x.yrs.length-1]} · ${x.yrs.length} seasons` : String(x.yrs[0]);
+
+  /* single games, from the box scores (regular season and playoffs) */
+  const gameSets = () => {
+    const bats = [], pits = [];
+    GIDS.forEach(gid=>{
+      const g = GAMES[gid];
+      if(g.phase!=='Regular' && g.phase!=='Playoffs') return;
+      ['away','home'].forEach(sk=>{
+        const side = g[sk]; if(side.team!==name) return;
+        const x = {gid, y:+g.date.slice(0,4), opp:g[sk==='away'?'home':'away'].team, date:g.date, po:g.phase==='Playoffs'};
+        side.bat.forEach(b=>{ if(b.n) bats.push({...x, n:b.n, s:b}); });
+        side.pit.forEach(p=>{ if(p.n) pits.push({...x, n:p.n, s:p}); });
+      });
+    });
+    const L = (pool, title, f, fmt) => {
+      const items = pool.map(x=>({n:x.n, v:f(x.s), logo:logoFor(x.y),
+        tm:`${x.date}${x.po?' · playoffs':''} · vs ${esc(histNick(x.opp, x.y))}`,
+        tmh:`<button class="pname" data-g="${x.gid}">${esc(x.date)}</button>${x.po?' · playoffs':''} · vs ${esc(histNick(x.opp, x.y))}`}))
+        .filter(x=>x.v>0).sort((p,q)=>q.v-p.v).slice(0,10);
+      return items.length ? llist(title, items, fmt) : '';
+    };
+    return {
+      bat: [L(bats,'Home Runs', s=>s.hr, counting), L(bats,'Hits', s=>s.h, counting), L(bats,'RBI', s=>s.rbi, counting),
+        L(bats,'Runs', s=>s.r, counting), L(bats,'Total Bases', s=>s.h+s['2b']+2*s['3b']+3*s.hr, counting),
+        L(bats,'Walks', s=>s.bb, counting)].join(''),
+      pit: [L(pits,'Strikeouts', s=>s.k, counting), L(pits,'Innings Pitched', s=>s.ip/3, ipfmt)].join(''),
+    };
+  };
+
+  /* team records: the club's own game log, forfeits left out */
+  const teamSets = () => {
+    const years = t.years.slice().sort((a,b)=>a-b);
+    const recs = years.map(y=>({y, r:((t.seasons[y]||{}).record||{}).Regular})).filter(x=>x.r && x.r.W+x.r.L>0);
+    const games = [];
+    years.forEach(y=>((t.seasons[y]||{}).games||[]).forEach(g=>{
+      const G = g.gid && GAMES[g.gid];
+      if(!(G && !G.noBox && isForfeitGame(G))) games.push({...g, y});
+    }));
+    games.sort((a,b)=>(a.dt||a.date).localeCompare(b.dt||b.date));
+    const runs = [];
+    let run = null;
+    games.filter(g=>g.phase==='Regular').forEach(g=>{
+      if(run && run.res===g.res && run.y===g.y){ run.v++; run.end=g.date; return; }
+      run = {res:g.res, y:g.y, v:1, start:g.date, end:g.date}; runs.push(run);
+    });
+    const box = (title, items) => items.length ? `<div class="llist"><h4>${title}</h4><ol>${items.map(it=>
+      `<li style="--w:${(100*it.w).toFixed(1)}%">${logoIcon(logoFor(it.y),'')}<span class="ln">${it.label}<span class="lt">${it.sub}</span></span><b>${it.shown}</b></li>`).join('')}</ol></div>` : '';
+    const top = (arr, val, label, sub, shown) => {
+      const a = arr.slice().sort((p,q)=>val(q)-val(p)).slice(0,10), max = a.length ? val(a[0]) : 0;
+      return a.map(x=>({y:x.y, w:max?val(x)/max:0, label:label(x), sub:sub(x), shown:shown(x)}));
+    };
+    const season = x => `${x.y} ${esc(histNick(name, x.y))}`, wl = x => `${x.r.W}–${x.r.L}${x.r.T?'–'+x.r.T:''}`;
+    const pct = x => x.r.W/(x.r.W+x.r.L+(x.r.T||0));
+    const gameLink = g => g.gid && GAMES[g.gid] ? `<button class="pname" data-g="${g.gid}">${esc(g.date)}</button>` : esc(g.date);
+    const gsub = g => `vs ${esc(histNick(g.opp, g.y)||g.opp)}${g.phase==='Playoffs'?' · playoffs':''}`;
+    const span2 = x => x.start===x.end ? esc(x.start) : `${esc(x.start)} – ${esc(x.end)}`;
+    return [
+      box('Most Wins in a Season', top(recs, x=>x.r.W, season, wl, x=>x.r.W)),
+      box('Best Win % in a Season', top(recs.filter(x=>x.r.W+x.r.L+(x.r.T||0)>=8), pct, season, wl, x=>rate(pct(x)))),
+      box('Most Runs Scored in a Season', top(recs, x=>x.r.RF, season, wl, x=>x.r.RF)),
+      box('Longest Winning Streaks', top(runs.filter(x=>x.res==='W' && x.v>1), x=>x.v, season, span2, x=>x.v)),
+      box('Most Runs in a Game', top(games, g=>+g.rf, gameLink, g=>`${gsub(g)} · ${g.rf}–${g.ra}`, g=>g.rf)),
+      box('Biggest Wins (run margin)', top(games.filter(g=>g.res==='W'), g=>g.rf-g.ra, gameLink, g=>`${gsub(g)} · ${g.rf}–${g.ra}`, g=>g.rf-g.ra)),
+    ].join('');
+  };
+
+  const views = [['career','Career'],['season','Single Season'],['game','Single Game'],['team','Team']];
+  let body;
+  if(teamRecView==='team') body = `<div class="llgrid">${teamSets()}</div>`;
+  else {
+    const x = teamRecView==='game' ? gameSets()
+      : teamRecView==='season' ? sets(seasons, x=>String(x.y), false) : sets(careers, span, true);
+    body = block('Batting', x.bat) + block('Pitching', x.pit);
+  }
+  const notes = {
+    career: `Career totals with this franchise only, regular season. Rate stats need 50+ plate appearances or 20+ innings pitched.`,
+    season: `Best regular seasons in this uniform. Rate stats need 9+ games played or 12+ innings pitched.`,
+    game: `Best single games, regular season and playoffs, from games with a box score.`,
+    team: `Regular-season records unless marked. Forfeits are left out of streaks and game records; win % needs 8+ games.`,
+  };
+  app.innerHTML = `
+    <button class="back" id="back">← ${esc(name)}</button>
+    <div class="phead"><div class="hero-row">${curLogo?`<img loading="lazy" decoding="async" class="tlogo" src="${curLogo}" alt="">`:''}<h2>${esc(name)} — Record Book</h2></div></div>
+    <div class="chips trecviews">${views.map(([k,l])=>`<button data-trv="${k}" aria-pressed="${teamRecView===k}">${l}</button>`).join('')}</div>
+    <p class="pmeta">${notes[teamRecView]}</p>
+    ${body || '<p class="empty">No records yet.</p>'}`;
+  document.getElementById('back').addEventListener('click',()=>{ location.hash='#/t/'+encodeURIComponent(name); });
+  app.querySelectorAll('.trecviews button').forEach(b=>b.addEventListener('click',()=>{ teamRecView=b.dataset.trv; renderTeamRecords(name); }));
+  wirePlayerLinks();
+  app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/g/'+b.dataset.g; }));
 }
 function renderTeamAwards(name){
   setNav('teams');
@@ -16285,6 +16437,7 @@ function dispatch(h){
   if(h === '#/games/fields') return renderFields();
   if((m = h.match(/^#\/games(?:\?f=(.+))?$/))){ gField = m[1] ? decodeURIComponent(m[1]) : null; gYear = gField ? 'all' : null; return renderGames(); }
   if((m = h.match(/^#\/t\/(.+)\/awards$/))) return renderTeamAwards(decodeURIComponent(m[1]));
+  if((m = h.match(/^#\/t\/(.+)\/records$/))) return renderTeamRecords(decodeURIComponent(m[1]));
   if((m = h.match(/^#\/t\/([^?]+)(?:\?y=(\d{4}))?$/))){ teamYear = m[2] ? +m[2] : null; teamScrollStats = !!m[2]; teamStatMode = 'bat'; return teamDetail(decodeURIComponent(m[1])); }
   if(h === '#/teams') return renderTeams();
   if((m = h.match(/^#\/p\/(.+)$/))){
@@ -16373,6 +16526,7 @@ const NAV_HREF = {
   p: v => '#/p/'+encodeURIComponent(v),
   t: (v,b) => '#/t/'+encodeURIComponent(v)+(b.dataset.ty?'?y='+b.dataset.ty:''),
   tawards: v => '#/t/'+encodeURIComponent(v)+'/awards',
+  trecords: v => '#/t/'+encodeURIComponent(v)+'/records',
   g: v => '#/g/'+v,
   bv: v => '#/beavers/'+encodeURIComponent(v),
   div: v => '#/div/'+encodeURIComponent(v),
