@@ -10112,7 +10112,7 @@ function teamWeeklyEntries(fullName){
   return out.sort((a,b)=>b.year-a.year || b.week-a.week);
 }
 /* a franchise's own record book: the Records page's lists, counting only what was done in that club's uniform */
-let teamRecView = 'career';
+let teamRecView = 'career', teamRecEra = 'all';
 function renderTeamRecords(name){
   setNav('teams');
   const t = TEAMS[name];
@@ -10121,6 +10121,10 @@ function renderTeamRecords(name){
   setTeamVars(name, null);
   const logoFor = y => teamLogoForYear(name, y);
   const curLogo = logoFor(t.lastYear);
+  /* the Records page's eras, applied to the Single Season and Single Game tabs */
+  const inEra = y => teamRecEra==='early' ? y<=2021 : teamRecEra==='modern' ? y>=2022 : true;
+  const lastYr = DB.seasonRange[1];
+  const eras = [['all','All Years'],['early',`${DB.seasonRange[0]}–2021 Era`],['modern',`2022–${lastYr} Era`]];
   const ipfmt = v => ipStr(Math.round(v*3));
   /* one row per player per season with this club */
   const seasons = [], careers = [];
@@ -10176,6 +10180,7 @@ function renderTeamRecords(name){
     GIDS.forEach(gid=>{
       const g = GAMES[gid];
       if(g.phase!=='Regular' && g.phase!=='Playoffs') return;
+      if(!inEra(+g.date.slice(0,4))) return;
       ['away','home'].forEach(sk=>{
         const side = g[sk]; if(side.team!==name) return;
         const x = {gid, y:+g.date.slice(0,4), opp:g[sk==='away'?'home':'away'].team, date:g.date, po:g.phase==='Playoffs'};
@@ -10245,7 +10250,7 @@ function renderTeamRecords(name){
   if(teamRecView==='team') body = `<div class="llgrid">${teamSets()}</div>`;
   else {
     const x = teamRecView==='game' ? gameSets()
-      : teamRecView==='season' ? sets(seasons, x=>String(x.y), false) : sets(careers, span, true);
+      : teamRecView==='season' ? sets(seasons.filter(x=>inEra(x.y)), x=>String(x.y), false) : sets(careers, span, true);
     body = block('Batting', x.bat) + block('Pitching', x.pit);
   }
   const notes = {
@@ -10266,7 +10271,7 @@ function renderTeamRecords(name){
     const career = teamRecView==='career';
     if(teamRecView==='game') return gameCards();
     if(!career && teamRecView!=='season') return '';
-    const pool = career ? careers : seasons, sub = career ? span : (x=>String(x.y));
+    const pool = career ? careers : seasons.filter(x=>inEra(x.y)), sub = career ? span : (x=>String(x.y));
     const rateMin = career ? {minPA:50} : {minPA:25}, armMin = {minO:career?60:36};
     const marks = [
       holder(pool, 'HR', s=>s.HR, v=>v, sub), holder(pool, 'Hits', s=>s.H, v=>v, sub),
@@ -10313,11 +10318,13 @@ function renderTeamRecords(name){
         <p>${fr.W}–${fr.L} regular season${g?` · ${rate(fr.W/g)}`:''} · ${olds.length?olds[0].y:t.firstYear}–${t.lastYear}${titles.length?` · ${titles.length}× champion (${titles.join(', ')})`:''}</p></div>
     </div>
     <div class="chips trecviews">${views.map(([k,l])=>`<button data-trv="${k}" aria-pressed="${teamRecView===k}">${l}</button>`).join('')}</div>
+    ${teamRecView==='season'||teamRecView==='game' ? `<div class="chips treceras" role="group" aria-label="Era">${eras.map(([k,l])=>`<button data-trera="${k}" aria-pressed="${teamRecEra===k}">${l}</button>`).join('')}</div>` : ''}
     <p class="pmeta">${notes[teamRecView]}</p>
     ${marquee()}
     <div class="trbook">${body || '<p class="empty">No records yet.</p>'}</div>`;
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/t/'+encodeURIComponent(name); });
   app.querySelectorAll('.trecviews button').forEach(b=>b.addEventListener('click',()=>{ teamRecView=b.dataset.trv; renderTeamRecords(name); }));
+  app.querySelectorAll('.treceras button').forEach(b=>b.addEventListener('click',()=>{ teamRecEra=b.dataset.trera; renderTeamRecords(name); }));
   wirePlayerLinks();
   app.querySelectorAll('.pname[data-g]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/g/'+b.dataset.g; }));
 }
