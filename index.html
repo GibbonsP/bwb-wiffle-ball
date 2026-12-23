@@ -10179,7 +10179,8 @@ function renderTeamRecords(name){
       ['away','home'].forEach(sk=>{
         const side = g[sk]; if(side.team!==name) return;
         const x = {gid, y:+g.date.slice(0,4), opp:g[sk==='away'?'home':'away'].team, date:g.date, po:g.phase==='Playoffs'};
-        side.bat.forEach(b=>{ if(b.n) bats.push({...x, n:b.n, s:b}); });
+        /* a lone batting line is the whole team's total (same rule as Game Score), not one player's game */
+        if(side.bat.length>1) side.bat.forEach(b=>{ if(b.n) bats.push({...x, n:b.n, s:b}); });
         side.pit.forEach(p=>{ if(p.n) pits.push({...x, n:p.n, s:p}); });
       });
     });
@@ -10250,7 +10251,7 @@ function renderTeamRecords(name){
   const notes = {
     career: `Career totals with this franchise only, regular season. Rate stats need 50+ plate appearances or 20+ innings pitched.`,
     season: `Best regular seasons in this uniform. Rate stats need 9+ games played or 12+ innings pitched.`,
-    game: `Best single games, regular season and playoffs, from games with a box score.`,
+    game: `Best single games, regular season and playoffs, from games with a box score. Batting lines that were logged as a whole-team total are left out.`,
     team: `Regular-season records unless marked. Forfeits are left out of streaks and game records; win % needs 8+ games.`,
   };
   /* the headline marks: who holds the franchise's biggest numbers, as large cards over the lists */
