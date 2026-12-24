@@ -11116,7 +11116,7 @@ function wireShareButton(id, getText){
 }
 /* ============================ ARCADE: HIGHER OR LOWER ============================
    Career regular-season numbers: the left player's is shown, guess whether the right player's is higher
-   or lower. A tie counts either way. The right player then moves left and the streak carries on. */
+   or lower. Tied pairs are never dealt. The right player then moves left and the streak carries on. */
 const HL_CATS = [
   ['HR','career home runs', c=>c.HR, c=>c.G_bat>=9], ['H','career hits', c=>c.H, c=>c.G_bat>=9],
   ['RBI','career RBI', c=>c.RBI, c=>c.G_bat>=9], ['AVG','career batting average', c=>avg(c), c=>c.PA>=50],
@@ -11132,7 +11132,9 @@ function hlRound(left){
     const pool = NAMES.filter(n=>cat[3](P[n].careerReg));
     const a = left && cat[3](P[left].careerReg) ? left : pool[Math.floor(Math.random()*pool.length)];
     const b = pool[Math.floor(Math.random()*pool.length)];
-    if(a!==b) return {cat, a, b};
+    /* never deal a tie, including two averages that only differ past the third decimal */
+    const shown = n => { const v = cat[2](P[n].careerReg); return cat[0]==='AVG' ? rate(v) : String(v); };
+    if(a!==b && shown(a)!==shown(b)) return {cat, a, b};
   }
 }
 function renderHigherLower(){
@@ -11147,7 +11149,7 @@ function renderHigherLower(){
   app.innerHTML = `
     <div class="phead"><h2>Arcade</h2></div>
     ${arcadeTabBar('hl')}
-    <p class="lead">Is the second player’s number higher or lower than the first? Keep the streak going. Ties count either way.</p>
+    <p class="lead">Is the second player’s number higher or lower than the first? Keep the streak going.</p>
     <div class="chips" role="group" aria-label="Stat">${[['mix','Mixed'],...HL_CATS.map(c=>[c[0],HL_LABEL[c[0]]])].map(([k,l])=>`<button data-hlc="${k}" aria-pressed="${hlCat===k}">${l}</button>`).join('')}</div>
     <div class="gscoreboard">Streak ${S.streak} · Best ${hlBest()[hlCat]||0}</div>
     <p class="hlq">Compare <b>${label}</b></p>
@@ -11162,7 +11164,7 @@ function renderHigherLower(){
   wireArcadeTabBar();
   app.querySelectorAll('[data-hlc]').forEach(b=>b.addEventListener('click',()=>{ hlCat=b.dataset.hlc; hlState=null; renderHigherLower(); }));
   app.querySelectorAll('[data-hl]').forEach(b=>b.addEventListener('click',()=>{
-    const ok = va===vb || (b.dataset.hl==='hi') === (vb>va);
+    const ok = (b.dataset.hl==='hi') === (vb>va);
     S.answered = ok;
     if(ok){ S.streak++; const best = hlBest(); if(S.streak>(best[hlCat]||0)){ best[hlCat]=S.streak; try{ localStorage.setItem('bwb-hl-best', JSON.stringify(best)); }catch(e){} } }
     renderHigherLower();
