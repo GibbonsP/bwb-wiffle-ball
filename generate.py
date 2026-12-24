@@ -7033,12 +7033,7 @@ function renderLeaders(){
       if(i===0) return `<td class="lft"><span class="plcell">${llistPhotos?llHead(r.name):''}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button></span></td>`;
       return `<td class="${t==='r'?'mono':''} ${t==='s'?'lft tm':''}"${t==='s'?` title="${esc(r.teamLabel||'')}"`:''}>${fullCell(r,k,t)}</td>`;
     }).join('')+'</tr>').join('');
-    return `<div class="segs" role="group" aria-label="Stat group">
-      <button data-lm="bat" aria-pressed="${leadMode==='bat'}">Batting</button>
-      <button data-lm="pit" aria-pressed="${leadMode==='pit'}">Pitching</button>
-      <button data-lm="fld" aria-pressed="${leadMode==='fld'}">Fielding</button>
-    </div>
-    <div class="tscroll"><table class="dir ldfull" style="min-width:${minW}px">
+    return `<div class="tscroll"><table class="dir ldfull" style="min-width:${minW}px">
       ${colgroup}<thead><tr>${th}</tr></thead>
       <tbody>${body || '<tr><td colspan="'+cols.length+'" class="empty">No players match.</td></tr>'}</tbody>
     </table></div>`;
@@ -7129,12 +7124,12 @@ function renderLeaders(){
     ${teamChips}
     ${phaseToggle}
     ${fullViewToggle}
+    <div class="chips" role="group" aria-label="Stat group">
+      ${[['bat','Hitting'],['pit','Pitching'],['fld','Fielding']].map(([k,l])=>`<button data-lm="${k}" aria-pressed="${leadMode===k}">${l}</button>`).join('')}</div>
     ${leadView==='full' ? fullStatsHTML() : `
-    <h3 class="hsub">Batting</h3><div class="llgrid">${bat||'<p class="lead">No qualifiers.</p>'}</div>
-    <h3 class="hsub">Pitching</h3><div class="llgrid">${pit||'<p class="lead">No pitching qualifiers.</p>'}</div>
-    <h3 class="hsub">Fielding</h3><div class="llgrid">${fldLdrs||'<p class="lead">No fielding qualifiers.</p>'}</div>`}
+    <div class="llgrid">${(leadMode==='pit' ? pit : leadMode==='fld' ? fldLdrs : bat) || '<p class="lead">No qualifiers.</p>'}</div>`}
     <p class="note">${leadView==='full'
-      ? `Every player who ${leadMode==='bat'?'batted':'pitched'} in this scope, no minimum — click a header to sort.`
+      ? `Every player who ${leadMode==='bat'?'batted':leadMode==='pit'?'pitched':'fielded'} in this scope, no minimum — click a header to sort.`
       : `Top 10 per category, ${isPost?'postseason':'regular season'}${leadTeam?`, ${esc(histName(leadTeam, tmYear))} only`:''}.${isPost
         ? ' No minimum AB/PA/IP — small postseason samples all qualify.'
         : ` Rate stats need ${isCareer?'50+ AB/PA and 20+ IP (fielding % needs 20+ innings fielded)':'9+ games played and 12+ IP (fielding % needs 20+ innings fielded)'};`}
