@@ -906,13 +906,6 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 
 .accolades{margin:0 0 34px}
 .accolades .trecbtn{display:block;margin-top:8px}
-.gtewrap{max-width:760px;margin:0 auto}
-.gte{display:flex;gap:18px;padding:22px 0;border-bottom:1px solid var(--line)}
-.gterank{font-family:"Oswald",sans-serif;font-weight:700;font-size:3rem;line-height:1;min-width:1.6em;text-align:right;color:var(--gold)}
-.gtebody header{display:flex;gap:14px;align-items:center}.gtebody header img{width:58px;height:58px;object-fit:contain}
-.gtebody h3{margin:0;font-family:"Oswald",sans-serif;font-size:1.5rem}.gteline{margin:2px 0 0;font-size:.85rem;opacity:.75}
-.gtebody>p{line-height:1.65}
-@media (max-width:520px){.gte{gap:10px}.gterank{font-size:2rem;min-width:1.3em}.gtebody header img{width:42px;height:42px}}
 .hlq{text-align:center;margin:14px 0 8px;font-size:1.05rem}
 .hlplay{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch;max-width:640px;margin:0 auto}
 .hlcard{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:18px 10px;border:2px solid var(--line);border-radius:14px}
@@ -2436,7 +2429,6 @@ function gsDestinations(){
   add('Rulebook','Page','rules rulebook 2027 pitching batting equipment mercy','#/rules');
   add('Savant','Page','advanced analytics sabermetrics','#/savant');
   add('Arcade','Page','games puzzles play','#/arcade');
-  add('The Greatest Teams Ever','Article','greatest best teams all time ranking','#/greatest');
   add('Compare Players','Page','head to head versus','#/compare');
   [['compare','Savant Compare','Savant · compare players'],['trends','Savant Trends','Savant · trends over time'],
    ['pizza','Pizza Charts','Savant · percentile pizza'],['form','Savant Form','Savant · hot cold recent form'],['gains','Gains & Losses','Savant · hot cold streaks gains losses net OPS'],
@@ -3294,7 +3286,7 @@ function renderHome(){
       <button class="tickerarrow next" data-tnav="1" aria-label="Next">›</button>` : '';
     champbar = `<div class="herofeature hometicker"><div class="tkslide">${tickerSlideHTML(s)}</div>
       ${arrows}${dots}
-    </div>${(DB.newsArchive||[]).length || slides.length ? '<p class="newslink"><a href="#/greatest">The greatest teams ever \u2192</a> &nbsp;·&nbsp; <a href="#/news">News archive \u2192</a></p>' : ''}`;
+    </div>${(DB.newsArchive||[]).length || slides.length ? '<p class="newslink"><a href="#/news">News archive \u2192</a></p>' : ''}`;
   } else if(!rc){
     champbar = '';
   } else if(rc.photo){
@@ -8916,42 +8908,6 @@ function renderExhibition(id){
   if(id==='winter-classic-2026') winterSnow();
 }
 /* News archive page: every home-page post, newest first — the live slideshow's slides, then the retired ones (DB.newsArchive) */
-/* ============================ ARTICLE: THE GREATEST TEAMS EVER ============================
-   Ranking = winning percentage and run margin per game, each measured against the other clubs that same
-   season, plus a bonus for winning the title. Records and runs below are read live from the team data;
-   the write-ups are hand-written. */
-const GREATEST = [
-  [2017,'Brookside Panthers', `The standard. The Panthers lost twice all regular season and finished 22–2, the best winning percentage of any champion here. Peter Fraioli hit .635 with 48 home runs and 168 RBI, went 10–1 on the mound, and took the batting title, MVP and Postseason MVP. It was also their second straight championship.`],
-  [2016,'Brookside Panthers', `A 26-win season from a club that was close to a two-man show. Peter Fraioli hit .655 with 60 home runs and 269 RBI, then threw 84 innings and won 21 games with 138 strikeouts. The Panthers won all three of their postseason games.`],
-  [2023,'Brentwood Gladiators', `The most complete of the Gladiators’ back-to-back champions. Brandon Gibbons went 10–0 with a 1.70 ERA and collected the Cy Young, MVP and Postseason MVP, while Tommy Peck, Dan Brady and Brandon gave the lineup three real threats. They needed all three games of the Final.`],
-  [2015,'Brookside Kraken', `Playing as the Eagles, they won 30 games, still the biggest win total on this list, and swept through the postseason. Parker Gibbons put up one of the loudest seasons the league has seen: .693, 85 home runs, 218 RBI and a 12–3 record, and won MVP, Cy Young and Postseason MVP.`],
-  [2024,'Brookside Kraken', `The best run prevention in the group. They allowed just 19 runs in 15 regular-season games. Evan Wilkins won MVP and went 5–0 with a 0.75 ERA, Parker Gibbons posted a 1.03 ERA and was Postseason MVP, and the Kraken did not lose a playoff game.`],
-  [2019,'Glenwood Process', `20–4 and a title, carried by Evan Wilkins: .521, 47 home runs, 140 RBI and 12 wins. Evan was named MVP and Postseason MVP, and the Process went 3–0 in the playoffs.`],
-  [2021,'Brookside Panthers', `The deepest of the Panthers’ title teams on this list. Peter Fraioli hit .636 and won both MVPs, with Vinny Spoto, Yuichiro Ochi and Peter Sposato all hitting over .400. They went 3–0 in the postseason.`],
-  [2026,'Shelton Shock', `A 10–5 regular season turned into a perfect postseason: 4–0, with only four runs allowed. James Duffelmeyer hit .521 with 19 home runs and won MVP, and Marco Angarano was Postseason MVP.`],
-  [2020,'Glenwood Process', `The best team here that did not win it all. The Process outscored opponents by more than three runs a game, a bigger margin than any champion on this list, behind 44 home runs from Evan Wilkins. The Harris Kings beat them in a three-game Final.`],
-  [2018,'Harris Kings', `Playing as the Special K’s, a 15–9 regular season turned into a 3–0 postseason. Jake Quigley hit 47 home runs, drove in 135 and was MVP and Postseason MVP, with Alex Homem hitting .566 alongside.`],
-];
-function renderGreatest(){
-  setNav('history');
-  const items = GREATEST.map(([y,name,text],i)=>{
-    const s = (((TEAMS[name]||{}).seasons||{})[y]) || {}, r = (s.record||{}).Regular, po = (s.record||{}).Playoffs;
-    const logo = teamLogoForYear(name, y), champ = (PLAYOFFS[y]||{}).championFull===name;
-    return `<article class="gte"><div class="gterank">${i+1}</div><div class="gtebody">
-      <header>${logo?`<img loading="lazy" decoding="async" src="${logo}" alt="">`:''}<div><h3><a href="#/t/${encodeURIComponent(name)}?y=${y}">${y} ${esc(histName(name, y))}</a></h3>
-      <p class="gteline">${r?`${r.W}–${r.L} · ${r.RF}–${r.RA} runs`:''}${po&&po.W+po.L?` · playoffs ${po.W}–${po.L}`:''}${champ?' · <b>Champions</b>':''}</p></div></header>
-      <p>${text}</p></div></article>`;
-  }).reverse().join('');
-  app.innerHTML = `
-    <div class="gtewrap">
-    <div class="phead"><h2>The Greatest Teams Ever</h2></div>
-    <p class="lead">Ten club seasons, counted down to number one. Every team is measured against the others in its own season, so a dominant 15-game year can stand next to a 40-game one.</p>
-    ${items}
-    <p><b>Just missed:</b> the 2022 Gladiators, who won the title from a 9–6 start, and the 2025 Downtown Titans, who went 11–4 behind Anthony Pasqua’s 6–0, 0.00 ERA season but played no postseason games.</p>
-    <p class="note">How the list was ranked: regular-season winning percentage and run margin per game, each compared with that season’s other teams, plus a bonus for winning the championship. Seasons from 2015 on; 2012–2014 are left out because only win–loss records survive.</p>
-    </div>`;
-  wirePlayerLinks();
-}
 function renderNews(){
   setNav('home');
   const posts = [...(DB.homeTicker||[]).map(p=>({p,live:true})), ...(DB.newsArchive||[]).map(p=>({p,live:false}))];
@@ -16756,7 +16712,6 @@ function dispatch(h){
   if(h === '#/standings') return renderStandings();
   if((m = h.match(/^#\/div\/(.+)$/))) return renderDivision(decodeURIComponent(m[1]));
   if(h === '#/news') return renderNews();
-  if(h === '#/greatest') return renderGreatest();
   if((m = h.match(/^#\/exhibition\/([\w-]+)$/))) return renderExhibition(m[1]);
   if((m = h.match(/^#\/series\/(\d+)\/(\w+)$/))) return renderSeries(+m[1], m[2]);
   if((m = h.match(/^#\/week\/(\d+)\/(\d)$/))) return renderWeek(+m[1], +m[2]);
