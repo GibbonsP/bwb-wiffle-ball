@@ -906,17 +906,38 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 
 .accolades{margin:0 0 34px}
 .accolades .trecbtn{display:block;margin-top:8px}
-.hlq{text-align:center;margin:14px 0 8px;font-size:1.05rem}
-.hlplay{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch;max-width:640px;margin:0 auto}
-.hlcard{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:18px 10px;border:2px solid var(--line);border-radius:14px}
-.hlcard.hlwin{border-color:#2e9b5f;background:color-mix(in srgb,#2e9b5f 14%,transparent)}.hlcard.hllose{border-color:var(--clay);background:color-mix(in srgb,var(--clay) 14%,transparent)}
-.hlface{width:110px;height:110px;border-radius:50%;object-fit:cover}
-.hlblank{display:flex;align-items:center;justify-content:center;background:var(--line);font-family:"Oswald",sans-serif;font-size:1.6rem}
-.hlname{font-size:1.05rem}.hlnum{font-family:"Oswald",sans-serif;font-weight:700;font-size:3rem;line-height:1.1}
-.hlsub{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
-.hlvs{align-self:center;font-family:"Oswald",sans-serif;font-weight:700;opacity:.5}
-.hlbtns{display:flex;flex-direction:column;gap:8px;width:100%;max-width:160px}.hlnext{text-align:center;margin-top:16px}
-@media (max-width:480px){.hlface{width:76px;height:76px}.hlnum{font-size:2.2rem}}
+.hlstage{max-width:680px;margin:14px auto 0;padding:16px;border-radius:20px;color:#fff;background:radial-gradient(120% 80% at 50% 0%,#24427c,#0c1730 70%);border:1px solid #ffffff1f}
+.hlscore{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;text-align:center;font-family:"Oswald",sans-serif}
+.hlscore small{display:block;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
+.hlq b{font-size:1.2rem;text-transform:uppercase;letter-spacing:.03em;color:#f2c14e}
+.hltally{min-width:64px;padding:6px 10px;border-radius:12px;background:#00000055}.hltally b{font-size:1.9rem;line-height:1.1}
+.hltally.hot{background:linear-gradient(160deg,#ff8a1f,#c4271b);box-shadow:0 0 18px #ff6a1f99}
+.hlplay{display:grid;grid-template-columns:1fr 1fr;gap:14px;position:relative}
+.hlcard{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;border-radius:16px;overflow:hidden;border:3px solid var(--hs);background:linear-gradient(165deg,var(--hp),#0a0f1d 82%);box-shadow:0 10px 24px #0007}
+.hl-a{animation:hlinL .35s ease-out}.hl-b{animation:hlinR .35s ease-out}
+.hlcard.hlwin{animation:hlpop .45s;box-shadow:0 0 0 4px #35c274,0 0 30px #35c27499}
+.hlcard.hllose{animation:hlshake .45s;box-shadow:0 0 0 4px #e5484d,0 0 30px #e5484d99}
+.hlart{position:relative;width:100%;display:flex;justify-content:center;padding:18px 0 10px;overflow:hidden}
+.hlmark{position:absolute;width:115%;height:115%;top:-6%;object-fit:contain;opacity:.16;transform:rotate(-8deg)}
+.hlface{position:relative;width:min(78%,180px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 6px 18px #0008}
+.hlblank{display:flex;align-items:center;justify-content:center;background:#0006;font-family:"Oswald",sans-serif;font-size:2.4rem}
+.hlbadge{position:absolute;bottom:6px;right:10%;width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 2px 4px #000b)}
+.hlname{font-family:"Oswald",sans-serif;font-size:1.3rem;text-transform:uppercase;line-height:1.15;padding:0 8px;text-shadow:0 2px 4px #000a}
+.hltm{font-size:.72rem;opacity:.75;padding:0 8px}
+.hlfoot{margin-top:auto;width:100%;min-height:126px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;box-sizing:border-box}
+.hlnum{font-family:"Oswald",sans-serif;font-weight:700;font-size:3.6rem;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 #0007}
+.hlsub{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-top:4px}
+.hlvs{position:absolute;left:50%;top:38%;z-index:2;transform:translate(-50%,-50%) rotate(-6deg);width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"Oswald",sans-serif;font-weight:700;font-size:1.3rem;color:#14100a;background:#f2c14e;border:3px solid #fff;box-shadow:0 4px 14px #000a}
+.hlvs.ok{background:#35c274;color:#fff}.hlvs.no{background:#e5484d;color:#fff}
+.hlbtns{display:flex;flex-direction:column;gap:8px;width:100%;max-width:180px}
+.hlbtn{font-family:"Oswald",sans-serif;font-weight:700;font-size:1.05rem;letter-spacing:.05em;text-transform:uppercase;padding:11px 16px;border:0;border-radius:10px;color:#fff;cursor:pointer;box-shadow:0 4px 0 #0006;transition:transform .1s,filter .1s}
+.hlbtn:hover{filter:brightness(1.12);transform:translateY(-1px)}.hlbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}.hlbtn:focus-visible{outline:3px solid #fff}
+.hlbtn.hi{background:#1f9d5c}.hlbtn.lo{background:#d03b41}.hlbtn.go{background:#f2c14e;color:#14100a}
+.hlnext{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin:16px 0 0;font-family:"Oswald",sans-serif;font-size:1.15rem}
+@keyframes hlinL{from{opacity:0;transform:translateX(-24px)}}@keyframes hlinR{from{opacity:0;transform:translateX(24px)}}
+@keyframes hlpop{40%{transform:scale(1.035)}}@keyframes hlshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.hlcard{animation:none!important}}
+@media (max-width:480px){.hlstage{padding:10px}.hlplay{gap:8px}.hlname{font-size:1rem}.hlnum{font-size:2.6rem}.hlbadge{width:32px;height:32px;right:4%}.hlvs{width:42px;height:42px;font-size:1rem;top:32%}.hlq b{font-size:.95rem}.hlbtn{font-size:.9rem;padding:10px 8px}}
 .trhero{position:relative;overflow:hidden;display:flex;align-items:center;gap:22px;margin:6px 0 20px;padding:28px 30px;border-radius:14px;color:#fff;
   background:linear-gradient(120deg,color-mix(in srgb,var(--tp,#14284b) 80%,#000) 0%,color-mix(in srgb,var(--tp,#14284b) 55%,#050b18) 60%,#050b18 100%);border-bottom:6px solid var(--ts,var(--gold))}
 .trhero .trwm{position:absolute;right:-40px;top:50%;transform:translateY(-50%) rotate(-10deg);width:300px;height:300px;object-fit:contain;opacity:.14;pointer-events:none}
@@ -11137,29 +11158,53 @@ function renderHigherLower(){
   const S = hlState, [key, label, val] = S.cat;
   const va = val(P[S.a].careerReg), vb = val(P[S.b].careerReg);
   const fmt = v => key==='AVG' ? rate(v) : String(v);
-  const face = n => P[n].photo ? `<img class="hlface" src="${P[n].photo}" alt="">` : `<span class="hlface hlblank">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
-  const card = (n, body, cls='') => `<div class="hlcard ${cls}">${face(n)}<b class="hlname">${esc(n)}</b>${body}</div>`;
-  const done = S.answered!=null, right = done && S.answered;
+  /* each card wears the colours of the club the player last played a regular season for */
+  const card = (n, side, body, cls='') => {
+    const last = P[n].seasons.filter(x=>x.type==='Regular' && x.team && !x.tot && TEAMS[x.team]).sort((x,y)=>y.year-x.year)[0];
+    const c = (last && colorsFor(last.team, last.year)) || {p:'#26406f', s:'#d9a441'};
+    const logo = last ? teamLogoForYear(last.team, last.year) : '';
+    return `<div class="hlcard ${S.answered!=null?'':'hl-'+side} ${cls}" style="--hp:${c.p};--hs:${c.s}">
+      <div class="hlart">${logo?`<img class="hlmark" src="${logo}" alt="">`:''}
+        ${P[n].photo?`<img class="hlface" src="${P[n].photo}" alt="">`:`<span class="hlface hlblank">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}
+        ${logo?`<img class="hlbadge" src="${logo}" alt="">`:''}</div>
+      <b class="hlname">${esc(n)}</b><span class="hltm">${last?esc(histName(last.team, last.year)):''}</span>
+      <div class="hlfoot">${body}</div></div>`;
+  };
+  const done = S.answered!=null, right = done && S.answered, best = hlBest()[hlCat]||0;
   app.innerHTML = `
     <div class="phead"><h2>Arcade</h2></div>
     ${arcadeTabBar('hl')}
     <p class="lead">Is the second player’s number higher or lower than the first? Keep the streak going.</p>
     <div class="chips" role="group" aria-label="Stat">${[['mix','Mixed'],...HL_CATS.map(c=>[c[0],HL_LABEL[c[0]]])].map(([k,l])=>`<button data-hlc="${k}" aria-pressed="${hlCat===k}">${l}</button>`).join('')}</div>
-    <div class="gscoreboard">Streak ${S.streak} · Best ${hlBest()[hlCat]||0}</div>
-    <p class="hlq">Compare <b>${label}</b></p>
-    <div class="hlplay">
-      ${card(S.a, `<span class="hlnum">${fmt(va)}</span><span class="hlsub">${label}</span>`)}
-      <span class="hlvs">VS</span>
-      ${card(S.b, done ? `<span class="hlnum">${fmt(vb)}</span><span class="hlsub">${right?'Correct!':'Wrong'}</span>`
-        : `<div class="hlbtns"><button type="button" class="cardbtn" data-hl="hi">▲ Higher</button><button type="button" class="cardbtn" data-hl="lo">▼ Lower</button></div>`,
-        done ? (right?'hlwin':'hllose') : '')}
-    </div>
-    ${done ? `<p class="hlnext"><button type="button" class="cardbtn" id="hlNext">${right?'Next player →':'Play again'}</button></p>` : ''}`;
+    <div class="hlstage">
+      <div class="hlscore">
+        <span class="hltally${S.streak>=3?' hot':''}"><small>Streak</small><b>${S.streak}</b></span>
+        <span class="hlq"><small>Compare</small><b>${label}</b></span>
+        <span class="hltally"><small>Best</small><b>${best}</b></span>
+      </div>
+      <div class="hlplay">
+        ${card(S.a, 'a', `<span class="hlnum">${fmt(va)}</span><span class="hlsub">${HL_LABEL[key]}</span>`)}
+        <span class="hlvs${done?(right?' ok':' no'):''}">${done?(right?'✓':'✕'):'VS'}</span>
+        ${card(S.b, 'b', done ? `<span class="hlnum" id="hlReveal">${fmt(vb)}</span><span class="hlsub">${HL_LABEL[key]}</span>`
+          : `<div class="hlbtns"><button type="button" class="hlbtn hi" data-hl="hi">▲ Higher</button><button type="button" class="hlbtn lo" data-hl="lo">▼ Lower</button></div>`,
+          done ? (right?'hlwin':'hllose') : '')}
+      </div>
+      ${done ? `<p class="hlnext"><b>${right ? (S.streak>=5?'On fire!':'Correct!') : `Streak over at ${S.lost}.`}</b><button type="button" class="hlbtn go" id="hlNext">${right?'Next player →':'Play again'}</button></p>` : ''}
+    </div>`;
+  /* the answer counts up to its value the first time it is shown */
+  const rev = document.getElementById('hlReveal');
+  if(rev && !S.counted && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const t0 = performance.now();
+    const tick = now => { const t = Math.max(0, Math.min(1,(now-t0)/650)), v = vb*(1-Math.pow(1-t,3)); rev.textContent = t<1 ? fmt(key==='AVG'?v:Math.round(v)) : fmt(vb); if(t<1 && rev.isConnected) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  if(done) S.counted = true;
   wireArcadeTabBar();
   app.querySelectorAll('[data-hlc]').forEach(b=>b.addEventListener('click',()=>{ hlCat=b.dataset.hlc; hlState=null; renderHigherLower(); }));
   app.querySelectorAll('[data-hl]').forEach(b=>b.addEventListener('click',()=>{
     const ok = (b.dataset.hl==='hi') === (vb>va);
     S.answered = ok;
+    if(!ok) S.lost = S.streak;
     if(ok){ S.streak++; const best = hlBest(); if(S.streak>(best[hlCat]||0)){ best[hlCat]=S.streak; try{ localStorage.setItem('bwb-hl-best', JSON.stringify(best)); }catch(e){} } }
     renderHigherLower();
   }));
