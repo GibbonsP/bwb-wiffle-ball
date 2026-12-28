@@ -946,7 +946,7 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .arc-grid .gcell.wrong{background:linear-gradient(170deg,#8f2b39,#3f121a)}
 .arc-grid .gcell.correct .pname,.arc-grid .gcell.correct .gpoolnote,.arc-grid .gcell.correct summary,.arc-grid .gmiss{color:#fff}
 .arc-grid .gguess{border:0;font-size:0;color:#7eaaf5}.arc-grid .gguess::after{content:"+";font-size:2.2rem;line-height:1}.arc-grid .gguess:hover{background:#ffffff14}
-.arc-grid .gcell img.gphoto{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #fff;display:block;margin:0 auto 4px}
+.arc-grid .gcell img.gmug{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #fff;display:block;margin:0 auto 4px}
 @keyframes arcpop{40%{transform:scale(1.05)}}
 .arc-statpad .statpad{counter-reset:sp;max-width:680px}
 .arc-statpad .sprow{counter-increment:sp;position:relative;border-radius:14px;padding:14px 16px 14px 58px;border-left:6px solid var(--tier,#d9a12f)}
@@ -973,9 +973,33 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .arc-b0 .b0how{margin-top:16px;text-align:left}.arc-b0 .b0how p{margin:0;padding:12px 14px;line-height:1.6}.arc-b0 .b0record{font-size:5rem;line-height:1.1;text-align:center}
 @media (max-width:720px){.arcgrid{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.arcstage{padding:10px}.arctile{min-height:170px;padding:14px}.arctile h3{font-size:1.15rem}.arctile p{font-size:.74rem}
-  .b0slots{grid-template-columns:repeat(3,1fr)}.arc-grid .gtable{border-spacing:4px}.arc-grid .gcell{min-width:0;height:110px;padding:4px 2px}.arc-grid .gtop,.arc-grid .gside{font-size:.58rem;padding:6px 2px}.arc-grid .gcell img.gphoto{width:40px;height:40px}
+  .b0slots{grid-template-columns:repeat(3,1fr)}.arc-grid .gtable{border-spacing:4px}.arc-grid .gcell{min-width:0;height:110px;padding:4px 2px}.arc-grid .gtop,.arc-grid .gside{font-size:.58rem;padding:6px 2px}.arc-grid .gcell img.gmug{width:40px;height:40px}
   .arc-statpad .sprow{padding-left:14px}.arc-statpad .sprow::before{display:none}.arc-b0 .b0stats{margin-left:0;width:100%}}
 @media (prefers-reduced-motion:reduce){.archero.marquee::before,.archero.marquee::after,.b0slot.next,.arc-grid .gcell.correct,.arc-statpad .sprow.tiered{animation:none}}
+.ctform.foul{animation:hlshake .4s}
+.ctsay{min-height:1.4em;margin:8px 0 6px;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem;letter-spacing:.02em;color:#ff8a8a}
+.ctfouls{display:flex;flex-wrap:wrap;gap:6px}.ctfouls span{padding:3px 10px;border-radius:999px;background:rgba(212,44,60,.28);border:1px solid rgba(255,138,138,.5);font-size:.76rem;text-decoration:line-through}
+.arc-guess{background:radial-gradient(60% 45% at 18% 12%,#8d6be8 0%,#0000 70%),linear-gradient(180deg,#24184d,#0b0f26)}
+.arc-guess.won{box-shadow:0 0 0 3px #35c274,0 0 34px #35c27466}.arc-guess.lost{box-shadow:0 0 0 3px #e5484d}
+.gpips{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
+.gpips span{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 1.05rem "Oswald",sans-serif;border:2px solid var(--line-strong);color:var(--muted);background:#0006}
+.gpips .now{border-color:#f2c14e;color:#f2c14e;animation:arcglow 1.2s ease-in-out infinite alternate}
+.gpips .miss{background:#d9363e;border-color:#d9363e;color:#fff}.gpips .hit{background:#2fae6b;border-color:#2fae6b;color:#fff}
+.arc-guess .gplay{grid-template-columns:210px 1fr;gap:20px}
+.arc-guess .gphoto{width:210px;height:260px;border-radius:16px;border:3px solid #f2c14e;background:linear-gradient(180deg,#3b2a78,#0d0f24);box-shadow:0 14px 30px #0008}
+.arc-guess .gphoto-blank span{font-size:8rem;color:#f2c14e;text-shadow:0 6px 0 #0008;animation:gfloat 2.4s ease-in-out infinite alternate}
+.arc-guess .gphoto img{animation:greveal .9s ease-out}
+.arc-guess .ghint{border:0;border-left:5px solid #f2c14e;border-radius:12px;background:#ffffff14;animation:hlinR .35s ease-out}
+.arc-guess .ghn{color:#f2c14e}
+.arc-guess .glocked{animation:none;border-left-color:#ffffff33;background:repeating-linear-gradient(135deg,#ffffff0a 0 10px,#0000 10px 20px)}
+.arc-guess .gmisses .gmiss{background:#d9363e33;color:#ff9aa4;border:1px solid #ff6b8166}
+.arc-guess .gpform input{font-size:1.05rem;padding:13px 16px;border-radius:12px;border:2px solid #8d6be8;background:#0b0f26;color:#fff}
+.arc-guess .gpform .cardbtn{font:700 1rem "Oswald",sans-serif;letter-spacing:.06em;text-transform:uppercase;border-radius:12px;padding:0 22px;min-height:48px}
+.arc-guess .gpform .cardbtn:not(.cardbtn-ghost){background:#f2c14e;border-color:#f2c14e;color:#14100a}
+.arc-guess .gresult{text-align:center;border:0;background:#ffffff14}.arc-guess .gresult h3{font-size:2rem;text-transform:uppercase}
+@keyframes gfloat{to{transform:translateY(-10px)}}@keyframes greveal{from{filter:brightness(0) blur(14px);transform:scale(1.15)}}
+@media (max-width:640px){.arc-guess .gplay{grid-template-columns:1fr;justify-items:center}.arc-guess .gphoto{width:160px;height:200px}.arc-guess .ghints{width:100%}.gpips span{width:34px;height:34px}}
+@media (prefers-reduced-motion:reduce){.gpips .now,.arc-guess .gphoto-blank span,.arc-guess .gphoto img,.arc-guess .ghint,.ctform.foul{animation:none}}
 .hlstage{max-width:680px;margin:14px auto 0;padding:16px;border-radius:20px;color:#fff;background:radial-gradient(120% 80% at 50% 0%,#24427c,#0c1730 70%);border:1px solid #ffffff1f}
 .hlscore{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;text-align:center;font-family:"Oswald",sans-serif}
 .hlscore small{display:block;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
@@ -11151,7 +11175,7 @@ function gridPoolReveal(poolNames){
 function gridCellHTML(k, ans, poolNames){
   if(ans){
     const label = ans.correct
-      ? `${P[ans.name]&&P[ans.name].photo?`<img class="gphoto" src="${P[ans.name].photo}" alt="">`:''}<button class="pname gpick" data-p="${esc(ans.name)}">${esc(ans.name)}</button>`
+      ? `${P[ans.name]&&P[ans.name].photo?`<img class="gmug" src="${P[ans.name].photo}" alt="">`:''}<button class="pname gpick" data-p="${esc(ans.name)}">${esc(ans.name)}</button>`
       : `<span class="gmiss">${esc(ans.name)}</span>`;
     const reuseNote = ans.reused ? '<span class="gpoolnote greuse">only player left who fits — reused</span>' : '';
     if(poolNames) return `${label}${reuseNote}${gridPoolReveal(poolNames)}`;
@@ -16239,19 +16263,21 @@ function renderGuess(){
     </div>
     ${guessMode==='daily' ? shareResultButton('guessShare') : ''}` : '';
   app.innerHTML = `
-    <div class="phead"><h2>Arcade</h2></div>
     ${arcadeTabBar('guess')}
-    <p class="lead">Guess the mystery BWB player. You start with one hint; every wrong guess unlocks a more revealing
-      one, down to a near giveaway on the fifth. Fewer hints is a better score.</p>
+    ${arcadeHero('guess', `Guess the mystery BWB player. You start with one hint; every wrong guess unlocks a more revealing one, down to a near giveaway on the fifth. Fewer hints is a better score.`)}
     <div class="segs" role="group" aria-label="Guess the Player mode">
       <button data-gpm="daily" aria-pressed="${guessMode==='daily' && !arcadeDay}">Today's Player</button>
       <button data-gpm="practice" aria-pressed="${guessMode==='practice'}">Practice</button>
     </div>${arcadeDayPicker('bwb-guess-')}
     ${guessMode==='practice' && done ? '<p class="note"><button class="pname" id="guessAgain">Play another player →</button></p>' : ''}
-    <div class="gscoreboard">${done ? (solved?'Solved':'Not this time') : `Hint ${shown} of ${GUESS_MAX}`}${pz.guesses.length&&!solved?` · ${pz.guesses.length} miss${pz.guesses.length===1?'':'es'}`:''}</div>
+    <div class="arcstage arc-guess${done?(solved?' won':' lost'):''}">
+    <div class="gpips" role="img" aria-label="${done?(solved?'Solved':'Not solved'):'Hint '+shown+' of '+GUESS_MAX}">${Array.from({length:GUESS_MAX},(_,i)=>{
+      const g = pz.guesses[i];
+      return `<span class="${g===pz.name?'hit':g!==undefined?'miss':!done&&i===pz.guesses.length?'now':''}">${g===pz.name?'✓':g!==undefined?'✕':i+1}</span>`; }).join('')}</div>
     <div class="gplay">${photo}<ol class="ghints">${hintHTML}</ol></div>
     ${missed?`<div class="gmisses">${missed}</div>`:''}
     ${form}${result}
+    </div>
     <datalist id="guessNames">${NAMES.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <p class="note">Mystery players are anyone with at least two regular seasons and enough games or innings to qualify
       for the Savant rankings. Hints come straight from the player's real record.</p>`;
@@ -16392,11 +16418,11 @@ function getDailyCuts(){
   const key = gridDailyKey();
   if(!cutsDaily || cutsDaily.key!==key){
     cutsDaily = newCutsRound(mulberry32(gridSeedFromString('bwb-cuts-'+key)), key);
-    try{ const raw = localStorage.getItem('bwb-cuts-'+key); if(raw){ const o = JSON.parse(raw); cutsDaily.a = o.a||[]; cutsDaily.t = o.t||null; } }catch(e){}
+    try{ const raw = localStorage.getItem('bwb-cuts-'+key); if(raw){ const o = JSON.parse(raw); cutsDaily.a = o.a||[]; cutsDaily.t = o.t||null; cutsDaily.miss = o.miss||[]; } }catch(e){}
   }
   return cutsDaily;
 }
-function saveDailyCuts(){ try{ localStorage.setItem('bwb-cuts-'+cutsDaily.key, JSON.stringify({a:cutsDaily.a, t:cutsDaily.t})); }catch(e){} }
+function saveDailyCuts(){ try{ localStorage.setItem('bwb-cuts-'+cutsDaily.key, JSON.stringify({a:cutsDaily.a, t:cutsDaily.t, miss:cutsDaily.miss||[]})); }catch(e){} }
 /* points for naming `name` on prompt `pr`: 0 if they aren't in the pool, otherwise 10–100 by how many of the pool are MORE famous */
 function cutsScore(pr, name){
   if(!name || !pr.set.has(name)) return 0;
@@ -16407,9 +16433,16 @@ function cutsScore(pr, name){
 const cutsDeepest = pr => [...pr.set].sort((a,b)=>cutsFame(a)-cutsFame(b)||a.localeCompare(b))[0];
 const CUTS_TIERS = [[0,'Rookie Ball'],[200,'Single-A'],[300,'Double-A'],[400,'Triple-A'],[500,'The Show'],[600,'Hall of Fame']];
 const cutsTier = tot => CUTS_TIERS.filter(t=>tot>=t[0]).pop()[1];
+/* a typed name → the player: case, spaces and punctuation don't matter, and a last name alone works when only one
+   player has it (several → the list of them) */
 function cutsFind(typed){
-  if(!_cutsLower){ _cutsLower = {}; NAMES.forEach(n=>{ _cutsLower[n.toLowerCase()] = n; }); }
-  return P[typed] ? typed : (_cutsLower[typed.trim().toLowerCase()] || null);
+  const key = x => x.toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!_cutsLower){ _cutsLower = {}; NAMES.forEach(n=>{ _cutsLower[key(n)] = n; }); }
+  if(P[typed]) return typed;
+  const k = key(typed); if(!k) return null;
+  if(_cutsLower[k]) return _cutsLower[k];
+  const last = NAMES.filter(n=>key(nameParts(n).last)===k);
+  return last.length>1 ? last : last[0] || null;
 }
 function cutsShareText(pz){
   const tot = pz.a.reduce((x,r)=>x+r.p,0);
@@ -16579,7 +16612,7 @@ function renderDeepCuts(){
   if(pz.t){
     let guard = 0;
     while(pz.t && pz.a.length<CUTS_N && Date.now()-pz.t >= CUTS_MS && guard++<CUTS_N){
-      pz.a.push({n:null, p:0}); pz.t = pz.a.length<CUTS_N ? pz.t+CUTS_MS : null;
+      pz.miss = []; pz.a.push({n:null, p:0}); pz.t = pz.a.length<CUTS_N ? pz.t+CUTS_MS : null;
     }
     save();
   }
@@ -16636,7 +16669,7 @@ function renderDeepCuts(){
   })() : '';
   if(fresh){
     body = `<div class="ctintro"><div class="ctpool ctpool-big">${cutsBeaver()}</div><div class="ctintro-txt"><p><b>${CUTS_N} innings, ${CUTS_MS/1000} seconds on the pitch clock each.</b> Name any player who fits.
-      Every match is a hit, but the obvious star is a bunt single. The deeper the cut, the farther it flies — 10 to 100 an at-bat, 700 to circle the bases.</p>
+      Guess as often as you like until the clock runs out. Every match is a hit, but the obvious star is a bunt single. The deeper the cut, the farther it flies — 10 to 100 an at-bat, 700 to circle the bases.</p>
       <button type="button" class="cardbtn ctgo" id="ctStart">Play ball ▶</button>
       ${cutsMode==='daily'?'<p class="note">One game per day. Once you start, the clock keeps running even if you close the page.</p>':''}</div></div>`;
   } else if(running){
@@ -16646,10 +16679,11 @@ function renderDeepCuts(){
         <div class="ctpool">${cutsBeaver()}</div><span class="ctnum" id="ctTimerTxt">${CUTS_MS/1000}</span></div>
       <div class="ctq"><span class="ctn">Inning ${idx+1} of ${CUTS_N}</span><h3>${esc(pr.text)}</h3></div></div>
       <form class="gpform ctform" id="ctForm" autocomplete="off">
-        <input id="ctInput" list="ctNames" placeholder="Type a player's name…" aria-label="Your answer" autofocus>
-        <button type="submit" class="cardbtn">Lock in</button>
+        <input id="ctInput" placeholder="Type a player's name…" aria-label="Your answer" autocomplete="off" autocorrect="off" spellcheck="false" autofocus>
+        <button type="submit" class="cardbtn">Swing</button>
       </form>
-      ${cutsError?`<p class="gerr">${esc(cutsError)}</p>`:''}`;
+      <p class="ctsay" id="ctSay" role="status"></p>
+      <div class="ctfouls" id="ctFouls">${(pz.miss||[]).map(n=>`<span>${esc(n)}</span>`).join('')}</div>`;
   } else if(between){
     body = `${lastBlock}<p><button type="button" class="cardbtn ctgo" id="ctNext">Next inning →</button></p>`;
   } else {
@@ -16665,18 +16699,15 @@ function renderDeepCuts(){
       ${cutsMode==='daily' ? shareResultButton('ctShare') : '<p class="note"><button class="pname" id="ctAgain">Play again →</button></p>'}`;
   }
   app.innerHTML = `
-    <div class="phead"><h2>Arcade</h2></div>
     ${arcadeTabBar('cuts')}
-    <p class="lead"><b>Brookrillion.</b> A night game at Brookside Field. Seven innings a day, 25 seconds on the pitch clock each. Any correct player counts —
-      but the more obscure the pick, the farther it flies. The pick that feels clever? The league thought of it too.</p>
+    ${arcadeHero('cuts', `A night game at Brookside Field. Seven innings a day, ${CUTS_MS/1000} seconds on the pitch clock each. Keep guessing until you name a player who fits or the clock runs out; a wrong guess costs nothing but time. The more obscure the pick, the farther it flies. The pick that feels clever? The league thought of it too.`)}
     <div class="segs" role="group" aria-label="Brookrillion mode">
       <button data-cm="daily" aria-pressed="${cutsMode==='daily' && !arcadeDay}">Today's Game</button>
       <button data-cm="practice" aria-pressed="${cutsMode==='practice'}">Practice</button>
     </div>${cutsCalendar()}
     <div class="ctarena${running?' ctrunning':''}" id="ctArena" data-tod="${scene.tod}" data-season="${scene.season}">${scene.html}${sb}<div class="ctgrid">${river}<div class="ctmain">${board}<div class="ctbody">${body}</div></div></div></div>
-    <datalist id="ctNames">${NAMES.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <p class="note">Points compare each answer with every other valid answer to the same prompt, using games played and honors from the league
-      record: the most famous valid player earns 10 and the least famous 100. A wrong answer or a timeout earns nothing, and a name can only be used once per game.</p>`;
+      record: the most famous valid player earns 10 and the least famous 100. Wrong guesses don’t count against you; only running out of time scores zero. A name can only be used once per game.</p>`;
   wireArcadeTabBar(); wirePlayerLinks();
   app.querySelectorAll('[data-cday]').forEach(b=>b.addEventListener('click',()=>{
     arcadeDay = b.dataset.cday===arcadeTodayKey() ? null : b.dataset.cday; cutsMode = 'daily'; cutsError = null; renderDeepCuts(); }));
@@ -16706,7 +16737,7 @@ function renderDeepCuts(){
     const pr = pz.prompts[idx];
     const commit = name => {
       const p = cutsScore(pr, name);
-      pz.a.push({n:name||null, p}); pz.t = null; cutsError = null; save(); renderDeepCuts();
+      pz.a.push({n:name||null, p}); pz.t = null; pz.miss = []; cutsError = null; save(); renderDeepCuts();
     };
     const ring = document.getElementById('ctRing'), txt = document.getElementById('ctTimerTxt'), box = document.getElementById('ctTimer');
     const C = 2*Math.PI*56; ring.style.strokeDasharray = C;
@@ -16722,9 +16753,23 @@ function renderDeepCuts(){
     document.getElementById('ctForm').addEventListener('submit', e=>{
       e.preventDefault();
       const typed = inp.value.trim();
-      const name = cutsFind(typed);
-      if(!name){ cutsError = typed ? `"${typed}" isn't a player in the league record — pick a name from the list.` : 'Type a name first.'; renderDeepCuts(); return; }
-      if(pz.a.some(r=>r.n===name)){ cutsError = `You already used ${name} — pick someone else.`; renderDeepCuts(); return; }
+      if(!typed) return;
+      const found = cutsFind(typed);
+      /* a miss is called out in place, so the clock and the box carry straight on */
+      const say = msg => {
+        const el = document.getElementById('ctSay'), f = e.target; el.textContent = msg;
+        f.classList.remove('foul'); void f.offsetWidth; f.classList.add('foul'); inp.select(); inp.focus();
+      };
+      if(Array.isArray(found)) return say(`Which one: ${found.join(' or ')}?`);
+      const name = found;
+      if(!name) return say(`No player called “${typed}”. Check the spelling.`);
+      if(pz.a.some(r=>r.n===name)) return say(`You already used ${name}.`);
+      if(!pr.set.has(name)){
+        pz.miss = pz.miss||[];
+        if(!pz.miss.includes(name)){ pz.miss.push(name); save(); document.getElementById('ctFouls').insertAdjacentHTML('beforeend', `<span>${esc(name)}</span>`); }
+        inp.value = '';
+        return say(`Foul ball — ${name} doesn’t fit. Swing again!`);
+      }
       clearInterval(cutsTick); cutsTick = null; commit(name);
     });
   }
