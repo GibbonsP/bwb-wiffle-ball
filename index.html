@@ -995,6 +995,15 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .ctarena .cardbtn{font-family:"Silkscreen","Courier New",monospace;box-shadow:4px 4px 0 #05080f}.ctarena .cardbtn:active{transform:translate(4px,4px);box-shadow:none}
 .ctarena .ctq h3,.ctarena .ctsay,.ctarena .ctfl,.ctarena .ctft{font-family:"Silkscreen","Courier New",monospace}.ctarena .ctq h3{font-size:clamp(1.05rem,3.8vw,1.55rem)}
 @media (max-width:480px){.ctfly .ctf-zone,.ctfly .ctf-pts{font-size:.55rem;padding:2px 5px}}
+.ctarena .cardbtn{background:#c4222f;color:#fff;border:3px solid #fff;outline:3px solid #8d1d28;animation:none}
+.ctmenu{position:relative;z-index:2;max-width:620px;margin:-28px auto 0;font-family:"Silkscreen","Courier New",monospace;box-shadow:0 0 0 3px #05080f,0 8px 0 3px #0006}
+.ctrules{margin:0;background:#12275c;color:#fff}.ctrules summary{display:flex;justify-content:space-between;cursor:pointer;list-style:none;padding:13px 16px;font-size:.95rem;letter-spacing:.08em;color:#fff}
+.ctrules summary::-webkit-details-marker{display:none}.ctrules summary::before{content:none}.ctrules summary::after{content:"▼"}.ctrules[open] summary::after{content:"▲"}
+.ctrules p{margin:0;padding:0 16px 14px;font:400 .92rem/1.5 "IBM Plex Sans",sans-serif;color:#e8eeff}
+.ctmenu-go{background:#fff;padding:14px 14px 12px}.ctarena .ctmenu .ctgo{display:block;width:100%;padding:15px 10px;font-size:clamp(.85rem,3.6vw,1.15rem);letter-spacing:.06em;box-shadow:none}
+.ctmenu-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#eef1f7;color:#12275c;padding:10px 14px;font-size:.68rem;border-bottom:12px solid #f2c230}
+.ctmenu-foot button{font:700 .72rem "Silkscreen","Courier New",monospace;color:#12275c;background:#fff;border:2px solid #12275c;padding:7px 12px;cursor:pointer}
+.ctfly:has(+ .ctmain .ctmenu) .ctf-bar{display:none}
 .ctsay{min-height:1.4em;margin:8px 0 6px;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem;letter-spacing:.02em;color:#ff8a8a}
 .ctfouls{display:flex;flex-wrap:wrap;gap:6px}.ctfouls span{padding:3px 10px;border-radius:999px;background:rgba(212,44,60,.28);border:1px solid rgba(255,138,138,.5);font-size:.76rem;text-decoration:line-through}
 .arc-guess{background:radial-gradient(60% 45% at 18% 12%,#8d6be8 0%,#0000 70%),linear-gradient(180deg,#24184d,#0b0f26)}
@@ -16631,8 +16640,9 @@ const flyCam = x => Math.max(0, Math.min(5400, x-390));
 const FLY_ZONES = [[0,'On the field'],[780,'Over the fence!'],[1000,'The neighborhood'],[1640,'Times Square'],[2000,'Midtown Manhattan'],[2720,'Brooklyn Bridge'],[3230,'Statue of Liberty'],[3450,'Farm country'],[4350,'The mountains'],[5150,'The beach']];
 const flyZone = x => FLY_ZONES.filter(z=>x>=z[0]).pop()[1];
 /* painting helpers */
-const flyLin = (g,x0,y0,x1,y1,stops) => { const l = g.createLinearGradient(x0,y0,x1,y1); stops.forEach((c,i)=>l.addColorStop(Array.isArray(c)?c[0]:i/(stops.length-1), Array.isArray(c)?c[1]:c)); return l; };
-const flyRad = (g,x,y,r0,r1,stops) => { const l = g.createRadialGradient(x,y,r0,x,y,r1); stops.forEach((c,i)=>l.addColorStop(i/(stops.length-1), c)); return l; };
+const flyFlat = stops => { const c = stops[Math.floor((stops.length-1)/2)]; return Array.isArray(c) ? c[1] : c; };
+const flyLin = (g,x0,y0,x1,y1,stops) => flyFlat(stops);
+const flyRad = (g,x,y,r0,r1,stops) => flyFlat(stops);
 const flyBox = (g,x,y,w,h,f) => { g.fillStyle = f; g.fillRect(x,y,w,h); };
 const flyDot = (g,x,y,r,f) => { g.fillStyle = f; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); };
 const flyShape = (g,pts,f) => { g.fillStyle = f; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.fill(); };
@@ -16742,7 +16752,6 @@ function flyTank(g,x,y){
   for(let i=-6;i<=6;i+=4) flyLine(g,x+i,y-28,x+i,y-10,'rgba(0,0,0,.2)',1); flyShape(g,[[x-12,y-28],[x,y-38],[x+12,y-28]],'#4b3a2e');
 }
 function flyBillboard(g,x,y,w,h,bg,lines){
-  flyDot(g,x+w/2,y+h/2,w*.85,flyRad(g,x+w/2,y+h/2,w*.3,w*.85,['rgba(255,240,200,.30)','rgba(255,240,200,0)']));
   flyBox(g,x-3,y-3,w+6,h+6,'#171b2c'); flyBox(g,x,y,w,h,flyLin(g,x,y,x+w,y+h,bg));
   lines.forEach(([t,c],i)=>flyText(g,t,x+w/2,y+h*(i+1)/(lines.length+1)+FLY_PX*2.5,1,c));
   for(let i=4;i<w;i+=9){ flyDot(g,x+i,y-3,1.6,'#fff3b0'); flyDot(g,x+i,y+h+3,1.6,'#fff3b0'); }
@@ -16767,15 +16776,19 @@ function flyScene(){
   if(_flyScene) return _flyScene;
   const list = [], add = (x0,x1,z,paint) => list.push({x0,x1,z,paint,seed:list.length*7919+2012});
   const ground = (x0,x1,cols,speck,k) => add(x0,x1,1,(g,r)=>{ flyBox(g,x0,418,x1-x0,82,flyLin(g,0,418,0,500,cols)); flyGrain(g,r,x0,420,x1-x0,80,(x1-x0)*(k||2),speck,2); });
-  /* 1 · the field: mown grass, the dirt at the plate, bleachers, lights and the outfield fence */
-  ground(-60,790,['#5a9e45','#3f8236','#2c622b'],['#6fb350','#35702f','#81c25c'],4);
-  add(-60,790,2,g=>{ for(let i=-3;i<14;i+=2) flyShape(g,[[i*70,420],[i*70+70,420],[(i*70+70-300)*1.7+300,500],[(i*70-300)*1.7+300,500]],'rgba(255,255,255,.07)');
-    g.fillStyle = flyRad(g,110,452,10,130,['#c08a56','#a9713f']); g.beginPath(); g.ellipse(110,452,128,24,0,0,7); g.fill(); flyShape(g,[[140,448],[168,448],[172,455],[154,462],[136,455]],'#f4f0e6'); });
-  add(-60,620,0,(g,r)=>{ for(let row=0;row<5;row++){ const y = 352+row*15; flyBox(g,-20,y+9,600,7,flyLin(g,0,y+9,0,y+16,['#d6dbe6','#7d869c'])); for(let x=-12+r()*6;x<570;x+=13+r()*5){ const c = ['#c4222f','#2f55a8','#e6e1d5','#e0b02e','#2f7d5a','#384056'][Math.floor(r()*6)]; flyBox(g,x,y-1,10,11,c); flyDot(g,x+5,y-4,4,['#f0c29c','#c68e66','#8d5a3b'][Math.floor(r()*3)]); } }
-    flyBox(g,-20,424,600,4,'#596178'); });
-  [40,560].forEach(x=>add(x-70,x+70,3,g=>{ flyLine(g,x,420,x,150,flyLin(g,x-5,0,x+5,0,['#c9cfdd','#5f6880']),8); flyBox(g,x-36,120,72,36,'#2b3352'); for(let i=0;i<8;i++){ const lx = x-26+(i%4)*17, ly = 130+Math.floor(i/4)*17; flyDot(g,lx,ly,15,flyRad(g,lx,ly,1,15,['rgba(255,248,200,.65)','rgba(255,248,200,0)'])); flyDot(g,lx,ly,5.5,'#fffbe0'); } }));
-  add(590,800,4,(g,r)=>{ flyShadow(g,700,424,120); for(let x=600;x<780;x+=15){ flyBox(g,x,352,14,70,flyLin(g,x,0,x+14,0,['#3c7a4a','#24573a'])); flyGrain(g,r,x,354,14,66,14,['#1c4730','#4d8c58'],1.5); } flyBox(g,596,346,188,9,flyLin(g,0,346,0,355,['#ffe58a','#c89a2a']));
-    flyText(g,'BROOKSIDE',690,392,1,'#ffff55','#000000'); flyText(g,'HARRISON NY',690,416,1,'#ffffff','#000000'); });
+  /* 1 · the ballpark: a packed grandstand, the outfield wall with its boards, mown grass */
+  add(-60,800,0,(g,r)=>{ flyBox(g,-60,132,850,262,'#141c33'); flyBox(g,-60,126,850,6,'#3a4670'); for(let x=-54;x<786;x+=12) flyBox(g,x,135,3,3,'#f2c230');
+    const shirts = ['#c4222f','#c4222f','#2f55a8','#2f55a8','#e6e1d5','#3b4668','#3b4668','#8d2c3a'];
+    for(let row=0;row<17;row++){ const y = 144+row*15; flyBox(g,-60,y+12,850,3,'#0b1022'); if(row===8){ flyBox(g,-60,y+3,850,6,'#d9a520'); continue; }
+      for(let x=-57;x<780;x+=12){ if((x+57)%216<12){ flyBox(g,x,y,12,12,'#56618a'); continue; } if(r()<.07) continue; flyBox(g,x,y+6,9,6,shirts[Math.floor(r()*shirts.length)]); flyBox(g,x+3,y,6,6,['#f0c29c','#c98f66','#8a5a3c'][Math.floor(r()*3)]); } } });
+  ground(-60,790,['#3f9a48','#3f9a48','#3f9a48'],['#5cb85c','#348a3e'],3);
+  add(-60,790,2,g=>{ for(let x=-60;x<790;x+=128) flyBox(g,x,420,Math.min(64,790-x),80,'#48a852');
+    g.fillStyle = '#b97c48'; g.beginPath(); g.ellipse(111,456,132,28,0,0,7); g.fill(); flyShape(g,[[132,450],[168,450],[174,459],[150,468],[126,459]],'#ffffff');
+    flyBox(g,190,474,600,4,'#e8eef6'); });
+  add(-60,790,3,g=>{ flyBox(g,-60,372,850,48,'#e8edf4'); flyBox(g,-60,372,850,4,'#f2c230'); flyBox(g,-60,414,850,6,'#f2c230'); });
+  [[214,220,'#ffffff','#10152a','BROOKSIDE'],[438,78,'#0a1f4d','#ffffff','BWB'],[520,254,'#c4222f','#ffffff','WIFFLEBALL']].forEach(([x,w,bg,ink,txt])=>add(x,x+w,4,g=>{ flyBox(g,x,378,w,36,bg); flyText(g,txt,x+w/2,411,2,ink); }));
+  [46,575].forEach(x=>add(x-70,x+70,5,g=>{ flyBox(g,x-3,104,6,28,'#8a93ad'); flyBox(g,x-39,60,78,45,'#2b3352'); for(let i=0;i<8;i++) flyBox(g,x-33+(i%4)*18,66+Math.floor(i/4)*18,12,12,'#fff6c8'); }));
+  add(778,800,6,g=>{ flyBox(g,781,250,9,172,'#f2c230'); });
   /* 2 · the neighborhood */
   ground(790,1680,['#63a04a','#4b873b','#356a31'],['#76b357','#3d7533'],2);
   add(790,1680,6,g=>{ flyBox(g,790,434,890,8,'#c9c6bc'); flyBox(g,790,442,890,42,flyLin(g,0,442,0,484,['#5d626c','#3f434d'])); for(let x=800;x<1670;x+=58) flyBox(g,x,461,30,4,'#f2c84b'); flyBox(g,790,484,890,6,'#bdbab0'); });
@@ -16869,20 +16882,12 @@ function flyCloudArt(){
 }
 const flyMix = (a,b,t) => { const p = h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); const x = p(a), y = p(b); return `rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')})`; };
 function flyBack(g,cam,t){
-  /* the day gets later the farther the ball goes */
-  const day = Math.min(1,cam/5400), a = day<.6 ? 0 : (day-.6)/.4;
-  flyBox(g,0,0,900,500,flyLin(g,0,0,0,430,[flyMix('#2f74c8','#4b4f94',a), flyMix('#6fb1e8','#c9789a',a), flyMix('#d5ecf8','#ffc07a',a)]));
-  const sx = 700-cam*.045, sy = 75+a*210;
-  flyDot(g,sx,sy,24+a*14,flyMix('#fffbe6','#ffd36a',a));
-  const art = flyCloudArt(); g.imageSmoothingEnabled = false;
-  for(let i=0;i<12;i++){ const s = .5+((i*53)%60)/100, x = ((i*263 - cam*(.08+s*.1) + t*(6+s*7))%1500+1500)%1500-300; g.drawImage(art[i%3], x, 14+((i*97)%150), 320*s, 140*s); }
-  g.globalAlpha = 1;
-  /* two far ridges, hazier the farther off */
-  [[.14,300,62,'#a9c3dd','#b890ac'],[.32,352,40,'#6f97ab','#80708e']].forEach(([f,base,amp,c0,c1],n)=>{
-    g.fillStyle = flyMix(c0,c1,a); g.beginPath(); g.moveTo(0,500);
-    for(let x=0;x<=912;x+=12){ const w = x+cam*f; g.lineTo(x, base - Math.sin(w/(190-n*50)+n)*amp*.55 - Math.sin(w/(71-n*16)+n*4)*amp*.3 - Math.sin(w/23)*amp*.06); }
-    g.lineTo(912,500); g.fill();
-    flyBox(g,0,base-20,900,140,flyLin(g,0,base-20,0,430,['rgba(255,255,255,0)','rgba(255,238,215,.32)'])); });
+  [['#070b1c',0],['#0a1128',90],['#0e1836',180],['#132247',270],['#1b2f5c',340]].forEach(([c,y])=>flyBox(g,0,y,900,500-y,c));
+  for(let i=0;i<90;i++){ const x = flySnapPx(((i*137.5 - cam*.04)%900+900)%900), y = flySnapPx(8+(i*83)%300); if(Math.sin(t*2+i*2.3)>-.7) flyBox(g,x,y,FLY_PX,FLY_PX,i%5?'#8ea4d8':'#ffffff'); }
+  const mx = flySnapPx(720-cam*.045); flyDot(g,mx,78,26,'#f4f1d8'); flyDot(g,mx-8,72,6,'#d8d4b4'); flyDot(g,mx+9,86,4,'#d8d4b4');
+  /* two far skylines of hills */
+  [[.14,322,50,'#182a52'],[.32,366,32,'#22386a']].forEach(([f,base,amp,c],n)=>{ g.fillStyle = c;
+    for(let x=0;x<912;x+=12){ const w = x+cam*f, top = flySnapPx(base - Math.sin(w/(190-n*50)+n)*amp*.55 - Math.sin(w/(71-n*16)+n*4)*amp*.3); g.fillRect(x,top,12,500-top); } });
 }
 /* the things that move: water, the windmill, boats, birds, the balloon, blimp and banner plane */
 function flyLive(g,cam,t){
@@ -16904,33 +16909,29 @@ function flyLive(g,cam,t){
   if(on(px,260)){ const y = 66+bob*.6; flyLine(g,px-20,y+2,px-52,y+2,'#333',1.2); g.fillStyle='#f7f4ec'; g.beginPath(); g.moveTo(px-52,y-13); for(let i=0;i<=10;i++) g.lineTo(px-52-i*15, y-13+Math.sin(t*6-i*.8)*2.5); for(let i=10;i>=0;i--) g.lineTo(px-52-i*15, y+17+Math.sin(t*6-i*.8)*2.5); g.fill(); flyText(g,'PLAY BALL!',px-127,y+12,1,'#aa0000');
     g.fillStyle = flyLin(g,0,y-12,0,y+14,['#ef5a52','#a81f2a']); g.beginPath(); g.ellipse(px+14,y+1,38,10,0,0,7); g.fill(); flyShape(g,[[px-18,y-2],[px-30,y-20],[px-8,y-4]],'#8d1d28'); flyBox(g,px+6,y-4,14,26,'#e8e4da'); flyLine(g,px+53,y-13+Math.sin(t*40)*3,px+53,y+15-Math.sin(t*40)*3,'rgba(40,40,50,.7)',2.5); }
 }
-/* the hitter. swing: -1 loaded, 0 waiting, 1 followed through */
+/* the hitter, a pixel sprite on a grid of 6-unit blocks. swing: -1 loaded, 0 waiting, 1 followed through */
 function flyHitter(g,swing,t){
-  const x = 98, y = 450, idle = swing===0 ? Math.sin(t*2.4)*1.5 : 0, lean = swing*5;
-  flyShadow(g,x+6,y+2,52,.4);
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  const limb = (pts,c,w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(x+p[0],y+p[1]):g.moveTo(x+p[0],y+p[1])); g.stroke(); };
-  limb([[-6,-66],[-21,-36],[-27,-6]],'#c9ced9',15); limb([[8,-66],[26+swing*3,-36],[30+Math.max(0,swing)*6,-6]],'#eef0f5',16);
-  limb([[-27,-6],[-16,-4]],'#14192a',11); limb([[30+Math.max(0,swing)*6,-6],[44+Math.max(0,swing)*6,-4]],'#14192a',11);
-  g.fillStyle = flyLin(g,x-24,0,x+26,0,['#e2444c','#b41f2c','#7c141d']); g.beginPath(); g.moveTo(x-19+lean,y-124+idle); g.quadraticCurveTo(x+2+lean,y-137+idle,x+23+lean,y-122+idle); g.lineTo(x+15,y-64); g.lineTo(x-14,y-64); g.fill();
-  flyBox(g,x-15,y-69,31,7,'#1b2033');
-  flyText(g,'15', x+2+lean*.5, y-84+idle*.5, 1, '#ffffff');
-  const hx = x+6+lean*1.3, hy = y-149+idle;
-  flyBox(g,hx-6,hy+12,11,10,'#cf9c74');
-  flyDot(g,hx,hy,17,flyRad(g,hx+5,hy-5,2,20,['#f4cba6','#d79f74','#a8764f']));
-  g.fillStyle = '#2b1d12'; g.beginPath(); g.arc(hx-3,hy+2,15,1.7,3.7); g.fill();
-  g.fillStyle = flyLin(g,0,hy-22,0,hy-2,['#35508f','#111d45']); g.beginPath(); g.arc(hx,hy-4,18,Math.PI,0); g.fill(); flyBox(g,hx+8,hy-7,22,5,'#111d45');
-  flyDot(g,hx+9,hy+1,2,'#20140c');
-  /* arms and the skinny yellow bat turn together about the hands */
-  const ang = swing<0 ? -.2+swing*.95 : swing===0 ? -1.05+idle*.02 : -1.05+1.05*Math.min(1,swing*1.6)+Math.max(0,swing-.62)*3.4;
-  const hand = [x+22+swing*13, y-112+idle-(swing<0?-swing*8:0)];
-  g.strokeStyle = '#d79f74'; g.lineWidth = 9; [[-12+lean,-118],[16+lean,-118]].forEach(([sx,sy])=>{ g.beginPath(); g.moveTo(x+sx,y+sy+idle); g.quadraticCurveTo(x+sx+10,y+sy+26,hand[0],hand[1]); g.stroke(); });
-  g.strokeStyle = '#b41f2c'; g.lineWidth = 13; [[-12+lean,-118],[16+lean,-118]].forEach(([sx,sy])=>{ g.beginPath(); g.moveTo(x+sx,y+sy+idle); g.lineTo(x+sx+5,y+sy+11+idle); g.stroke(); });
-  if(swing>.15 && swing<.85){ g.strokeStyle = 'rgba(255,224,60,.35)'; g.lineWidth = 34; g.beginPath(); g.arc(hand[0],hand[1],62,ang-1.25,ang); g.stroke(); }
-  g.save(); g.translate(hand[0],hand[1]); g.rotate(ang);
-  flyBox(g,-6,-3.5,34,7,flyLin(g,0,-4,0,4,['#3a3f50','#14161f']));
-  g.fillStyle = flyLin(g,0,-8,0,8,['#fff6a8','#ffd814','#c99500']); g.beginPath(); g.moveTo(26,-4); g.quadraticCurveTo(46,-8,88,-8); g.arc(88,0,8,-Math.PI/2,Math.PI/2); g.quadraticCurveTo(46,8,26,4); g.fill(); g.restore();
-  flyDot(g,hand[0],hand[1],6.5,'#d79f74');
+  const U = 6, X = 96, Y = 456, bob = swing===0 && Math.sin(t*2.4)>0 ? 1 : 0, lean = Math.round(swing*1.2);
+  const parts = [];   // [column, row up from the feet, wide, tall, colour]
+  const put = (c,r,w,h,col) => parts.push([c,r,w,h,col]);
+  put(-5,11,3,6,'#dfe3ee'); put(-6,6,3,5,'#dfe3ee'); put(-6,2,4,2,'#10152a');                                  // back leg
+  put(1,11,3,6,'#ffffff'); put(2,6,3,5,'#ffffff'); put(2+(swing>0?1:0),2,5,2,'#10152a');                          // front leg
+  put(-5,13,9,2,'#10152a');                                                                                        // belt
+  put(-5+lean,23-bob,10,10,'#c4222f'); put(-5+lean,23-bob,2,10,'#8d1d28');                                        // jersey
+  put(-1+lean,25-bob,4,2,'#c98f66');                                                                              // neck
+  put(-2+lean,30-bob,6,5,'#f0c29c'); put(-2+lean,29-bob,2,4,'#3a2616'); put(3+lean,29-bob,1,1,'#10152a');          // face
+  put(-3+lean,33-bob,7,3,'#14307a'); put(3+lean,31-bob,4,1,'#14307a');                                            // cap
+  const hc = 4+Math.round(swing*2), hr = 19-bob+(swing<0?Math.round(-swing*2):0);                                   // hands
+  put(-3+lean,21-bob,3,3,'#c4222f'); put(0+lean,19-bob,Math.max(2,hc-lean),2,'#f0c29c'); put(hc,hr,2,2,'#f0c29c');
+  const box = ([c,r,w,h],o) => [X+c*U-o, Y-r*U-o, w*U+2*o, h*U+2*o];
+  parts.forEach(p=>{ g.fillStyle = '#070b18'; g.fillRect(...box(p,3)); });
+  parts.forEach(p=>{ g.fillStyle = p[4]; g.fillRect(...box(p,0)); });
+  flyText(g,'15', X+lean*U+2, Y-(17-bob)*U+4, 1, '#ffffff');
+  /* the skinny yellow bat turns about the hands, a block at a time */
+  const ang = swing<0 ? -.2+swing*.95 : swing===0 ? -1.05 : -1.05+1.05*Math.min(1,swing*1.6)+Math.max(0,swing-.62)*3.4;
+  const hx = X+(hc+1)*U, hy = Y-(hr-1)*U, cells = [];
+  for(let d=0; d<=96; d+=5){ const w = d<30 ? 6 : d<60 ? 9 : 12; cells.push([flySnapPx(hx+Math.cos(ang)*d-w/2), flySnapPx(hy+Math.sin(ang)*d-w/2), w, d<30?'#20242f':'#ffd814']); }
+  cells.forEach(([x,y,w])=>flyBox(g,x-3,y-3,w+6,w+6,'#070b18')); cells.forEach(([x,y,w,c])=>flyBox(g,x,y,w,w,c));
 }
 /* the ball, a pixel sprite: white, shaded on the underside, its slots turning as it goes */
 function flyBallArt(g,x,y,rad,spin){
@@ -16941,16 +16942,18 @@ function flyBallArt(g,x,y,rad,spin){
     g.fillStyle = c; g.fillRect(cx+i*FLY_PX, cy+j*FLY_PX, FLY_PX, FLY_PX); }
 }
 function flyMarks(g,cam,pts){
+  [[150,'PLATE - 0'],[785,'THE FENCE - 80']].forEach(([wx,txt])=>{ if(wx<cam-200 || wx>cam+1100) return; const w = (flyTextW(txt)+4)*FLY_PX, x = flySnapPx(Math.max(12,wx-w/2)), y = 222;
+    flyBox(g,x-3,y-3,w+6,27,'#f2c230'); flyBox(g,x,y,w,21,'#0b1022'); flyText(g,txt,x+w/2,y+18,1,'#ffffff'); });
   CUTS_TIERS.slice(1).forEach(([at,name])=>{ const wx = flyX(at/700); if(wx<cam-150 || wx>cam+1050) return; const y = flyY(wx), got = pts>=at, txt = name.toUpperCase();
     g.strokeStyle = got?'#ffcc00':'#ffffff'; g.lineWidth = FLY_PX*1.2; g.beginPath(); g.ellipse(wx,y,11,28,0,0,7); g.stroke();
-    const w = (txt.length*4+3)*FLY_PX;
+    const w = (flyTextW(txt)+4)*FLY_PX;
     flyBox(g,flySnapPx(wx-w/2),flySnapPx(y+34),w,FLY_PX*9,got?'#ffcc00':'#000033');
     flyText(g,txt,wx,flySnapPx(y+34)+FLY_PX*7,1,got?'#000000':'#ffffff'); });
 }
 /* the retro look: the scene is drawn on a small screen FLY_W pixels across, its colours snapped to a few flat
    levels, and the page scales it up with hard edges. One screen pixel is FLY_PX world units. */
-const FLY_W = 240, FLY_H = 134, FLY_PX = 900/240;
-const FLY_SNAP = Uint8ClampedArray.from({length:256}, (_,v)=>Math.round(Math.round(v/42.5)*42.5));
+const FLY_W = 300, FLY_H = 167, FLY_PX = 3;
+const FLY_SNAP = Uint8ClampedArray.from({length:256}, (_,v)=>Math.round(Math.round(v/17)*17));
 function flyRetro(g){
   const img = g.getImageData(0,0,FLY_W,FLY_H), d = img.data;
   for(let i=0;i<d.length;i+=4){ d[i] = FLY_SNAP[d[i]]; d[i+1] = FLY_SNAP[d[i+1]]; d[i+2] = FLY_SNAP[d[i+2]]; }
@@ -16960,18 +16963,22 @@ function flyRetro(g){
 const FLY_FONT = {A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'65555',O:'25552',P:'65644',Q:'25563',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247',
   0:'75557',1:'26227',2:'61247',3:'61216',4:'55711',5:'74616',6:'34757',7:'71222',8:'75757',9:'75716','.':'00002',',':'00024','-':'00700','!':'22202','+':'02720',' ':'00000'};
 const flySnapPx = v => Math.round(v/FLY_PX)*FLY_PX;
+/* W and M need five columns to read as themselves */
+const FLY_WIDE = {W:['10001','10001','10101','10101','01010'], M:['10001','11011','10101','10001','10001']};
+const flyGlyph = ch => FLY_WIDE[ch] || [...(FLY_FONT[ch]||FLY_FONT[' '])].map(v=>(+v).toString(2).padStart(3,'0'));
+const flyTextW = txt => [...txt].reduce((w,ch)=>w+flyGlyph(ch)[0].length+1, -1);   // in font dots
 /* text centred on x with its baseline at y, each dot `n` screen pixels square */
 function flyText(g,txt,x,y,n,c,edge){
-  const u = FLY_PX*(n||1), x0 = flySnapPx(x-(txt.length*4-1)*u/2), y0 = flySnapPx(y-5*u);
-  const draw = (dx,dy,col) => { g.fillStyle = col; [...txt].forEach((ch,i)=>{ const rows = FLY_FONT[ch]||FLY_FONT[' '];
-    for(let r=0;r<5;r++) for(let b=0;b<3;b++) if(+rows[r] & (4>>b)) g.fillRect(x0+(i*4+b)*u+dx, y0+r*u+dy, u, u); }); };
+  const u = FLY_PX*(n||1), x0 = flySnapPx(x-flyTextW(txt)*u/2), y0 = flySnapPx(y-5*u);
+  const draw = (dx,dy,col) => { g.fillStyle = col; let at = 0; [...txt].forEach(ch=>{ const rows = flyGlyph(ch);
+    rows.forEach((row,r)=>[...row].forEach((bit,b)=>{ if(bit==='1') g.fillRect(x0+(at+b)*u+dx, y0+r*u+dy, u, u); })); at += rows[0].length+1; }); };
   if(edge) [[-1,0],[1,0],[0,-1],[0,1],[1,1]].forEach(([a,b])=>draw(a*FLY_PX,b*FLY_PX,edge));
   draw(0,0,c);
 }
 /* one frame. S = the flight's state (see flyState) */
 function flyPaint(S,now){
   const cv = S.cv, g = S.g, t = now/1000;
-  if(cv.width!==FLY_W){ cv.width = FLY_W; cv.height = FLY_H; }
+  if(cv.width!==FLY_W || cv.height!==FLY_H){ cv.width = FLY_W; cv.height = FLY_H; }
   g.imageSmoothingEnabled = false;
   const k = FLY_W/900, s = Math.max(0,Math.min(1,S.pts/700)), x = S.pts ? flyX(s) : 150, y = S.pts ? flyY(x)-S.hop : 335;
   g.setTransform(k,0,0,k,0,0);
@@ -17113,10 +17120,10 @@ function renderDeepCuts(){
       <div class="ctrnote">${pr.set.size} players qualified. The deepest cut was <button class="pname" data-p="${esc(best)}">${esc(best)}</button> (+100).</div></div>`;
   })() : '';
   if(fresh){
-    body = `<div class="ctintro"><div class="ctpool ctpool-big">${cutsBeaver()}</div><div class="ctintro-txt"><p><b>${CUTS_N} innings, ${CUTS_MS/1000} seconds on the pitch clock each.</b> Name any player who fits.
-      Guess as often as you like until the clock runs out. Every match is a hit, but the obvious star is a bunt single. The deeper the cut, the farther it flies — 10 to 100 an at-bat, 700 to circle the bases.</p>
-      <button type="button" class="cardbtn ctgo" id="ctStart">Play ball ▶</button>
-      ${cutsMode==='daily'?'<p class="note">One game per day. Once you start, the clock keeps running even if you close the page.</p>':''}</div></div>`;
+    body = `<div class="ctmenu"><details class="ctrules"><summary>FIELD RULES</summary><p><b>${CUTS_N} innings, ${CUTS_MS/1000} seconds on the pitch clock each.</b> Name any player who fits.
+      Guess as often as you like until the clock runs out. Every match is a hit, but the obvious star is a bunt single. The deeper the cut, the farther it flies — 10 to 100 an at-bat, 700 to circle the bases.${cutsMode==='daily'?' One game a day: once you start, the clock keeps running even if you close the page.':''}</p></details>
+      <div class="ctmenu-go"><button type="button" class="cardbtn ctgo" id="ctStart">STEP UP TO THE PLATE ▶</button></div>
+      <div class="ctmenu-foot"><span><b>${cutsMode==='daily'?"TODAY'S GAME":'PRACTICE'}</b> · ${CUTS_N} innings · 700 points</span><button type="button" id="ctArchive">ARCHIVE</button></div></div>`;
   } else if(running){
     const pr = pz.prompts[idx];
     body = `<div class="ctrun"><div class="ctdial" id="ctTimer" role="timer" aria-live="off">
@@ -17150,7 +17157,7 @@ function renderDeepCuts(){
       <button data-cm="daily" aria-pressed="${cutsMode==='daily' && !arcadeDay}">Today's Game</button>
       <button data-cm="practice" aria-pressed="${cutsMode==='practice'}">Practice</button>
     </div>${cutsCalendar()}
-    <div class="ctarena${running?' ctrunning':''}" id="ctArena" data-tod="${scene.tod}" data-season="${scene.season}">${scene.html}${sb}<div class="ctgrid">${river}<div class="ctmain">${board}<div class="ctbody">${body}</div></div></div></div>
+    <div class="ctarena${running?' ctrunning':''}" id="ctArena" data-tod="${scene.tod}" data-season="${scene.season}">${scene.html}${sb}<div class="ctgrid">${river}<div class="ctmain">${fresh?'':board}<div class="ctbody">${body}</div></div></div></div>
     <p class="note">Points compare each answer with every other valid answer to the same prompt, using games played and honors from the league
       record: the most famous valid player earns 10 and the least famous 100. Wrong guesses don’t count against you; only running out of time scores zero. A name can only be used once per game.</p>`;
   wireArcadeTabBar(); wirePlayerLinks();
@@ -17164,6 +17171,8 @@ function renderDeepCuts(){
     if(cutsMode==='practice' && !cutsPractice) cutsPractice = newCutsRound(Math.random, 'practice');
     renderDeepCuts();
   }));
+  const arch = document.getElementById('ctArchive');
+  if(arch) arch.addEventListener('click',()=>{ const c = app.querySelector('.ctcal'); if(c) c.scrollIntoView({block:'center', behavior:'smooth'}); });
   const start = document.getElementById('ctStart');
   if(start) start.addEventListener('click',()=>{ pz.t = Date.now(); save(); cutsError = null; renderDeepCuts(); });
   const next = document.getElementById('ctNext');
