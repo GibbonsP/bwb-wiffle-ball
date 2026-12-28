@@ -16619,14 +16619,14 @@ async function downloadBrookCard(pz){
   }catch(e){ if(btn){ btn.disabled = false; btn.textContent = 'Save result image'; } }
 }
 /* The flight: one wiffle ball, hit from the field at Brookside, carrying left to right as the points add up:
-   over the fence and the neighborhood, downtown, across the river, through farm country and the mountains,
+   over the fence and the neighborhood, through New York City (Times Square, Midtown, the Brooklyn Bridge, the Statue of Liberty), through farm country and the mountains,
    all the way to the beach. Drawn on a canvas 900 × 500 units across a world 6300 wide: sky, clouds and far
    ridges slide slower than the ground (parallax), the scenery is painted once into tiles, and the ball,
    hitter, water and other moving things are drawn on top each frame. s = points / 700 of the way. */
 const flyX = s => 150 + 5500*s;
 const flyY = x => { const k = Math.min(1, Math.max(0, (x-150)/700)); return 335 - 180*(1-(1-k)**2) + Math.sin((x-150)/330)*14*k; };
 const flyCam = x => Math.max(0, Math.min(5400, x-390));
-const FLY_ZONES = [[0,'On the field'],[780,'Over the fence!'],[1000,'The neighborhood'],[1640,'Downtown'],[2720,'Across the river'],[3450,'Farm country'],[4350,'The mountains'],[5150,'The beach']];
+const FLY_ZONES = [[0,'On the field'],[780,'Over the fence!'],[1000,'The neighborhood'],[1640,'Times Square'],[2000,'Midtown Manhattan'],[2720,'Brooklyn Bridge'],[3230,'Statue of Liberty'],[3450,'Farm country'],[4350,'The mountains'],[5150,'The beach']];
 const flyZone = x => FLY_ZONES.filter(z=>x>=z[0]).pop()[1];
 /* painting helpers */
 const flyLin = (g,x0,y0,x1,y1,stops) => { const l = g.createLinearGradient(x0,y0,x1,y1); stops.forEach((c,i)=>l.addColorStop(Array.isArray(c)?c[0]:i/(stops.length-1), Array.isArray(c)?c[1]:c)); return l; };
@@ -16706,6 +16706,61 @@ function flyPeak(g,r,x,y,h,hw){
   cap.push([x+hw*.2,y-h*.68],[x+hw*.1,y-h*.76],[x+2,y-h*.62],[x-hw*.08,y-h*.73],[x-hw*.2,y-h*.64],[x-hw*.24,y-h*.72]); L.slice(-2).forEach(p=>cap.push(p));
   flyShape(g,cap,flyLin(g,x-hw*.3,0,x+hw*.3,0,['#ffffff','#f1f5fc','#aab6d4']));
 }
+/* New York: the landmarks, each centred on x and standing on y */
+function flyText(g,txt,x,y,size,c){ g.fillStyle = c; g.font = `700 ${size}px Oswald, Arial, sans-serif`; g.textAlign = 'center'; g.fillText(txt,x,y); }
+/* a stack of setbacks: [half width, height] from the street up; returns the top */
+function flyStack(g,x,y,tiers,cols,win){
+  let base = y;
+  tiers.forEach(([hw,h])=>{ flyBox(g,x-hw,base-h,hw*2,h,flyLin(g,x-hw,0,x+hw,0,cols));
+    for(let wx=x-hw+4; wx<x+hw-4; wx+=7) flyBox(g,wx,base-h+4,3,h-7,win);
+    for(let wy=base-h+10; wy<base-4; wy+=11) flyBox(g,x-hw,wy,hw*2,2,'rgba(20,26,48,.28)');
+    flyBox(g,x-hw-2,base-h-3,hw*2+4,4,'#e9e2d2'); base -= h; });
+  return base;
+}
+function flyEmpire(g,x,y){
+  const top = flyStack(g,x,y,[[52,46],[40,130],[30,44],[21,26],[13,18]],['#d9cdb4','#b9ab8f','#776c5a'],'rgba(52,62,92,.75)');
+  flyShape(g,[[x-9,top],[x-6,top-20],[x+6,top-20],[x+9,top]],'#a99d86'); flyShape(g,[[x-5,top-20],[x,top-34],[x+5,top-20]],'#d8d2c4');
+  flyLine(g,x,top-30,x,top-62,'#9aa2b8',3); flyDot(g,x,top-63,3,'#ff6161');
+}
+function flyChrysler(g,x,y){
+  const top = flyStack(g,x,y,[[34,52],[25,140],[19,24]],['#e4e7ee','#aeb5c4','#6e768c'],'rgba(40,52,88,.7)');
+  [[19,0],[16,13],[13,25],[9,35],[6,44]].forEach(([hw,up])=>{ const by = top-up; g.fillStyle = flyLin(g,x-hw,0,x+hw,0,['#ffffff','#c9ced9','#7c8398']); g.beginPath(); g.moveTo(x-hw,by); g.quadraticCurveTo(x-hw,by-20,x,by-22); g.quadraticCurveTo(x+hw,by-20,x+hw,by); g.fill();
+    for(let i=-2;i<=2;i++){ const px = x+i*hw*.36; flyShape(g,[[px-2.5,by-2],[px,by-12+Math.abs(i)*2.5],[px+2.5,by-2]],'#38415c'); } });
+  flyShape(g,[[x-3,top-62],[x,top-104],[x+3,top-62]],'#dfe3ec');
+}
+function flyOneWorld(g,x,y){
+  flyBox(g,x-36,y-34,72,34,flyLin(g,x-36,0,x+36,0,['#9fb6cc','#4f6784']));
+  flyShape(g,[[x-36,y-34],[x-22,y-258],[x,y-34]],flyLin(g,0,y-258,0,y,['#e3f3ff','#8cc0e6','#4f7ea8']));
+  flyShape(g,[[x-22,y-258],[x+22,y-258],[x,y-34]],flyLin(g,0,y-258,0,y,['#a9d4f2','#5b92bd','#2f5a84']));
+  flyShape(g,[[x,y-34],[x+22,y-258],[x+36,y-34]],flyLin(g,0,y-258,0,y,['#6fa3ca','#36618c','#1f3d5e']));
+  for(let wy=y-240;wy<y-40;wy+=12) flyLine(g,x-33,wy,x+33,wy,'rgba(255,255,255,.13)',1);
+  flyBox(g,x-23,y-262,46,5,'#cfd8e6'); flyLine(g,x,y-262,x,y-312,'#dfe5ef',3); flyDot(g,x,y-313,3,'#ff6161');
+}
+/* the little wooden tank on a New York roof */
+function flyTank(g,x,y){
+  [-8,8].forEach(d=>flyLine(g,x+d,y,x+d*.7,y-10,'#2c2420',2)); flyBox(g,x-10,y-28,20,18,flyLin(g,x-10,0,x+10,0,['#a8794c','#6d4a2c']));
+  for(let i=-6;i<=6;i+=4) flyLine(g,x+i,y-28,x+i,y-10,'rgba(0,0,0,.2)',1); flyShape(g,[[x-12,y-28],[x,y-38],[x+12,y-28]],'#4b3a2e');
+}
+function flyBillboard(g,x,y,w,h,bg,lines){
+  flyDot(g,x+w/2,y+h/2,w*.85,flyRad(g,x+w/2,y+h/2,w*.3,w*.85,['rgba(255,240,200,.30)','rgba(255,240,200,0)']));
+  flyBox(g,x-3,y-3,w+6,h+6,'#171b2c'); flyBox(g,x,y,w,h,flyLin(g,x,y,x+w,y+h,bg));
+  lines.forEach(([t,size,c],i)=>flyText(g,t,x+w/2,y+h*(i+1)/(lines.length+1)+size*.36,size,c));
+  for(let i=4;i<w;i+=9){ flyDot(g,x+i,y-3,1.6,'#fff3b0'); flyDot(g,x+i,y+h+3,1.6,'#fff3b0'); }
+}
+function flyLiberty(g,x,y){
+  flyShadow(g,x,y+4,88);
+  g.fillStyle = flyLin(g,0,y-18,0,y+8,['#6fa85a','#3d6b38']); g.beginPath(); g.ellipse(x,y,86,17,0,0,7); g.fill();
+  flyShape(g,[[x-52,y-4],[x-44,y-30],[x+44,y-30],[x+52,y-4]],flyLin(g,x-52,0,x+52,0,['#c9bca4','#857a66']));
+  flyShape(g,[[x-28,y-30],[x-21,y-92],[x+21,y-92],[x+28,y-30]],flyLin(g,x-28,0,x+28,0,['#e3d8c0','#b7a98e','#776c58'])); flyBox(g,x-25,y-97,50,7,'#d8ccb4'); [-12,0,12].forEach(d=>flyBox(g,x+d-3,y-70,6,22,'#5a5142'));
+  const green = flyLin(g,x-22,0,x+22,0,['#a7ded0','#63ab98','#356f62']), b = y-97;
+  flyShape(g,[[x-19,b],[x-11,b-56],[x-8,b-66],[x+8,b-66],[x+12,b-54],[x+18,b]],green);
+  [[-10,-4],[-2,2],[7,11]].forEach(([a,c])=>flyLine(g,x+a,b-52,x+c,b-4,'rgba(20,60,52,.35)',2));
+  g.lineCap = 'round'; flyLine(g,x+7,b-60,x+23,b-98,'#63ab98',7); flyLine(g,x-8,b-58,x-18,b-40,'#63ab98',7);
+  flyShape(g,[[x-28,b-52],[x-13,b-55],[x-10,b-32],[x-24,b-30]],'#4c9080');
+  flyDot(g,x,b-76,9,green); for(let i=-3;i<=3;i++){ const a = -Math.PI/2+i*.36; flyLine(g,x+Math.cos(a)*9,b-78+Math.sin(a)*9,x+Math.cos(a)*21,b-78+Math.sin(a)*21,'#8ccbbb',2.4); }
+  flyShape(g,[[x+18,b-97],[x+30,b-97],[x+27,b-106],[x+21,b-106]],'#d8b24a');
+  flyDot(g,x+24,b-114,20,flyRad(g,x+24,b-114,2,20,['rgba(255,220,110,.85)','rgba(255,220,110,0)'])); flyShape(g,[[x+19,b-106],[x+22,b-124],[x+26,b-112],[x+29,b-119],[x+29,b-106]],'#ffcf3f');
+}
 /* everything that stands still, as [left edge, right edge, depth, painter] */
 let _flyScene = null;
 function flyScene(){
@@ -16729,19 +16784,36 @@ function flyScene(){
     g.fillStyle = flyRad(g,1600,200,8,90,['#ffffff','#cbd3e2','#8792ab']); g.beginPath(); g.ellipse(1620,218,58,44,0,0,7); g.fill(); flyShape(g,[[1562,216],[1620,156],[1678,216]],'rgba(255,255,255,.25)');
     g.fillStyle = '#1b2c5e'; g.font = '700 21px Oswald, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('HARRISON',1620,226); });
   add(760,860,7,(g,r)=>flyTree(g,r,808,432,.9));
-  /* 3 · downtown */
+  /* 3 · New York: Times Square into Midtown */
   ground(1680,2720,['#8b8f9a','#6d717d','#50545f'],['#9da1ab','#565a65'],1);
-  add(1670,2730,2,(g,r)=>{ for(let x=1690;x<2660;){ const w = 56+r()*46; flyBox(g,x,420-(110+r()*190),w,310,'rgba(96,122,170,.55)'); x += w+14; } });
-  for(let x=1700,i=0;x<2640;i++){ const w = 62+((i*37)%40), h = 105+((i*71)%150); add(x-4,x+w+30,3,(g,r)=>flyTower(g,r,x,424,w,h)); x += w+30; }
-  add(1680,2720,6,g=>{ flyBox(g,1680,436,1040,6,'#c9c9c4'); flyBox(g,1680,442,1040,44,flyLin(g,0,442,0,486,['#4c515d','#31353f'])); for(let x=1690;x<2700;x+=62) flyBox(g,x,463,32,4,'#f2c84b'); });
-  add(1680,2720,7,g=>{ for(let x=1730;x<2700;x+=190) flyLamp(g,x,440); [[1790,'#c4222f'],[2010,'#e2b01e'],[2260,'#2f62c4'],[2520,'#d9dde6']].forEach(([x,c])=>flyCar(g,x,478,c)); });
-  /* 4 · the river */
+  add(1670,2730,2,(g,r)=>{ for(let x=1690;x<2680;){ const w = 34+r()*40, h = 110+r()*150; flyBox(g,x,420-h,w,h+4,'rgba(96,122,170,.55)'); if(r()<.4) flyBox(g,x+w/2-2,420-h-22,4,22,'rgba(96,122,170,.55)'); x += w+3; } });
+  [[1692,70,190],[1775,84,235],[1872,66,170],[1950,72,205],[2150,62,150],[2390,70,175],[2468,48,128],[2620,58,168],[2682,44,120]].forEach(([x,w,h])=>add(x-4,x+w+30,3,(g,r)=>{ flyTower(g,r,x,424,w,h); if(h<200) flyTank(g,x+w*(.3+r()*.4),424-h-4); }));
+  add(1690,2040,4,g=>{ flyBillboard(g,1700,262,54,74,['#ff5a5a','#a3122b'],[['BWB',22,'#fff'],['LIVE',16,'#ffe27a']]);
+    flyBillboard(g,1782,218,70,44,['#1b1f4a','#3b47a8'],[['PLAY BALL',17,'#7ef2ff']]);
+    flyBillboard(g,1786,292,62,86,['#ffd23f','#e8860c'],[['WIFFLE',18,'#1b1200'],['BALL',24,'#1b1200'],['EST. 2012',11,'#1b1200']]);
+    flyBillboard(g,1877,286,56,56,['#0e7d5a','#053b30'],[['15-0',22,'#fff']]);
+    flyBillboard(g,1956,250,60,96,['#7a2bd6','#2b0e63'],[['SEE',17,'#fff'],['THE',17,'#fff'],['SHOW',20,'#ffd35c']]); });
+  add(2030,2110,3.5,g=>flyChrysler(g,2072,424));
+  add(2240,2360,3.6,g=>flyEmpire(g,2296,424));
+  add(2520,2610,3.6,g=>flyOneWorld(g,2564,424));
+  add(1680,2720,6,g=>{ flyBox(g,1680,436,1040,6,'#c9c9c4'); flyBox(g,1680,442,1040,44,flyLin(g,0,442,0,486,['#4c515d','#31353f'])); for(let x=1690;x<2700;x+=62) flyBox(g,x,463,32,4,'#f2c84b'); for(let y=446;y<484;y+=9) flyBox(g,1968,y,54,5,'#e8e6de'); });
+  add(1680,2720,7,g=>{ for(let x=1730;x<2700;x+=190) flyLamp(g,x,440); [[1760,478],[1880,462],[2120,478],[2210,464],[2400,478],[2600,462]].forEach(([x,y])=>{ flyCar(g,x,y,'#f7c21b'); flyBox(g,x+28,y-32,12,5,'#fff'); for(let i=0;i<6;i++) flyBox(g,x+10+i*7,y-13,4,3,'#15171d'); }); });
+  /* 4 · the East River: the Brooklyn Bridge, then the Statue of Liberty */
   add(2720,3450,2,g=>{ flyBox(g,2718,398,734,102,flyLin(g,0,398,0,500,['#9cc8e4','#4d86b8','#27527f','#1c3c62'])); });
-  add(2720,3450,3,g=>{ g.lineCap = 'butt'; [2890,3270].forEach(x=>{ g.globalAlpha=.25; flyBox(g,x,436,26,58,'#7a2c1c'); g.globalAlpha=1; });
-    [0,1].forEach(k=>{ g.strokeStyle = k?'#d85b3a':'#7d2e20'; g.lineWidth = k?5:8; g.beginPath(); g.moveTo(2715,392); g.quadraticCurveTo(2820,372,2902,215); g.quadraticCurveTo(3090,520,3282,215); g.quadraticCurveTo(3364,372,3455,392); g.stroke(); });
-    for(let x=2920;x<3270;x+=17){ const t=(x-2902)/380, y = 215*(1-t)**2+520*2*(1-t)*t*.98+215*t*t; flyLine(g,x,y,x,398,'#b9492f',1.6); }
-    [2890,3270].forEach(x=>{ flyBox(g,x,205,26,232,flyLin(g,x,0,x+26,0,['#f0764f','#c24a2d','#7d2e20'])); [235,285,340].forEach(y=>flyBox(g,x+6,y,14,26,'#8a3423')); flyBox(g,x-5,200,36,9,'#e8694a'); flyBox(g,x-7,430,40,14,flyLin(g,0,430,0,444,['#b9bdc6','#676d7a'])); });
-    flyBox(g,2715,392,740,9,flyLin(g,0,392,0,401,['#e8694a','#8a3423'])); flyBox(g,2715,401,740,5,'#4d2b25'); });
+  add(2720,3450,2.5,(g,r)=>{ for(let x=2725;x<3440;){ const w = 18+r()*30, h = 22+r()*66; flyBox(g,x,400-h,w,h,'rgba(80,104,152,.42)'); x += w+2; } });
+  add(2715,3250,3,g=>{ const top = 222, deck = 392, T = [2850,3100];
+    g.globalAlpha = .25; T.forEach(x=>flyBox(g,x-24,442,48,52,'#6b5540')); g.globalAlpha = 1;
+    const cable = (x0,y0,cx,cy,x1,y1) => { g.strokeStyle = '#3f3a36'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x0,y0); g.quadraticCurveTo(cx,cy,x1,y1); g.stroke();
+      for(let i=1;i<16;i++){ const t = i/16, px = (1-t)**2*x0+2*(1-t)*t*cx+t*t*x1, py = (1-t)**2*y0+2*(1-t)*t*cy+t*t*y1; flyLine(g,px,py,px,deck,'rgba(70,62,56,.75)',1.2); } };
+    cable(2718,deck-4,2790,370,T[0],top+12); cable(T[0],top+12,2975,520,T[1],top+12); cable(T[1],top+12,3160,370,3240,deck-4);
+    T.forEach(x=>{ [[-34,-6],[34,6]].forEach(([d,e])=>{ flyLine(g,x+d*.5,top+10,x+d*3,deck,'rgba(70,62,56,.6)',1); flyLine(g,x+e,top+30,x+d*2,deck,'rgba(70,62,56,.6)',1); });
+      flyShape(g,[[x-30,440],[x-26,top],[x+26,top],[x+30,440]],flyLin(g,x-30,0,x+30,0,['#cbb08a','#a78963','#6b5238']));
+      for(let y=top+10;y<438;y+=9) flyLine(g,x-28,y,x+28,y,'rgba(60,40,24,.22)',1);
+      [-13,13].forEach(d=>{ g.fillStyle = '#4a3a30'; g.beginPath(); g.moveTo(x+d-8,deck-2); g.lineTo(x+d-8,top+52); g.quadraticCurveTo(x+d-8,top+32,x+d,top+24); g.quadraticCurveTo(x+d+8,top+32,x+d+8,top+52); g.lineTo(x+d+8,deck-2); g.fill(); });
+      flyBox(g,x-31,top-9,62,11,'#d9c29c'); flyBox(g,x-27,top-14,54,6,'#b89a72'); flyLine(g,x,top-14,x,top-36,'#555',2); flyShape(g,[[x,top-36],[x+18,top-31],[x,top-26]],'#c4222f');
+      flyBox(g,x-36,432,72,14,flyLin(g,0,432,0,446,['#b9bdc6','#676d7a'])); });
+    flyBox(g,2715,deck,530,10,flyLin(g,0,deck,0,deck+10,['#8d8478','#4d463f'])); for(let x=2718;x<3242;x+=12) flyLine(g,x,deck+10,x+6,deck+17,'#4d463f',1.6); flyBox(g,2715,deck+16,530,3,'#4d463f'); });
+  add(3240,3440,4,g=>flyLiberty(g,3336,442));
   add(2690,2760,4,(g,r)=>{ for(let i=0;i<26;i++) flyDot(g,2712+r()*30,420+r()*70,5+r()*9,['#7d8290','#5c616e','#969ba8'][i%3]); });
   /* 5 · farm country */
   ground(3450,4380,['#cdae54','#a88a3c','#7d6530'],['#e0c46b','#8f7232'],2);
@@ -16819,7 +16891,7 @@ function flyLive(g,cam,t){
   const glints = (x0,x1,y0,y1,k,c) => { for(let i=0;i<k;i++){ const x = x0+((i*131.7)%(x1-x0)), y = y0+((i*37.3)%(y1-y0)); if(!on(x,30)) continue; const q = Math.max(0,Math.sin(t*2+i*1.9)); g.globalAlpha = q*.75; flyBox(g,x+Math.sin(t+i)*5,y,8+((i*7)%18)*q,1.8,c); } g.globalAlpha = 1; };
   glints(2722,3430,410,495,90,'#eaf6ff'); glints(5200,6260,384,440,110,'#ffe2b0');
   if(on(5200,1200)) for(let i=0;i<2;i++){ const k = (t*.28+i*.5)%1; g.strokeStyle = `rgba(255,255,255,${.85*Math.sin(k*Math.PI)})`; g.lineWidth = 2+3*k; g.beginPath(); g.moveTo(5200,424+k*16); g.quadraticCurveTo(5520,436+k*16+Math.sin(t)*3,5900,440+k*18); g.quadraticCurveTo(6100,438+k*16,6320,430+k*14); g.stroke(); }
-  [[2800,452,'#c4222f'],[3120,472,'#f2c230'],[3370,446,'#2f62c4']].forEach(([x,y,c],i)=>{ if(!on(x,60)) return; const bx = x+Math.sin(t*.25+i)*22, by = y+Math.sin(t*1.7+i)*2.5;
+  [[2775,466,'#c4222f'],[2975,474,'#f2c230'],[3200,462,'#2f62c4']].forEach(([x,y,c],i)=>{ if(!on(x,60)) return; const bx = x+Math.sin(t*.25+i)*22, by = y+Math.sin(t*1.7+i)*2.5;
     g.globalAlpha=.3; flyShape(g,[[bx-30,by+14],[bx+30,by+14],[bx+4,by+46]],'#dce9f5'); g.globalAlpha=1;
     flyShape(g,[[bx-38,by],[bx+38,by],[bx+26,by+14],[bx-24,by+14]],'#f4f1e8'); flyBox(g,bx-30,by+8,60,3,c); flyLine(g,bx,by,bx,by-58,'#5a4030',2.5); flyShape(g,[[bx+3,by-56],[bx+34,by-8],[bx+3,by-8]],flyLin(g,bx,0,bx+34,0,['#ffffff','#cdd6e2'])); flyShape(g,[[bx-3,by-48],[bx-28,by-8],[bx-3,by-8]],c); });
   if(on(4042,80)){ g.save(); g.translate(4042,250); g.rotate(t*1.6); for(let i=0;i<10;i++){ g.rotate(Math.PI/5); flyShape(g,[[0,0],[46,-9],[48,5]],i%2?'#eef1f6':'#c6ccd8'); } flyDot(g,0,0,7,'#39425c'); g.restore(); }
