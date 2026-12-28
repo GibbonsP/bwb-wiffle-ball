@@ -978,13 +978,18 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 @media (prefers-reduced-motion:reduce){.archero.marquee::before,.archero.marquee::after,.b0slot.next,.arc-grid .gcell.correct,.arc-statpad .sprow.tiered{animation:none}}
 .ctform.foul{animation:hlshake .4s}
 .ctfly{position:relative;overflow:hidden;border-radius:14px;border:2px solid rgba(242,194,48,.55);background:#02030d;box-shadow:0 10px 24px #0007}
-.ctfly svg{display:block;width:100%;height:auto;aspect-ratio:9/5}
+.ctfly svg{display:block;width:100%;height:auto;aspect-ratio:9/5}.ctf-view{position:relative}
+.ctf-bar{position:relative;height:10px;background:#0008}.ctf-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#35c274,#f2c230)}
+.ctf-bar b{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:2px solid #f2c230;box-sizing:border-box}.ctf-bar em{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+.ctf-ad{font:700 22px "Oswald",sans-serif;text-anchor:middle;fill:#1b2c5e;letter-spacing:2px}.ctf-ban{font:700 24px "Oswald",sans-serif;text-anchor:middle;fill:#c4222f;letter-spacing:2px}
+.ctf-mill{animation:ctfspin 4s linear infinite}@keyframes ctfspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ctf-mill{animation:none}}
 .ctfly #flyTrail{stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-dasharray:2 24;opacity:.85}
 .ctf-mark circle{fill:#0b0f26;stroke:#fff;stroke-width:5;opacity:.6}.ctf-mark path{stroke:#fff;stroke-width:3;opacity:.45}.ctf-mark text{font:700 30px "Oswald",sans-serif;letter-spacing:2px;text-anchor:middle;fill:#fff;opacity:.75;paint-order:stroke;stroke:#0b0f26;stroke-width:6px}
 .ctf-mark.on circle{fill:#ffd35c;stroke:#ffd35c;opacity:1}.ctf-mark.on text{fill:#ffd35c;opacity:1}
 .ctf-num{font:700 30px "Oswald",sans-serif;text-anchor:middle;fill:#fff}.ctf-sign{font:700 26px "Oswald",sans-serif;text-anchor:middle;fill:#ffd35c;letter-spacing:4px}
 .ctf-zone,.ctf-pts{position:absolute;top:10px;padding:5px 12px;border-radius:20px;background:#000a;font:700 .85rem "Oswald",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff}
-.ctf-zone{left:10px}.ctf-pts{right:10px;color:#ffd35c}.ctfly .ctf-pts{top:auto;bottom:10px}
+.ctf-zone{left:10px}.ctf-pts{right:10px;color:#ffd35c}.ctfly .ctf-pts{top:10px}
 @media (max-width:480px){.ctf-zone,.ctf-pts{font-size:.68rem;top:6px;padding:3px 9px}.ctf-zone{left:6px}.ctf-pts{right:6px}}
 .ctsay{min-height:1.4em;margin:8px 0 6px;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem;letter-spacing:.02em;color:#ff8a8a}
 .ctfouls{display:flex;flex-wrap:wrap;gap:6px}.ctfouls span{padding:3px 10px;border-radius:999px;background:rgba(212,44,60,.28);border:1px solid rgba(255,138,138,.5);font-size:.76rem;text-decoration:line-through}
@@ -16611,50 +16616,84 @@ async function downloadBrookCard(pz){
     }, 'image/png');
   }catch(e){ if(btn){ btn.disabled = false; btn.textContent = 'Save result image'; } }
 }
-/* The flight: one wiffle ball, hit from the field at Brookside, climbing as the points add up: over the fence,
-   across the city, through the clouds and into space. The camera follows the ball through one big drawing
-   (3000 × 1400); the finished game pulls back to show the whole shot. s = points / 700 along the path. */
-const FLY_P = [[150,1150],[900,800],[1800,350],[2830,150]];
-const flyPt = t => [0,1].map(k=>(1-t)**3*FLY_P[0][k] + 3*(1-t)**2*t*FLY_P[1][k] + 3*(1-t)*t*t*FLY_P[2][k] + t**3*FLY_P[3][k]);
-const flyZone = ([x,y]) => y<330 ? 'Outer space' : y<620 ? 'Above the clouds' : x>950 ? 'Over the city' : x>760 ? 'Over the fence!' : x>430 ? 'Deep outfield' : 'On the field';
+/* The flight: one wiffle ball, hit from the field at Brookside, sailing left to right as the points add up:
+   over the fence and the neighborhood, downtown, across the river, through farm country and the mountains,
+   all the way to the beach. The camera follows it along one long drawing (6200 wide, ground at y=600);
+   s = points / 700 of the way. */
+const flyX = s => 196 + 5500*s;
+const flyY = x => { const k = Math.min(1, Math.max(0, (x-196)/640)); return 480 - 215*(1-(1-k)**2) + Math.sin((x-196)/300)*16*k; };
+const FLY_ZONES = [[0,'On the field'],[780,'Over the fence!'],[1000,'The neighborhood'],[1640,'Downtown'],[2740,'Across the river'],[3450,'Farm country'],[4350,'The mountains'],[5150,'The beach']];
+const flyZone = x => FLY_ZONES.filter(z=>x>=z[0]).pop()[1];
 let _flyWorld = null;
 function flyWorld(){
   if(_flyWorld) return _flyWorld;
-  const rng = mulberry32(2012), r = (a,b)=>a+rng()*(b-a), n = v=>Math.round(v);
+  const rng = mulberry32(2012), r = (a,b)=>a+rng()*(b-a), n = v=>Math.round(v), pick = a=>a[Math.floor(rng()*a.length)];
   const many = (k,f)=>Array.from({length:k},(_,i)=>f(i)).join('');
-  const stars = many(260,()=>{ const y = r(-380,720); return `<circle cx="${n(r(0,3000))}" cy="${n(y)}" r="${r(1,3.2).toFixed(1)}" fill="#fff" opacity="${(y<420?r(.5,1):r(.1,.45)).toFixed(2)}"/>`; });
-  const cloud = (x,y,k,o)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#fff" opacity="${o}"><ellipse cx="0" cy="0" rx="120" ry="34"/><ellipse cx="-40" cy="-24" rx="62" ry="40"/><ellipse cx="34" cy="-32" rx="72" ry="50"/></g>`;
-  /* the city keeps under the ball's path */
-  const roof = x => { let t=0; while(t<1 && flyPt(t)[0]<x) t+=.01; return flyPt(t)[1]; };
-  const block = (x,w,h,fill,lit)=>`<rect x="${x}" y="${1260-h}" width="${w}" height="${h}" fill="${fill}"/>`
-    + many(Math.floor((h-20)/34), j=>many(Math.floor((w-14)/28), i=>rng()<lit?`<rect x="${x+12+i*28}" y="${1260-h+16+j*34}" width="12" height="16" fill="#ffd978" opacity="${r(.55,1).toFixed(2)}"/>`:''));
-  let back='', city='';
-  for(let x=930;x<2960;x+=n(r(95,150))){ const h = Math.min(r(180,420), 1260-roof(x+60)-130); back += `<rect x="${x}" y="${n(1260-h-60)}" width="${n(r(80,130))}" height="${n(h+60)}" fill="#27346a" opacity=".75"/>`; }
-  for(let x=990;x<2940;){ const w = n(r(80,150)), h = n(Math.max(110, Math.min(r(150,520), 1260-roof(x+w)-190))); city += block(x,w,h,['#141c3d','#1b2550','#101732'][n(r(0,2))],.42); if(rng()<.3) city += `<path d="M${x+w/2} ${1260-h}v-60" stroke="#141c3d" stroke-width="7"/><circle cx="${x+w/2}" cy="${1198-h}" r="7" fill="#ff5a5a"/>`; x += w+n(r(8,34)); }
-  const fans = many(190,()=>`<circle cx="${n(r(0,640))}" cy="${n(r(1150,1215))}" r="9" fill="${['#e8dcc0','#c4222f','#4a6fd0','#f2c230','#7ec8a0'][n(r(0,4))]}"/>`);
-  const tree = x=>`<rect x="${x-7}" y="1205" width="14" height="55" fill="#4a3320"/><circle cx="${x}" cy="1192" r="40" fill="#1f5c38"/><circle cx="${x-22}" cy="1212" r="26" fill="#246a40"/>`;
-  const marks = CUTS_TIERS.slice(1).map(([pts,name])=>{ const [x,y] = flyPt(pts/700); return `<g class="ctf-mark" data-at="${pts}" transform="translate(${n(x)} ${n(y)})"><circle r="11"/><path d="M0 0v62"/><text y="94">${name.toUpperCase()}</text></g>`; }).join('');
-  _flyWorld = `<defs><linearGradient id="flySky" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="1260">
-      <stop offset="0" stop-color="#02030d"/><stop offset=".36" stop-color="#0c1240"/><stop offset=".62" stop-color="#2d4890"/><stop offset=".83" stop-color="#7d6fb4"/><stop offset="1" stop-color="#f6a366"/></linearGradient></defs>
-    <rect x="-100" y="-420" width="3200" height="1700" fill="url(#flySky)"/>${stars}
-    <circle cx="2920" cy="70" r="150" fill="#e9e6da"/><circle cx="2870" cy="40" r="30" fill="#cfcbbd"/><circle cx="2950" cy="130" r="22" fill="#cfcbbd"/><circle cx="2975" cy="30" r="15" fill="#cfcbbd"/>
-    <g transform="translate(2330 110)"><circle r="66" fill="#d9734f"/><path d="M-62 -16 Q0 4 62 -20 M-60 22 Q0 40 58 16" stroke="#b4543a" stroke-width="12" fill="none"/><ellipse rx="118" ry="24" fill="none" stroke="#f2c230" stroke-width="10" transform="rotate(-16)"/></g>
-    <g transform="translate(1900 250) rotate(-22)"><rect x="-22" y="-16" width="44" height="32" rx="5" fill="#cfd6e6"/><rect x="-96" y="-11" width="66" height="22" fill="#3f6fd0"/><rect x="30" y="-11" width="66" height="22" fill="#3f6fd0"/></g>
-    <g transform="translate(1270 330) rotate(38)"><path d="M0 -60 C26 -30 26 20 16 46 H-16 C-26 20 -26 -30 0 -60Z" fill="#eef1f8"/><circle cy="-12" r="11" fill="#4a8fd0"/><path d="M-16 24 L-38 56 L-14 46 M16 24 L38 56 L14 46" fill="#c4222f"/><path d="M-10 50 L0 92 L10 50Z" fill="#ffb02e"/></g>
-    ${cloud(1420,640,1.1,.75)}${cloud(1960,560,1.4,.6)}${cloud(2560,520,1.2,.55)}${cloud(620,620,.9,.55)}${cloud(2320,820,.8,.4)}${cloud(150,780,.7,.45)}
-    ${back}${city}
-    <rect x="-100" y="1130" width="760" height="130" fill="#20305e"/>${fans}
-    <path d="M70 1150V880" stroke="#8d99bb" stroke-width="10"/><rect x="24" y="840" width="94" height="50" rx="6" fill="#2a3566" stroke="#8d99bb" stroke-width="4"/>${many(8,i=>`<circle cx="${40+(i%4)*21}" cy="${854+Math.floor(i/4)*22}" r="7" fill="#fff2a8"/>`)}
-    <rect x="-100" y="1218" width="885" height="182" fill="#2f8f4a"/>${many(8,i=>`<rect x="${-100+i*110}" y="1218" width="55" height="182" fill="#38a056"/>`)}
-    <rect x="785" y="1246" width="2300" height="154" fill="#171c31"/><path d="M800 1320H3000" stroke="#f2c230" stroke-width="7" stroke-dasharray="46 40" opacity=".7"/>
-    <ellipse cx="110" cy="1262" rx="105" ry="22" fill="#b47c4a"/>
-    <rect x="742" y="1150" width="44" height="110" fill="#1d5c34"/><rect x="736" y="1140" width="56" height="16" rx="4" fill="#ffd35c"/><text x="764" y="1205" class="ctf-sign" transform="rotate(-90 764 1205)">BWB</text>
-    ${tree(840)}${tree(915)}
-    ${marks}`;
-  return _flyWorld;
+  const rect = (x,y,w,h,f,x2='')=>`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${f}" ${x2}/>`;
+  const circ = (x,y,rad,f,x2='')=>`<circle cx="${n(x)}" cy="${n(y)}" r="${n(rad)}" fill="${f}" ${x2}/>`;
+  const poly = (pts,f,x2='')=>`<path d="M${pts}Z" fill="${f}" ${x2}/>`;
+  const cloud = (x,y,k)=>`<g transform="translate(${n(x)} ${n(y)}) scale(${k.toFixed(2)})" fill="#fff" opacity=".8"><ellipse rx="90" ry="26"/><ellipse cx="-28" cy="-18" rx="46" ry="30"/><ellipse cx="26" cy="-24" rx="52" ry="36"/></g>`;
+  const oak = (x,k=1)=>`<g transform="translate(${n(x)} 600) scale(${k.toFixed(2)})">${rect(-6,-46,12,46,'#6b4a2a')}${circ(0,-66,34,'#2f7d46')}${circ(-22,-48,23,'#368a50')}${circ(22,-50,22,'#2a7040')}</g>`;
+  const pine = (x,k=1)=>`<g transform="translate(${n(x)} 600) scale(${k.toFixed(2)})">${rect(-5,-20,10,20,'#5b3d22')}${poly('-34 -18L0 -74L34 -18','#1f5c3d')}${poly('-27 -52L0 -104L27 -52','#246a46')}</g>`;
+  const house = x=>{ const w = r(84,112), h = r(54,78), wall = pick(['#e8dcc0','#b9d3ea','#e3a89b','#c9dfb5','#f0e2a0']), roof = pick(['#8c3b32','#3d4a6b','#5a3d2e']);
+    return rect(x,600-h,w,h,wall) + poly(`${n(x-10)} ${n(600-h)}L${n(x+w/2)} ${n(600-h-46)}L${n(x+w+10)} ${n(600-h)}`,roof) + rect(x+w/2-10,600-32,20,32,'#6b4a2a') + rect(x+10,600-h+14,20,18,'#fff5bf') + rect(x+w-30,600-h+14,20,18,'#fff5bf'); };
+  const tower = (x,w,h)=>{ const f = pick(['#2b3a67','#3b4a7d','#22305a','#55608c']); return rect(x,600-h,w,h,f) + many(Math.floor((h-16)/28), j=>many(Math.floor((w-10)/22), i=>rng()<.55?rect(x+9+i*22,600-h+12+j*28,10,14,'#ffe08a'):'')) + (rng()<.3?rect(x+w/2-3,600-h-34,6,34,f):''); };
+  /* sky: the day gets later the farther the ball goes */
+  let w = `<defs><linearGradient id="flySky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="6200" y2="0">
+      <stop offset="0" stop-color="#4aa6e8"/><stop offset=".3" stop-color="#5b9be0"/><stop offset=".55" stop-color="#7fc0ee"/><stop offset=".78" stop-color="#8f7fc4"/><stop offset="1" stop-color="#f2895a"/></linearGradient>
+    <linearGradient id="flyGlow" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ffe9c4" stop-opacity=".75"/></linearGradient></defs>
+    ${rect(-100,100,6500,600,'url(#flySky)')}${rect(-100,100,6500,500,'url(#flyGlow)')}
+    ${circ(330,235,34,'#fff1a8')}${circ(330,235,54,'#fff1a8','opacity=".25"')}`;
+  for(let x=120;x<6200;x+=r(260,420)) w += cloud(x, r(185,330), r(.5,1.05));
+  /* far hills all the way along */
+  let hills = 'M-100 600'; for(let x=-100;x<=5200;x+=260) hills += `Q${x+130} ${n(r(440,520))} ${x+260} ${n(r(540,575))}`;
+  w += `<path d="${hills}V600Z" fill="#4f7f8c" opacity=".55"/>`;
+  /* birds, a balloon, a blimp and a banner plane */
+  const bird = (x,y)=>`<path d="M${x} ${y}q10 -10 18 0q8 -10 18 0" stroke="#1c2440" stroke-width="3.500" fill="none"/>`;
+  w += bird(1180,230)+bird(1225,255)+bird(1150,265)+bird(3700,210)+bird(3748,232)+bird(5300,330)+bird(5345,312);
+  w += `<g transform="translate(1520 225)"><ellipse rx="46" ry="54" fill="#d9363e"/><ellipse rx="18" ry="54" fill="#f2c230"/><path d="M-22 46L-10 80M22 46L10 80" stroke="#4a3320" stroke-width="3"/>${rect(-13,78,26,18,'#8a5a2c')}</g>
+    <g transform="translate(2420 215)"><ellipse rx="94" ry="33" fill="#dfe4f0"/>${poly('-84 0L-118 -30L-68 -16','#c4222f')}${poly('-84 0L-118 30L-68 16','#c4222f')}${rect(-20,28,42,14,'#3d4a6b')}<text y="9" class="ctf-ad">BWB</text></g>
+    <g transform="translate(3960 205)"><path d="M0 0h70l26 10l-26 10H0L-16 -8h14Z" fill="#c4222f"/>${rect(30,-16,14,46,'#8c1d28')}<path d="M-16 8h-30" stroke="#444" stroke-width="2"/>${rect(-216,-8,170,32,'#fff')}<text x="-131" y="15" class="ctf-ban">PLAY BALL!</text></g>`;
+  /* 1 · the field */
+  w += rect(-100,520,720,80,'#20305e') + many(170,()=>circ(r(-20,600),r(530,592),7,pick(['#e8dcc0','#c4222f','#4a6fd0','#f2c230','#7ec8a0'])));
+  w += `<path d="M62 600V300" stroke="#8d99bb" stroke-width="9"/>${rect(22,262,82,44,'#2a3566','rx="6" stroke="#8d99bb" stroke-width="3"')}${many(8,i=>circ(37+(i%4)*18,274+Math.floor(i/4)*19,6,'#fff2a8'))}`;
+  w += rect(742,500,44,100,'#1d5c34') + rect(736,492,56,14,'#ffd35c','rx="4"') + `<text x="764" y="555" class="ctf-sign" transform="rotate(-90 764 555)">BWB</text>`;
+  /* 2 · the neighborhood */
+  for(let x=830;x<1520;x+=r(150,185)){ w += house(x) + oak(x+142, r(.7,1)); }
+  w += `<path d="M1575 600L1600 420M1645 600L1620 420M1588 520H1632" stroke="#7a86a8" stroke-width="8" fill="none"/><ellipse cx="1610" cy="398" rx="56" ry="40" fill="#cfd6e6"/><text x="1610" y="406" class="ctf-ad">HARRISON</text>`;
+  /* 3 · downtown */
+  for(let x=1690;x<2690;){ const tw = r(70,120); w += tower(x, tw, r(120,265)); x += tw+r(6,24); }
+  /* 4 · the river and its bridge */
+  w += rect(2720,585,720,100,'#2f6fb5');
+  w += `<path d="M2720 560H3440" stroke="#b4432f" stroke-width="14"/><path d="M2720 550Q2820 540 2900 390Q3080 640 3260 390Q3340 540 3440 550" stroke="#d9573c" stroke-width="7" fill="none"/>${many(15,i=>`<path d="M${2940+i*20} 560v-${n(70*Math.pow((i-7)/8,2)+14)}" stroke="#d9573c" stroke-width="3"/>`)}${rect(2888,385,24,215,'#d9573c')}${rect(3248,385,24,215,'#d9573c')}`;
+  w += [2790,3100,3350].map(x=>`<g transform="translate(${x} 612)">${poly('-36 0H36L24 16H-24','#f4f1e8')}<path d="M0 0V-48" stroke="#4a3320" stroke-width="3"/>${poly('3 -46L32 -8H3','#fff')}${poly('-3 -40L-26 -8H-3','#f2c230')}</g>`).join('');
+  w += many(40,()=>`<path d="M${n(r(2730,3420))} ${n(r(606,646))}h${n(r(16,40))}" stroke="#bfe0ff" stroke-width="3" opacity=".6"/>`);
+  /* 5 · farm country */
+  w += rect(3440,540,900,60,'#d9b64c') + many(46,i=>`<path d="M${3450+i*20} 600l-14 -58" stroke="#b8922f" stroke-width="4"/>`);
+  w += rect(3600,500,140,100,'#b4332c') + poly('3588 500L3620 452H3720L3752 500','#6d1f1c') + rect(3645,536,50,64,'#f4e6cf') + `<path d="M3645 536l50 64M3695 536l-50 64" stroke="#b4332c" stroke-width="5"/>` + rect(3766,440,48,160,'#c9ced9') + `<path d="M3766 442q24 -40 48 0z" fill="#8d96a8"/>`;
+  w += `<path d="M4020 600L4040 440L4060 600" stroke="#7a86a8" stroke-width="7" fill="none"/><g transform="translate(4040 440)"><g class="ctf-mill">${many(8,i=>`<path d="M0 0L12 -52L-4 -54Z" fill="#e8ecf4" transform="rotate(${i*45})"/>`)}</g>${circ(0,0,9,'#3d4a6b')}</g>`;
+  w += [3500,3900,4140,4215].map(x=>`<g transform="translate(${x} 578)"><ellipse rx="28" ry="17" fill="#fff"/><ellipse cx="-7" cy="-3" rx="10" ry="8" fill="#222"/>${circ(30,-9,11,'#fff')}${rect(-18,12,6,14,'#333')}${rect(12,12,6,14,'#333')}</g>`).join('');
+  w += oak(3470,1.1)+oak(4290,.9);
+  /* 6 · the mountains */
+  [[4320,260,230],[4560,320,280],[4830,240,250],[5040,200,190]].forEach(([x,h,hw])=>{ w += poly(`${x-hw} 600L${x} ${600-h}L${x+hw} 600`,'#56628a') + poly(`${x-hw*.28} ${600-h*.72}L${x} ${600-h}L${x+hw*.28} ${600-h*.72}L${x+hw*.1} ${600-h*.77}L${x} ${600-h*.68}L${x-hw*.12} ${600-h*.77}`,'#fff'); });
+  for(let x=4380;x<5120;x+=r(38,70)) w += pine(x, r(.6,1.15));
+  /* 7 · the beach */
+  w += rect(5120,560,1200,45,'#2a86b8') + many(50,()=>`<path d="M${n(r(5130,6190))} ${n(r(565,598))}h${n(r(14,38))}" stroke="#d6f2ff" stroke-width="3" opacity=".7"/>`);
+  w += circ(5920,520,66,'#ffd35c') + rect(5830,566,370,30,'#2a86b8','opacity=".85"');
+  w += `<path d="M5120 650V600Q5500 576 6000 590T6300 586V650Z" fill="#f0d79a"/>`;
+  const palm = (x,k)=>`<g transform="translate(${x} 605) scale(${k})"><path d="M0 0Q14 -70 -2 -130" stroke="#8a5a2c" stroke-width="13" fill="none"/>${[-160,-115,-70,-25,20].map(a=>`<path d="M0 0Q38 -20 76 8Q38 -4 0 0Z" fill="#2f8f4a" transform="translate(-2 -130) rotate(${a})"/>`).join('')}${circ(2,-122,8,'#6b3a14')}</g>`;
+  w += palm(5230,1)+palm(5310,.75)+palm(5800,.9);
+  w += poly('5440 600L5458 440H5498L5516 600','#f4f1e8') + rect(5451,500,54,26,'#d9363e') + rect(5455,414,46,28,'#2a3566') + circ(5478,428,9,'#fff2a8') + poly('5450 416L5478 386L5506 416','#d9363e');
+  w += `<g transform="translate(5640 604)">${poly('-58 -46Q0 -92 58 -46Z','#d9363e')}<path d="M0 -68V8" stroke="#eee" stroke-width="5"/>${rect(-60,6,40,10,'#3f6fd0')}</g>`;
+  /* the ground in front */
+  w += rect(-100,600,885,60,'#38a056') + many(9,i=>rect(-100+i*100,600,50,60,'#2f8f4a')) + `<ellipse cx="110" cy="604" rx="100" ry="14" fill="#b47c4a"/>`;
+  w += rect(785,600,905,60,'#4f9c55') + rect(785,618,905,22,'#59606e') + rect(1690,600,1030,60,'#3a4152') + `<path d="M800 629H2720" stroke="#f2c230" stroke-width="4" stroke-dasharray="30 26"/>` + rect(3440,600,900,60,'#8a6a32') + rect(4340,600,780,60,'#2b5c3a');
+  /* the ranks, marked along the flight */
+  w += CUTS_TIERS.slice(1).map(([pts,name])=>{ const x = flyX(pts/700); return `<g class="ctf-mark" data-at="${pts}" transform="translate(${n(x)} ${n(flyY(x))})"><circle r="10"/><path d="M0 0v46"/><text y="74">${name.toUpperCase()}</text></g>`; }).join('');
+  return (_flyWorld = w);
 }
 /* the hitter: cap, jersey, and the skinny yellow wiffle bat */
-const flyBatter = () => `<g transform="translate(92 1262)">
+const flyBatter = () => `<g transform="translate(92 600)">
     <path d="M-6 -70 L-26 0 M8 -70 L30 0" stroke="#e8e8ee" stroke-width="17" stroke-linecap="round" fill="none"/>
     <path d="M-34 2h18 M24 2h18" stroke="#111726" stroke-width="12" stroke-linecap="round"/>
     <path d="M-24 -134 Q0 -146 22 -134 L14 -66 H-14Z" fill="#c4222f"/><text x="0" y="-92" class="ctf-num">15</text>
@@ -16663,40 +16702,39 @@ const flyBatter = () => `<g transform="translate(92 1262)">
   </g>`;
 const flyBall = `<g id="flyBall"><circle r="22" fill="#fff" stroke="#b9c2d6" stroke-width="3"/><path d="M-13 -8 Q-4 -14 6 -15 M-16 2 Q-6 -3 8 -4 M-13 12 Q-4 8 5 8" stroke="#8792ad" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
 function cutsFlight(total){
-  return `<div class="ctfly" id="ctFly"><svg viewBox="0 900 900 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${total} of 700 points: the ball’s flight">
+  return `<div class="ctfly" id="ctFly"><div class="ctf-view"><svg viewBox="0 150 900 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${total} of 700 points: the ball’s flight">
       ${flyWorld()}<path id="flyTrail" fill="none"/>${flyBatter()}${flyBall}</svg>
-    <span class="ctf-zone" id="flyZone"></span><span class="ctf-pts" id="flyPts"></span></div>`;
+    <span class="ctf-zone" id="flyZone"></span><span class="ctf-pts" id="flyPts"></span></div>
+    <div class="ctf-bar" aria-hidden="true">${CUTS_TIERS.slice(1).map(([p])=>`<em style="left:${p/7}%"></em>`).join('')}<i id="flyFill"></i><b id="flyDot"></b></div></div>`;
 }
-/* place the ball at `pts`; `wide` (0 to 1) pulls the camera back to the whole flight */
-function flyDraw(pts, wide){
+/* place the ball at `pts`; `hop` lifts it mid-swing so each hit flies its own arc */
+function flyDraw(pts, hop){
   const box = document.getElementById('ctFly'); if(!box) return false;
-  const svg = box.querySelector('svg'), t = Math.max(0, Math.min(1, pts/700)), [x,y] = flyPt(t);
-  const mix = (a,b)=>a+(b-a)*(wide||0), w = mix(900,3000), h = w*5/9;
-  svg.setAttribute('viewBox', `${mix(Math.max(0,Math.min(2100,x-400)),0)} ${mix(Math.max(-100,Math.min(900,y-260)),-267)} ${w} ${h}`);
-  const spin = t*2400;
-  svg.querySelector('#flyBall').setAttribute('transform', t ? `translate(${x} ${y}) scale(${mix(1,2.2)}) rotate(${spin})` : `translate(196 1142)`);
-  svg.querySelector('#flyTrail').setAttribute('d', t ? 'M'+Array.from({length:61},(_,i)=>flyPt(t*i/60).map(Math.round).join(' ')).join('L') : '');
+  const svg = box.querySelector('svg'), t = Math.max(0, Math.min(1, pts/700)), x = flyX(t), y = flyY(x)-(hop||0);
+  svg.setAttribute('viewBox', `${Math.max(0,Math.min(5300,x-400))} 150 900 500`);
+  svg.querySelector('#flyBall').setAttribute('transform', t ? `translate(${x} ${y}) rotate(${x*.9})` : 'translate(196 480)');
+  svg.querySelector('#flyTrail').setAttribute('d', t ? 'M'+Array.from({length:91},(_,i)=>{ const px = 196+(x-196)*i/90; return `${Math.round(px)} ${Math.round(i===90?y:flyY(px))}`; }).join('L') : '');
   svg.querySelectorAll('.ctf-mark').forEach(m=>m.classList.toggle('on', pts>=+m.dataset.at));
-  document.getElementById('flyZone').textContent = t ? flyZone([x,y]) : 'Batter up';
+  document.getElementById('flyZone').textContent = t ? flyZone(x) : 'Batter up';
   document.getElementById('flyPts').textContent = Math.round(pts)+' pts';
+  document.getElementById('flyFill').style.width = document.getElementById('flyDot').style.left = 100*t+'%';
   return true;
 }
-/* the swing, then the ball travels from the old total to the new one; a finished game then pulls back */
-function flyAnimate(from, to, done){
+/* the swing, then the ball travels from the old total to the new one */
+function flyAnimate(from, to){
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(calm || from===to){ flyDraw(to, done?1:0); return; }
+  if(calm || from===to){ flyDraw(to); return; }
   const box = document.getElementById('ctFly'), arms = box.querySelector('#flyArms');
-  flyDraw(from, 0);
+  flyDraw(from);
   box.scrollIntoView({block:'nearest', behavior:'smooth'});
-  const SWING = 260, FLY = 900 + Math.abs(to-from)*9, BACK = done ? 1100 : 0, t0 = performance.now();
-  const ease = k => 1-Math.pow(1-k,3);
+  const SWING = 260, FLY = 900 + Math.abs(to-from)*14, t0 = performance.now();
   const step = now => {
     if(!box.isConnected) return;
     const el = Math.max(0, now-t0), sw = Math.min(1, el/SWING);
     arms.setAttribute('transform', `rotate(${sw<1 ? -75+150*sw : Math.max(0, 75-(el-SWING-300)/4)} 12 -114)`);
-    const k = Math.max(0, Math.min(1,(el-SWING)/FLY)), back = BACK ? Math.max(0, Math.min(1,(el-SWING-FLY-350)/BACK)) : 0;
-    flyDraw(from+(to-from)*ease(k), ease(back));
-    if(el < SWING+FLY+(BACK?350+BACK:400)) requestAnimationFrame(step);
+    const k = Math.max(0, Math.min(1,(el-SWING)/FLY));
+    flyDraw(from+(to-from)*(1-Math.pow(1-k,3)), Math.sin(Math.PI*k)*Math.min(70,(to-from)*.8));
+    if(el < SWING+FLY+400) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -16813,8 +16851,8 @@ function renderDeepCuts(){
   const cardBtn = document.getElementById('ctCard'); if(cardBtn) cardBtn.addEventListener('click',()=>downloadBrookCard(pz));
   /* a new hit is flown once; after that the ball just sits where it got to */
   const hit = idx ? pz.a[idx-1].p : 0;
-  if(!running && idx && pz.flown!==idx){ pz.flown = idx; flyAnimate(total-hit, total, done); }
-  else flyDraw(total, done?1:0);
+  if(!running && idx && pz.flown!==idx){ pz.flown = idx; flyAnimate(total-hit, total); }
+  else flyDraw(total);
   /* the final score counts up from zero */
   if(done && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){
     const nums = ['ctFinalNum','ctScoreNum'].map(id=>document.getElementById(id)).filter(Boolean), t0 = performance.now(), D = 900;
