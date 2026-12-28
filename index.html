@@ -906,6 +906,76 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 
 .accolades{margin:0 0 34px}
 .accolades .trecbtn{display:block;margin-top:8px}
+.arctabs{display:flex;gap:8px;margin:20px 0 14px;overflow-x:auto;padding:3px}
+.arctabs :is(a,button){flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:84px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);color:var(--muted);font-family:inherit;font-size:.72rem;font-weight:600;line-height:1.2;cursor:pointer;text-decoration:none;box-sizing:border-box;transition:transform .12s,border-color .12s}
+.arctabs :is(a,button):hover{transform:translateY(-2px);border-color:var(--g,var(--accent));color:var(--ink)}
+.arctabs svg{width:22px;height:22px;color:var(--g)}
+.arctabs :is(a,button)[aria-pressed="true"]{background:var(--g);border-color:var(--g);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--g) 45%,transparent)}
+.arctabs :is(a,button)[aria-pressed="true"] svg{color:#fff}
+.arctabs :is(a,button).archub{min-width:70px;flex-grow:0}
+.archero{position:relative;overflow:hidden;margin:0 0 16px;padding:22px 24px;border-radius:20px;color:#fff;background:linear-gradient(125deg,var(--g,#24427c),#0b1428 78%);box-shadow:0 12px 28px #0004}
+.archero>svg{position:absolute;right:-18px;top:-24px;width:180px;height:180px;opacity:.16;transform:rotate(-10deg)}
+.archero small{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
+.archero h2{margin:2px 0;font-family:"Oswald","Arial Narrow",sans-serif;font-size:clamp(2.2rem,7vw,3.4rem);text-transform:uppercase;line-height:1.05;text-shadow:0 4px 0 #0006;border:0;color:#fff}
+.archero p{margin:4px 0 0;opacity:.9}
+.archero details{position:relative;margin-top:12px;border:0;background:none;box-shadow:none}.archero summary::before,.archero details[open] summary::before{content:none}.archero details[open] summary{border:0}.archero summary{cursor:pointer;display:inline-block;list-style:none;padding:5px 14px;border-radius:20px;background:#ffffff24;font-size:.75rem;font-weight:600}
+.archero details div{margin-top:10px;max-width:640px;font-size:.88rem;line-height:1.6;opacity:.92}
+.archero.marquee{margin-top:20px;text-align:center;padding:34px 20px;background:radial-gradient(130% 120% at 50% 0%,#2d4f95,#0a1226 70%);border:2px solid #f2c14e}
+.archero.marquee::before,.archero.marquee::after{content:"";position:absolute;left:12px;right:12px;height:8px;background:radial-gradient(circle,#f2c14e 3px,#0000 4px) 0 0/22px 8px repeat-x;animation:arcblink 1s steps(2) infinite}
+.archero.marquee::before{top:7px}.archero.marquee::after{bottom:7px}
+@keyframes arcblink{50%{opacity:.35}}
+.arcgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.arctile{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:6px;min-height:200px;padding:18px;border-radius:18px;color:#fff;text-decoration:none;background:linear-gradient(150deg,var(--g),#0b1428 85%);box-shadow:0 10px 22px #0004;transition:transform .15s,box-shadow .15s}
+.arctile:hover{transform:translateY(-5px);box-shadow:0 16px 30px color-mix(in srgb,var(--g) 50%,#0006)}
+.arctile>svg{width:56px;height:56px;margin-bottom:auto;filter:drop-shadow(0 4px 0 #0005);transition:transform .2s}.arctile:hover>svg{transform:rotate(-10deg) scale(1.12)}
+.arctile h3{margin:8px 0 0;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.6rem;text-transform:uppercase}
+.arctile p{margin:0;font-size:.82rem;opacity:.85;line-height:1.45}.arctile b{margin-top:6px;font-size:.85rem}
+.arctag{position:absolute;top:14px;right:14px;padding:4px 10px;border-radius:20px;background:#0007;font-size:.68rem;font-weight:700;letter-spacing:.04em}.arctag.done{background:#fff;color:#14522f}
+.arcstage{--paper:#0a1526;--card:#14264a;--ink:#eef1f6;--muted:#a3b1cc;--line:#ffffff1f;--line-strong:#ffffff33;--accent:#7eaaf5;--accent-ink:#0a1526;--clay:#ff6b81;
+  color:var(--ink);margin:16px 0;padding:18px;border-radius:20px;background:radial-gradient(120% 60% at 50% 0%,#213d74,#0b1530 70%);border:1px solid #ffffff1f}
+.arcscore{display:flex;justify-content:center;gap:10px;margin-bottom:16px;text-align:center;font-family:"Oswald","Arial Narrow",sans-serif}
+.arcscore span{flex:0 1 150px;padding:8px 6px;border-radius:12px;background:#0007}
+.arcscore small{display:block;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}.arcscore b{font-size:1.8rem;line-height:1.15;color:#f2c14e}
+.arc-grid .gtable{max-width:680px;border-collapse:separate;border-spacing:6px}
+.arc-grid .gtable th,.arc-grid .gtable td{border:0;border-radius:12px}
+.arc-grid .gcorner{background:none}
+.arc-grid .gtop,.arc-grid .gside{background:linear-gradient(160deg,#f7d477,#d9a12f);color:#14100a;font-weight:700;text-transform:uppercase;text-align:center}
+.arc-grid .gcatlogo,.arc-grid .gside .gcatlogo{width:32px;height:32px;margin:0 auto 4px;filter:drop-shadow(0 1px 2px #0007)}
+.arc-grid .gcell{height:128px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.arc-grid .gcell.correct{background:linear-gradient(170deg,#2fae6b,#135233);animation:arcpop .4s}
+.arc-grid .gcell.wrong{background:linear-gradient(170deg,#8f2b39,#3f121a)}
+.arc-grid .gcell.correct .pname,.arc-grid .gcell.correct .gpoolnote,.arc-grid .gcell.correct summary,.arc-grid .gmiss{color:#fff}
+.arc-grid .gguess{border:0;font-size:0;color:#7eaaf5}.arc-grid .gguess::after{content:"+";font-size:2.2rem;line-height:1}.arc-grid .gguess:hover{background:#ffffff14}
+.arc-grid .gcell img.gphoto{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #fff;display:block;margin:0 auto 4px}
+@keyframes arcpop{40%{transform:scale(1.05)}}
+.arc-statpad .statpad{counter-reset:sp;max-width:680px}
+.arc-statpad .sprow{counter-increment:sp;position:relative;border-radius:14px;padding:14px 16px 14px 58px;border-left:6px solid var(--tier,#d9a12f)}
+.arc-statpad .sprow::before{content:counter(sp);position:absolute;left:12px;top:14px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 1rem "Oswald",sans-serif;background:var(--tier,#d9a12f);color:#14100a}
+.arc-statpad .sprow.tiered{animation:arcpop .4s}
+.spphoto{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--tier,#fff)}
+.arc-statpad .spscore{font-size:1.7rem}
+.arcstage select,.arcstage input{background:#0a1526;color:#eef1f6}
+.arc-statpad .gsubmit{font:700 .8rem "Oswald",sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:8px 16px;background:#f2c14e;border-color:#f2c14e;color:#14100a}
+.b0slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.b0slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:136px;min-width:0;padding:10px 4px;text-align:center;border-radius:14px;border:2px dashed var(--line-strong);font-size:.72rem;color:var(--muted)}
+.b0slot i{font:normal 700 1.6rem "Oswald",sans-serif;opacity:.55}
+.b0slot.next{border-color:#f2c14e;color:#f2c14e;animation:arcglow 1.4s ease-in-out infinite alternate}
+.b0slot.full{border-style:solid;border-color:#f2c14e;background:linear-gradient(170deg,#2b4a88,#101d3a);color:var(--muted)}
+.b0slot.full .pname{color:#fff;font-weight:700;font-size:.78rem}.b0slot.full img.logoicon,.b0slot span img{width:16px;height:16px;object-fit:contain;vertical-align:middle;margin-right:3px}
+.b0slot em{position:absolute;top:6px;left:8px;font:normal 700 .7rem "Oswald",sans-serif;background:#d9363e;color:#fff;border-radius:4px;padding:1px 6px}
+.b0face{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+@keyframes arcglow{to{box-shadow:0 0 18px #f2c14e66}}
+.arc-b0 .b0row{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:4px}
+.arc-b0 .b0row:not(.taken):hover{border-color:#f2c14e}.arc-b0 .b0row.taken{opacity:.45}
+.b0mini{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#ffffff1a;flex:none}
+.arc-b0 .b0draft,.arcbtn{font:700 .8rem "Oswald",sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#d9363e;border:0;color:#fff;border-radius:8px;padding:7px 16px;cursor:pointer;box-shadow:0 3px 0 #0006}
+.arcbtn{font-size:1.1rem;padding:12px 26px;background:#f2c14e;color:#14100a}.b0go{text-align:center}
+.arc-b0 .b0how{margin-top:16px;text-align:left}.arc-b0 .b0how p{margin:0;padding:12px 14px;line-height:1.6}.arc-b0 .b0record{font-size:5rem;line-height:1.1;text-align:center}
+@media (max-width:720px){.arcgrid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.arcstage{padding:10px}.arctile{min-height:170px;padding:14px}.arctile h3{font-size:1.15rem}.arctile p{font-size:.74rem}
+  .b0slots{grid-template-columns:repeat(3,1fr)}.arc-grid .gtable{border-spacing:4px}.arc-grid .gcell{min-width:0;height:110px;padding:4px 2px}.arc-grid .gtop,.arc-grid .gside{font-size:.58rem;padding:6px 2px}.arc-grid .gcell img.gphoto{width:40px;height:40px}
+  .arc-statpad .sprow{padding-left:14px}.arc-statpad .sprow::before{display:none}.arc-b0 .b0stats{margin-left:0;width:100%}}
+@media (prefers-reduced-motion:reduce){.archero.marquee::before,.archero.marquee::after,.b0slot.next,.arc-grid .gcell.correct,.arc-statpad .sprow.tiered{animation:none}}
 .hlstage{max-width:680px;margin:14px auto 0;padding:16px;border-radius:20px;color:#fff;background:radial-gradient(120% 80% at 50% 0%,#24427c,#0c1730 70%);border:1px solid #ffffff1f}
 .hlscore{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;text-align:center;font-family:"Oswald",sans-serif}
 .hlscore small{display:block;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
@@ -11081,7 +11151,7 @@ function gridPoolReveal(poolNames){
 function gridCellHTML(k, ans, poolNames){
   if(ans){
     const label = ans.correct
-      ? `<button class="pname gpick" data-p="${esc(ans.name)}">${esc(ans.name)}</button>`
+      ? `${P[ans.name]&&P[ans.name].photo?`<img class="gphoto" src="${P[ans.name].photo}" alt="">`:''}<button class="pname gpick" data-p="${esc(ans.name)}">${esc(ans.name)}</button>`
       : `<span class="gmiss">${esc(ans.name)}</span>`;
     const reuseNote = ans.reused ? '<span class="gpoolnote greuse">only player left who fits — reused</span>' : '';
     if(poolNames) return `${label}${reuseNote}${gridPoolReveal(poolNames)}`;
@@ -11218,17 +11288,40 @@ function renderHigherLower(){
    game's own render function still owns its full page (simplest way to keep
    two otherwise-unrelated games from tangling their state together) — the
    tab bar just switches the hash, and the router does the rest. */
+/* every Arcade game: key, name, colour, one-line pitch, icon (inside a 24x24 viewBox) and the storage prefix of its daily puzzle */
+const ARCADE_GAMES = [
+  ['grid','Grid','#2e9b5f','Nine squares, one swing each. Find a player who fits both.','<path d="M3 3h5v5H3zM10 3h5v5h-5zM17 3h4v5h-4zM3 10h5v5H3zM10 10h5v5h-5zM17 10h4v5h-4zM3 17h5v4H3zM10 17h5v4h-5zM17 17h4v4h-4z"/>','bwb-grid-'],
+  ['statpad','Stat Pad','#c8922e','Five rows, one stat. Hunt down the biggest seasons.','<path d="M3 13h4v8H3zM10 3h4v18h-4zM17 9h4v12h-4z"/>','bwb-statpad-'],
+  ['b0','15-0','#d9363e','Draft five and chase a perfect season.','<path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 6 6 0 0 1-4 3v3h3v3H8v-3h3v-3a6 6 0 0 1-4-3 4 4 0 0 1-4-4V5h3zm-1 4v1a2 2 0 0 0 1 2V7zm13 0v3a2 2 0 0 0 1-2V7z"/>','bwb-b0v7-'],
+  ['guess','Guess the Player','#7c55d9','One mystery player, a new hint after every miss.','<path d="M12 2a6 6 0 0 1 6 6c0 4-4.500 4.500-4.500 7h-3c0-4.500 4.500-4.500 4.500-7a3 3 0 0 0-6 0H6a6 6 0 0 1 6-6zM10.500 17.500h3v3h-3z"/>','bwb-guess-'],
+  ['cuts','Brookrillion','#1f8fc4','Night game at Brookside Field. Rarer answers fly farther.','<path d="M20 3a3 3 0 0 1 0 5L9 18l-2 3-4-4 3-2L16 4a3 3 0 0 1 4-1zM18 14a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/>','bwb-cuts-'],
+  ['hl','Higher or Lower','#e8701a','Whose career number is bigger? Keep the streak alive.','<path d="M7 3l5 6H9v5H5V9H2zM17 21l-5-6h3v-5h4v5h3z"/>',null],
+];
+const arcIcon = body => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${body}</svg>`;
 function arcadeTabBar(active){
-  return `<div class="subtabs" role="group" aria-label="Arcade game">
-    <button data-ag="grid" aria-pressed="${active==='grid'}">Grid</button>
-    <button data-ag="statpad" aria-pressed="${active==='statpad'}">Stat Pad</button>
-    <button data-ag="b0" aria-pressed="${active==='b0'}">15-0</button>
-    <button data-ag="guess" aria-pressed="${active==='guess'}">Guess the Player</button>
-    <button data-ag="cuts" aria-pressed="${active==='cuts'}">Brookrillion</button>
-    <button data-ag="hl" aria-pressed="${active==='hl'}">Higher or Lower</button>
-  </div>`;
+  return `<nav class="arctabs" aria-label="Arcade game"><button data-ag="hub" class="archub">All games</button>${ARCADE_GAMES.map(g=>
+    `<button data-ag="${g[0]}" style="--g:${g[2]}" aria-pressed="${active===g[0]}">${arcIcon(g[4])}<span>${g[1]}</span></button>`).join('')}</nav>`;
 }
-const ARCADE_ROUTES = {grid:'#/grid', statpad:'#/statpad', b0:'#/15-0', guess:'#/guess', cuts:'#/brookrillion', hl:'#/higher-lower'};
+function arcadeHero(key, rules){
+  const g = ARCADE_GAMES.find(x=>x[0]===key);
+  return `<header class="archero" style="--g:${g[2]}">${arcIcon(g[4])}<small>BWB Arcade</small><h2>${g[1]}</h2><p>${g[3]}</p>
+    ${rules?`<details><summary>How to play</summary><div>${rules}</div></details>`:''}</header>`;
+}
+const arcScore = items => `<div class="arcscore">${items.map(([l,v])=>`<span><small>${l}</small><b>${v}</b></span>`).join('')}</div>`;
+function renderArcadeHub(){
+  setNav('arcade');
+  const today = arcadeTodayKey();
+  const tiles = ARCADE_GAMES.map(g=>{
+    const sum = g[5] ? arcadeDaySummary(g[5], today) : null;
+    const tag = !g[5] ? 'Endless' : sum ? `${sum.done?'✓ ':''}${esc(sum.text)}` : 'New today';
+    return `<a class="arctile" style="--g:${g[2]}" href="${ARCADE_ROUTES[g[0]]}">${arcIcon(g[4])}
+      <span class="arctag${sum&&sum.done?' done':''}">${tag}</span><h3>${g[1]}</h3><p>${g[3]}</p><b>${sum&&!sum.done?'Resume':'Play'} →</b></a>`;
+  }).join('');
+  app.innerHTML = `<header class="archero marquee"><small>${esc(arcadeDayLabel(today))}</small><h2>BWB Arcade</h2>
+      <p>Six games built from the league’s own history.</p></header>
+    <div class="arcgrid">${tiles}</div>`;
+}
+const ARCADE_ROUTES = {hub:'#/arcade', grid:'#/grid', statpad:'#/statpad', b0:'#/15-0', guess:'#/guess', cuts:'#/brookrillion', hl:'#/higher-lower'};
 function wireArcadeTabBar(){
   app.querySelectorAll('[data-ag]').forEach(b=>b.addEventListener('click',()=>{
     location.hash = ARCADE_ROUTES[b.dataset.ag];
@@ -11264,18 +11357,17 @@ function renderGrid(){
   }).join('');
   const topRow = `<tr><th class="gcorner"></th>${puzzle.cols.map(cc=>`<th class="gtop">${gridHeadHTML(cc)}</th>`).join('')}</tr>`;
   app.innerHTML = `
-    <div class="phead"><h2>Arcade</h2></div>
     ${arcadeTabBar('grid')}
-    <p class="lead">Every square needs one BWB Wiffleball player who fits <b>both</b> its row and column category —
-      one guess per square, right or wrong. Landing a square shows how many players in league history actually
-      qualify for it; fewer means you found a rarer answer.</p>
+    ${arcadeHero('grid', `Every square needs one BWB Wiffleball player who fits <b>both</b> its row and column category. One guess per square, right or wrong. Landing a square shows how many players in league history qualify for it; fewer means you found a rarer answer.`)}
     <div class="segs" role="group" aria-label="Grid mode">
       <button data-gm="daily" aria-pressed="${gridMode==='daily' && !arcadeDay}">Today's Grid</button>
       <button data-gm="practice" aria-pressed="${gridMode==='practice'}">Practice Grid</button>
     </div>${arcadeDayPicker('bwb-grid-')}
     ${gridMode==='practice'?'<p class="note"><button class="pname" id="gridShuffle">Shuffle a new practice grid →</button></p>':''}
-    <div class="gscoreboard">${solved} / 9 correct${attempted>solved?` · ${attempted-solved} missed`:''}</div>
+    <div class="arcstage arc-grid">
+    ${arcScore([['Correct',solved+'/9'],['Missed',attempted-solved],['Swings left',9-attempted]])}
     <div class="tscroll"><table class="gtable"><thead>${topRow}</thead><tbody>${rowsHTML}</tbody></table></div>
+    </div>
     ${done && gridMode==='daily' ? shareResultButton('gridShare') : ''}
     <datalist id="gridNames">${NAMES.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <p class="note">Franchise categories only use clubs with 5+ all-time players, so no square is a two-name gimme.
@@ -11527,7 +11619,7 @@ function statpadRowHTML(puzzle, ri){
     const tier = statpadTier(pct, isBest);
     rowStyle = ` style="--tier:${tier.color}"`;
     tierClass = ' tiered';
-    bodyHTML = `<div class="spval"><button class="pname" data-p="${esc(ans.name)}">${esc(ans.name)}</button>
+    bodyHTML = `<div class="spval">${P[ans.name]&&P[ans.name].photo?`<img class="spphoto" src="${P[ans.name].photo}" alt="">`:''}<button class="pname" data-p="${esc(ans.name)}">${esc(ans.name)}</button>
       <span class="spyear">${ans.year}</span><b class="spscore" style="color:${tier.color}">${ans.value} ${esc(meta.label)}</b></div>
       <div class="sptierrow"><span class="sptier" style="color:${tier.color}">${tier.name}</span>${pct!=null?
         `<span class="sppct">${ORDINAL_TH(pct)} percentile of every valid answer</span>`:''}</div>
@@ -11599,20 +11691,18 @@ function renderStatpad(){
   const rowsHTML = puzzle.rows.map((_,ri)=>statpadRowHTML(puzzle, ri)).join('');
   const revealHTML = done ? statpadRevealHTML(puzzle) : '';
   app.innerHTML = `
-    <div class="phead"><h2>Arcade</h2></div>
     ${arcadeTabBar('statpad')}
-    <p class="lead">Target stat: <b>${esc(meta.label)}</b>, single season. Submit one player — and the year — per
-      row that meets its requirements: a "career" tag means true anytime in their career, a "that season" tag
-      means it has to hold in the year you submit. Your score for a row is that player's real ${esc(meta.label)}
-      total in the year you pick, so the goal is finding the <i>best</i> valid year, not just any valid one.</p>
+    ${arcadeHero('statpad', `Today’s target is single-season <b>${esc(meta.label)}</b>. Submit one player and year per row that meets its requirements: a “career” tag means true at any time in their career, a “that season” tag means it has to hold in the year you submit. A row scores that player’s ${esc(meta.label)} in the year you pick, so find the <i>best</i> valid year.`)}
     <div class="segs" role="group" aria-label="Stat Pad mode">
       <button data-spm="daily" aria-pressed="${statpadMode==='daily' && !arcadeDay}">Today's Pad</button>
       <button data-spm="practice" aria-pressed="${statpadMode==='practice'}">Practice Pad</button>
     </div>${arcadeDayPicker('bwb-statpad-')}
     ${statpadMode==='practice'?'<p class="note"><button class="pname" id="statpadShuffle">Shuffle a new practice pad →</button></p>':''}
-    <div class="gscoreboard">${total} total ${esc(meta.label)} · ${filled}/5 rows filled · ${puzzle.guesses||0} guess${puzzle.guesses===1?'':'es'}</div>
+    <div class="arcstage arc-statpad">
+    ${arcScore([['Total '+esc(meta.label),total],['Rows filled',filled+'/5'],['Guesses',puzzle.guesses||0]])}
     <div class="statpad">${rowsHTML}</div>
     ${revealHTML}
+    </div>
     ${done && statpadMode==='daily' ? shareResultButton('statpadShare') : ''}
     <p class="note">Franchise requirements only use clubs with 5+ all-time players. Award/honor and career-total
       requirements are checked against this league's own real record — nothing here is estimated. Once a row is
@@ -11984,7 +12074,8 @@ function b0PlayerRow(pick, alreadyPicked){
   const actionHTML = alreadyPicked
     ? '<span class="pmeta">Already on your team</span>'
     : `<button type="button" class="b0draft" data-name="${esc(pick.name)}">Draft</button>`;
-  return `<li class="b0row">
+  return `<li class="b0row${alreadyPicked?' taken':''}">
+    ${P[pick.name]&&P[pick.name].photo?`<img loading="lazy" class="b0mini" src="${P[pick.name].photo}" alt="">`:'<span class="b0mini"></span>'}
     <button class="pname" data-p="${esc(pick.name)}">${esc(pick.name)}</button>
     ${isPitcher&&b0ShowStats?'<span class="gtag">P</span>':''}
     ${statsHTML}${actionHTML}</li>`;
@@ -12004,12 +12095,16 @@ function b0ShareText(puzzle){
   return `BWB 15-0 ${puzzle.key}\n${strip}\n${r.wins}-${r.losses}`;
 }
 function b0RosterHTML(puzzle){
-  if(!puzzle.picks.length) return '<p class="empty">No picks yet — Round 1 is below.</p>';
-  return `<ol class="b0roster">${puzzle.picks.map((p,i)=>`<li>
+  return `<div class="b0slots">${Array.from({length:B0_ROSTER},(_,i)=>{
+    const p = puzzle.picks[i];
+    if(!p) return `<div class="b0slot${i===puzzle.picks.length?' next':''}"><i>${i+1}</i><span>${i===puzzle.picks.length?'On the clock':'Open'}</span></div>`;
+    const logo = teamLogoForYear(p.team, p.year);
+    return `<div class="b0slot full">${puzzle.pitchers.includes(p.name)?'<em>P</em>':''}
+      ${P[p.name].photo?`<img class="b0face" src="${P[p.name].photo}" alt="">`:`<i>${esc(p.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>`}
       <button class="pname" data-p="${esc(p.name)}">${esc(p.name)}</button>
-      <span class="pmeta">${esc(TEAMS[p.team].nick||p.team)} · ${p.year}${puzzle.pitchers.includes(p.name)?' · <span class="gtag">P</span>':''}</span>
-      ${!puzzle.locked && i===puzzle.picks.length-1 ? '<button type="button" class="b0remove" id="b0Undo">Undo</button>' : ''}
-    </li>`).join('')}</ol>`;
+      <span>${logo?logoIcon(logo,''):''}${p.year} ${esc(histNick(p.team, p.year))}</span>
+      ${!puzzle.locked && i===puzzle.picks.length-1 ? '<button type="button" class="b0remove" id="b0Undo">Undo</button>' : ''}</div>`;
+  }).join('')}</div>`;
 }
 function renderB0(){
   setNav('arcade');
@@ -12028,6 +12123,8 @@ function renderB0(){
       `<li class="${x.win?'b0win':'b0loss'}">G${x.g} <b>${x.rs}-${x.ra}</b> ${x.win?'W':'L'}</li>`).join('');
     bodyHTML = `<div class="b0result" style="--tier:${statpadTier(null, r.wins===B0_GAMES).color}">
       <div class="b0record">${r.wins}-${r.losses}</div>
+      <ul class="b0gamelog">${gameLogHTML}</ul>
+      <details class="b0how"><summary>How this record was worked out</summary>
       <p class="pmeta">A simulated ${B0_GAMES}-game season, one game at a time, chasing a perfect ${B0_GAMES}-0 —
         this team's combined ${isFinite(r.teamOPSPlus)?r.teamOPSPlus:'—'} OPS+ (all 5) projects to about
         ${r.projRPG.toFixed(1)} runs a game scored, and its two Pitcher Round picks' combined
@@ -12040,7 +12137,7 @@ function renderB0(){
         not a textbook bell curve, so blowouts and shutouts show up as often as they actually have around here.
         Every rate here is also already regressed toward league average by how much each player actually played
         that season.</p>
-      <ul class="b0gamelog">${gameLogHTML}</ul>
+      </details>
       ${b0Mode==='daily' ? shareResultButton('b0Share') : ''}
     </div>`;
   } else if(!draftDone && round){
@@ -12058,16 +12155,15 @@ function renderB0(){
     bodyHTML = '';
   }
   const lockGateHTML = (draftDone && !puzzle.locked)
-    ? '<p class="note"><button type="button" class="pname" id="b0Lock">Lock in this team →</button></p>' : '';
+    ? '<p class="b0go"><button type="button" class="arcbtn" id="b0Lock">Play the season →</button></p>' : '';
   app.innerHTML = `
-    <div class="phead"><h2>Arcade</h2></div>
     ${arcadeTabBar('b0')}
-    <p class="lead">Five rounds, one real BWB team-and-year dealt each round — draft exactly one player from that
+    ${arcadeHero('b0', `Five rounds, one real BWB team-and-year dealt each round — draft exactly one player from that
       season's actual roster before moving to the next round (no player twice, even in a different year). Two of
       the five rounds — a random pair, different every deal — are <b>Pitcher Rounds</b>: the pool there is only
       players who actually pitched that season, and whoever you draft joins your pitching staff automatically —
       they still hit for you too. No budget, no cap — every player's a free pick; the ${B0_GAMES}-game simulation
-      is where the real difficulty lives. Lock in once all 5 are drafted to chase a perfect ${B0_GAMES}-0.</p>
+      is where the real difficulty lives. Lock in once all 5 are drafted to chase a perfect ${B0_GAMES}-0.`)}
     <div class="segs" role="group" aria-label="15-0 mode">
       <button data-b0m="daily" aria-pressed="${b0Mode==='daily' && !arcadeDay}">Today's Draft</button>
       <button data-b0m="practice" aria-pressed="${b0Mode==='practice'}">Practice Draft</button>
@@ -12077,10 +12173,12 @@ function renderB0(){
       <button data-b0v="show" aria-pressed="${b0ShowStats}">Draft — stats shown</button>
       <button data-b0v="hide" aria-pressed="${!b0ShowStats}">Blind — stats hidden</button>
     </div>
-    <h3 class="hsub">Your Team (${puzzle.picks.length}/${B0_ROSTER}${puzzle.picks.length?`, ${puzzle.pitchers.length} P`:''})</h3>
+    <div class="arcstage arc-b0">
+    ${arcScore([['Drafted',puzzle.picks.length+'/'+B0_ROSTER],['Pitchers',puzzle.pitchers.length],['Goal',B0_GAMES+'-0']])}
     ${b0RosterHTML(puzzle)}
     ${lockGateHTML}
-    ${bodyHTML}`;
+    ${bodyHTML}
+    </div>`;
   wireB0();
   if(puzzle.locked && puzzle.result && b0Mode==='daily') wireShareButton('b0Share', ()=>b0ShareText(puzzle));
 }
@@ -16663,7 +16761,7 @@ function dispatch(h){
   if(h === '#/compare') return renderCompare(null, null);
   if((m = h.match(/^#\/compare\/([^/]+)\/([^/]+)$/)))
     return renderCompare(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
-  if(h === '#/arcade') return renderGrid();
+  if(h === '#/arcade') return renderArcadeHub();
   if(h === '#/guess') return renderGuess();
   if(h === '#/brookrillion' || h === '#/deepcuts') return renderDeepCuts();   // #/deepcuts is the old address
   if(h === '#/grid') return renderGrid();
