@@ -912,13 +912,13 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 
 .accolades{margin:0 0 34px}
 .accolades .trecbtn{display:block;margin-top:8px}
-.arctabs{display:flex;gap:8px;margin:20px 0 14px;overflow-x:auto;padding:3px}
-.arctabs :is(a,button){flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:84px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);color:var(--muted);font-family:inherit;font-size:.72rem;font-weight:600;line-height:1.2;cursor:pointer;text-decoration:none;box-sizing:border-box;transition:transform .12s,border-color .12s}
+.arctabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:20px 0 14px;padding:3px}
+.arctabs :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;height:76px;padding:8px 4px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);color:var(--muted);font-family:inherit;font-size:.72rem;font-weight:600;line-height:1.2;text-align:center;cursor:pointer;text-decoration:none;box-sizing:border-box;transition:transform .12s,border-color .12s}
 .arctabs :is(a,button):hover{transform:translateY(-2px);border-color:var(--g,var(--accent));color:var(--ink)}
-.arctabs svg{width:22px;height:22px;color:var(--g)}
+.arctabs svg{flex:none;width:22px;height:22px;color:var(--g,var(--accent))}
 .arctabs :is(a,button)[aria-pressed="true"]{background:var(--g);border-color:var(--g);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--g) 45%,transparent)}
 .arctabs :is(a,button)[aria-pressed="true"] svg{color:#fff}
-.arctabs :is(a,button).archub{min-width:70px;flex-grow:0}
+@media (max-width:720px){.arctabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.arctabs :is(a,button){height:68px;font-size:.66rem}}
 .archero{position:relative;overflow:hidden;margin:0 0 16px;padding:22px 24px;border-radius:20px;color:#fff;background:linear-gradient(125deg,var(--g,#24427c),#0b1428 78%);box-shadow:0 12px 28px #0004}
 .archero>svg{position:absolute;right:-18px;top:-24px;width:180px;height:180px;opacity:.16;transform:rotate(-10deg)}
 .archero small{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
@@ -11329,7 +11329,7 @@ const ARCADE_GAMES = [
 ];
 const arcIcon = body => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${body}</svg>`;
 function arcadeTabBar(active){
-  return `<nav class="arctabs" aria-label="Arcade game"><button data-ag="hub" class="archub">All games</button>${ARCADE_GAMES.map(g=>
+  return `<nav class="arctabs" aria-label="Arcade game"><button data-ag="hub" class="archub">${arcIcon('<path d="M12 3l9 8h-3v10h-5v-6h-2v6H6V11H3z"/>')}<span>All games</span></button>${ARCADE_GAMES.map(g=>
     `<button data-ag="${g[0]}" style="--g:${g[2]}" aria-pressed="${active===g[0]}">${arcIcon(g[4])}<span>${g[1]}</span></button>`).join('')}</nav>`;
 }
 function arcadeHero(key, rules){
