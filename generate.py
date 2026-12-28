@@ -993,6 +993,14 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .ctf-zone,.ctf-pts{position:absolute;top:10px;padding:5px 12px;border-radius:20px;background:#000a;font:700 .85rem "Oswald",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff}
 .ctf-zone{left:10px}.ctf-pts{right:10px;color:#ffd35c}.ctfly .ctf-pts{top:10px}
 @media (max-width:480px){.ctf-zone,.ctf-pts{font-size:.68rem;top:6px;padding:3px 9px}.ctf-zone{left:6px}.ctf-pts{right:6px}}
+.ctfly{border-radius:0;border:4px solid #f2c230;box-shadow:0 0 0 4px #05080f,0 10px 24px #0007}
+.ctfly canvas{image-rendering:pixelated}
+.ctfly .ctf-zone,.ctfly .ctf-pts{border-radius:0;background:#05080f;border:2px solid #fff;font-family:"Silkscreen","Courier New",monospace;font-size:.75rem;letter-spacing:0;text-shadow:2px 2px 0 #000}
+.ctfly .ctf-bar{height:12px;background:#05080f}.ctfly .ctf-bar i{background:repeating-linear-gradient(90deg,#35c274 0 8px,#05080f 8px 10px)}.ctfly .ctf-bar b{border-radius:0;width:12px;height:12px;margin:-6px 0 0 -6px}
+.ctarena .cardbtn,.ctarena .ctform input,.ctarena .ctfouls span,.ctarena .ctresult,.ctarena .ctpip{border-radius:0}
+.ctarena .cardbtn{font-family:"Silkscreen","Courier New",monospace;box-shadow:4px 4px 0 #05080f}.ctarena .cardbtn:active{transform:translate(4px,4px);box-shadow:none}
+.ctarena .ctq h3,.ctarena .ctsay,.ctarena .ctfl,.ctarena .ctft{font-family:"Silkscreen","Courier New",monospace}.ctarena .ctq h3{font-size:clamp(1.05rem,3.8vw,1.55rem)}
+@media (max-width:480px){.ctfly .ctf-zone,.ctfly .ctf-pts{font-size:.55rem;padding:2px 5px}}
 .ctsay{min-height:1.4em;margin:8px 0 6px;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem;letter-spacing:.02em;color:#ff8a8a}
 .ctfouls{display:flex;flex-wrap:wrap;gap:6px}.ctfouls span{padding:3px 10px;border-radius:999px;background:rgba(212,44,60,.28);border:1px solid rgba(255,138,138,.5);font-size:.76rem;text-decoration:line-through}
 .arc-guess{background:radial-gradient(60% 45% at 18% 12%,#8d6be8 0%,#0000 70%),linear-gradient(180deg,#24184d,#0b0f26)}
@@ -16707,7 +16715,7 @@ function flyPeak(g,r,x,y,h,hw){
   flyShape(g,cap,flyLin(g,x-hw*.3,0,x+hw*.3,0,['#ffffff','#f1f5fc','#aab6d4']));
 }
 /* New York: the landmarks, each centred on x and standing on y */
-function flyText(g,txt,x,y,size,c){ g.fillStyle = c; g.font = `700 ${size}px Oswald, Arial, sans-serif`; g.textAlign = 'center'; g.fillText(txt,x,y); }
+function flyText(g,txt,x,y,size,c){ g.fillStyle = c; g.font = `700 ${Math.round(size*.82)}px Silkscreen, "Courier New", monospace`; g.textAlign = 'center'; g.fillText(txt,x,y); }
 /* a stack of setbacks: [half width, height] from the street up; returns the top */
 function flyStack(g,x,y,tiers,cols,win){
   let base = y;
@@ -16775,14 +16783,14 @@ function flyScene(){
     flyBox(g,-20,424,600,4,'#596178'); });
   [40,560].forEach(x=>add(x-70,x+70,3,g=>{ flyLine(g,x,420,x,150,flyLin(g,x-5,0,x+5,0,['#c9cfdd','#5f6880']),8); flyBox(g,x-36,120,72,36,'#2b3352'); for(let i=0;i<8;i++){ const lx = x-26+(i%4)*17, ly = 130+Math.floor(i/4)*17; flyDot(g,lx,ly,15,flyRad(g,lx,ly,1,15,['rgba(255,248,200,.65)','rgba(255,248,200,0)'])); flyDot(g,lx,ly,5.5,'#fffbe0'); } }));
   add(590,800,4,(g,r)=>{ flyShadow(g,700,424,120); for(let x=600;x<780;x+=15){ flyBox(g,x,352,14,70,flyLin(g,x,0,x+14,0,['#3c7a4a','#24573a'])); flyGrain(g,r,x,354,14,66,14,['#1c4730','#4d8c58'],1.5); } flyBox(g,596,346,188,9,flyLin(g,0,346,0,355,['#ffe58a','#c89a2a']));
-    g.fillStyle = '#ffd95c'; g.font = '700 26px Oswald, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('BROOKSIDE',690,395); g.font = '600 13px Oswald, Arial, sans-serif'; g.fillStyle = '#e8f0e0'; g.fillText('HARRISON, N.Y.',690,412); });
+    g.fillStyle = '#ffd95c'; g.font = '700 21px Silkscreen, "Courier New", monospace'; g.textAlign = 'center'; g.fillText('BROOKSIDE',690,395); g.font = '600 16px Silkscreen, "Courier New", monospace'; g.fillStyle = '#e8f0e0'; g.fillText('HARRISON, N.Y.',690,412); });
   /* 2 · the neighborhood */
   ground(790,1680,['#63a04a','#4b873b','#356a31'],['#76b357','#3d7533'],2);
   add(790,1680,6,g=>{ flyBox(g,790,434,890,8,'#c9c6bc'); flyBox(g,790,442,890,42,flyLin(g,0,442,0,484,['#5d626c','#3f434d'])); for(let x=800;x<1670;x+=58) flyBox(g,x,461,30,4,'#f2c84b'); flyBox(g,790,484,890,6,'#bdbab0'); });
   [830,1010,1190,1370].forEach((x,i)=>{ add(x-20,x+170,3,(g,r)=>flyHouse(g,r,x,420)); add(x+90,x+230,4,(g,r)=>flyTree(g,r,x+158,424,.72+(i%3)*.14)); add(x-10,x+150,5,g=>flyPicket(g,x+4,x+118,434)); });
   add(1520,1680,2,g=>{ [[1575,1595],[1665,1645],[1600,1608],[1640,1632]].forEach(([a,b])=>flyLine(g,a,420,b,240,'#6f7a92',6)); flyLine(g,1583,350,1656,350,'#6f7a92',4);
     g.fillStyle = flyRad(g,1600,200,8,90,['#ffffff','#cbd3e2','#8792ab']); g.beginPath(); g.ellipse(1620,218,58,44,0,0,7); g.fill(); flyShape(g,[[1562,216],[1620,156],[1678,216]],'rgba(255,255,255,.25)');
-    g.fillStyle = '#1b2c5e'; g.font = '700 21px Oswald, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('HARRISON',1620,226); });
+    g.fillStyle = '#1b2c5e'; g.font = '700 17px Silkscreen, "Courier New", monospace'; g.textAlign = 'center'; g.fillText('HARRISON',1620,226); });
   add(760,860,7,(g,r)=>flyTree(g,r,808,432,.9));
   /* 3 · New York: Times Square into Midtown */
   ground(1680,2720,['#8b8f9a','#6d717d','#50545f'],['#9da1ab','#565a65'],1);
@@ -16900,9 +16908,9 @@ function flyLive(g,cam,t){
   [[900,100],[2350,70],[3900,120],[5650,190]].forEach(([x,y],i)=>{ const bx = x+((t*16+i*90)%320)-160; if(on(bx,80)){ bird(bx,y,i); bird(bx+34,y+16,i+2); bird(bx-22,y+25,i+4); } });
   const bob = Math.sin(t*.9)*5;
   if(on(1480,90)){ const x = 1480, y = 92+bob; flyLine(g,x-20,y+40,x-9,y+78,'#5a4030',1.5); flyLine(g,x+20,y+40,x+9,y+78,'#5a4030',1.5); g.save(); g.beginPath(); g.ellipse(x,y,40,47,0,0,7); g.clip(); for(let i=0;i<5;i++) flyBox(g,x-40+i*16,y-50,16,100,i%2?'#f2c230':'#d9363e'); flyBox(g,x-40,y-50,80,100,flyRad(g,x-14,y-16,6,70,['rgba(255,255,255,.35)','rgba(0,0,30,.4)'])); g.restore(); flyBox(g,x-11,y+76,22,16,'#8a5a2c'); }
-  if(on(2430,130)){ const x = 2430+Math.sin(t*.2)*25, y = 62+bob; g.fillStyle = flyLin(g,0,y-32,0,y+32,['#ffffff','#c9d0df','#7d869d']); g.beginPath(); g.ellipse(x,y,92,31,0,0,7); g.fill(); flyShape(g,[[x-80,y-6],[x-112,y-30],[x-66,y-20]],'#c4222f'); flyShape(g,[[x-80,y+6],[x-112,y+30],[x-66,y+20]],'#8d1d28'); flyBox(g,x-18,y+29,38,11,'#3d4a6b'); g.fillStyle='#1b2c5e'; g.font='700 27px Oswald, Arial, sans-serif'; g.textAlign='center'; g.fillText('BWB',x+6,y+10); }
+  if(on(2430,130)){ const x = 2430+Math.sin(t*.2)*25, y = 62+bob; g.fillStyle = flyLin(g,0,y-32,0,y+32,['#ffffff','#c9d0df','#7d869d']); g.beginPath(); g.ellipse(x,y,92,31,0,0,7); g.fill(); flyShape(g,[[x-80,y-6],[x-112,y-30],[x-66,y-20]],'#c4222f'); flyShape(g,[[x-80,y+6],[x-112,y+30],[x-66,y+20]],'#8d1d28'); flyBox(g,x-18,y+29,38,11,'#3d4a6b'); g.fillStyle='#1b2c5e'; g.font='700 22px Silkscreen, "Courier New", monospace'; g.textAlign='center'; g.fillText('BWB',x+6,y+10); }
   const px = 3960+Math.sin(t*.3)*60;
-  if(on(px,260)){ const y = 66+bob*.6; flyLine(g,px-20,y+2,px-52,y+2,'#333',1.2); g.fillStyle='#f7f4ec'; g.beginPath(); g.moveTo(px-52,y-13); for(let i=0;i<=10;i++) g.lineTo(px-52-i*15, y-13+Math.sin(t*6-i*.8)*2.5); for(let i=10;i>=0;i--) g.lineTo(px-52-i*15, y+17+Math.sin(t*6-i*.8)*2.5); g.fill(); g.fillStyle='#c4222f'; g.font='700 21px Oswald, Arial, sans-serif'; g.textAlign='center'; g.fillText('PLAY BALL!',px-127,y+10);
+  if(on(px,260)){ const y = 66+bob*.6; flyLine(g,px-20,y+2,px-52,y+2,'#333',1.2); g.fillStyle='#f7f4ec'; g.beginPath(); g.moveTo(px-52,y-13); for(let i=0;i<=10;i++) g.lineTo(px-52-i*15, y-13+Math.sin(t*6-i*.8)*2.5); for(let i=10;i>=0;i--) g.lineTo(px-52-i*15, y+17+Math.sin(t*6-i*.8)*2.5); g.fill(); g.fillStyle='#c4222f'; g.font='700 17px Silkscreen, "Courier New", monospace'; g.textAlign='center'; g.fillText('PLAY BALL!',px-127,y+10);
     g.fillStyle = flyLin(g,0,y-12,0,y+14,['#ef5a52','#a81f2a']); g.beginPath(); g.ellipse(px+14,y+1,38,10,0,0,7); g.fill(); flyShape(g,[[px-18,y-2],[px-30,y-20],[px-8,y-4]],'#8d1d28'); flyBox(g,px+6,y-4,14,26,'#e8e4da'); flyLine(g,px+53,y-13+Math.sin(t*40)*3,px+53,y+15-Math.sin(t*40)*3,'rgba(40,40,50,.7)',2.5); }
 }
 /* the hitter. swing: -1 loaded, 0 waiting, 1 followed through */
@@ -16915,7 +16923,7 @@ function flyHitter(g,swing,t){
   limb([[-27,-6],[-16,-4]],'#14192a',11); limb([[30+Math.max(0,swing)*6,-6],[44+Math.max(0,swing)*6,-4]],'#14192a',11);
   g.fillStyle = flyLin(g,x-24,0,x+26,0,['#e2444c','#b41f2c','#7c141d']); g.beginPath(); g.moveTo(x-19+lean,y-124+idle); g.quadraticCurveTo(x+2+lean,y-137+idle,x+23+lean,y-122+idle); g.lineTo(x+15,y-64); g.lineTo(x-14,y-64); g.fill();
   flyBox(g,x-15,y-69,31,7,'#1b2033');
-  g.fillStyle = '#fff'; g.font = '700 24px Oswald, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('15', x+2+lean*.5, y-88+idle*.5);
+  g.fillStyle = '#fff'; g.font = '700 20px Silkscreen, "Courier New", monospace'; g.textAlign = 'center'; g.fillText('15', x+2+lean*.5, y-88+idle*.5);
   const hx = x+6+lean*1.3, hy = y-149+idle;
   flyBox(g,hx-6,hy+12,11,10,'#cf9c74');
   flyDot(g,hx,hy,17,flyRad(g,hx+5,hy-5,2,20,['#f4cba6','#d79f74','#a8764f']));
@@ -16946,19 +16954,31 @@ function flyBallArt(g,x,y,rad,spin){
 function flyMarks(g,cam,pts){
   CUTS_TIERS.slice(1).forEach(([at,name])=>{ const wx = flyX(at/700); if(wx<cam-100 || wx>cam+1000) return; const y = flyY(wx), got = pts>=at;
     g.strokeStyle = got?'#ffd35c':'rgba(255,255,255,.75)'; g.lineWidth = 3; g.beginPath(); g.ellipse(wx,y,9,26,0,0,7); g.stroke();
-    g.font = '700 17px Oswald, Arial, sans-serif'; g.textAlign = 'center'; const w = g.measureText(name.toUpperCase()).width+20;
+    g.font = '700 16px Silkscreen, "Courier New", monospace'; g.textAlign = 'center'; const w = g.measureText(name.toUpperCase()).width+20;
     g.fillStyle = got?'#ffd35c':'rgba(9,14,36,.72)'; g.beginPath(); g.rect(wx-w/2,y+34,w,24); g.fill();
     g.fillStyle = got?'#171204':'#fff'; g.fillText(name.toUpperCase(),wx,y+52); });
+}
+/* the retro look: the scene is drawn on a small screen (FLY_W pixels across), its colours snapped to a few levels
+   with an ordered dither, and the page scales it up with hard edges */
+const FLY_W = 360, FLY_H = 200;
+const FLY_BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v/16-.47)*18);
+const FLY_SNAP = Uint8ClampedArray.from({length:256}, (_,v)=>Math.round(Math.round(v/36.43)*36.43));
+function flyRetro(g){
+  const img = g.getImageData(0,0,FLY_W,FLY_H), d = img.data;
+  for(let y=0,i=0; y<FLY_H; y++) for(let x=0; x<FLY_W; x++,i+=4){
+    const n = FLY_BAYER[(y&3)*4+(x&3)];
+    for(let c=0;c<3;c++){ const v = d[i+c]+n; d[i+c] = FLY_SNAP[v<0?0:v>255?255:v|0]; }
+  }
+  g.putImageData(img,0,0);
 }
 /* one frame. S = the flight's state (see flyState) */
 function flyPaint(S,now){
   const cv = S.cv, g = S.g, t = now/1000;
-  const wpx = Math.round((cv.clientWidth||660)*Math.min(2,window.devicePixelRatio||1)); if(!wpx) return;
-  if(cv.width!==wpx){ cv.width = wpx; cv.height = Math.round(wpx*5/9); }
-  const k = cv.width/900, s = Math.max(0,Math.min(1,S.pts/700)), x = S.pts ? flyX(s) : 150, y = S.pts ? flyY(x)-S.hop : 335;
+  if(cv.width!==FLY_W){ cv.width = FLY_W; cv.height = FLY_H; }
+  const k = FLY_W/900, s = Math.max(0,Math.min(1,S.pts/700)), x = S.pts ? flyX(s) : 150, y = S.pts ? flyY(x)-S.hop : 335;
   g.setTransform(k,0,0,k,0,0);
   const sh = S.shake>0 ? S.shake*9 : 0; if(sh) g.translate(Math.sin(t*90)*sh, Math.cos(t*71)*sh);
-  const cam = S.cam, zoom = S.zoom;
+  const cam = Math.round(S.cam*k)/k, zoom = S.zoom;   // whole screen pixels, so the scenery doesn't shimmer
   if(zoom!==1){ const fx = x-cam, fy = y; g.translate(fx,fy); g.scale(zoom,zoom); g.translate(-fx,-fy); }
   flyBack(g,cam,t);
   const tk = Math.round(k*100)/100;
@@ -16974,10 +16994,11 @@ function flyPaint(S,now){
   const float = S.pts && !S.flying ? Math.sin(t*2.2)*4 : 0, rad = S.pts ? 17 : 13;
   if(S.flying){ flyDot(g,x,y,52,flyRad(g,x,y,8,52,['rgba(255,245,200,.55)','rgba(255,245,200,0)'])); for(let i=0;i<9;i++){ const lx = x-70-((t*900+i*137)%340), ly = y+((i*61)%130)-65; flyLine(g,lx,ly,lx-46,ly,'rgba(255,255,255,.45)',2); } }
   flyBallArt(g,x,y+float,rad, S.pts ? x*.045+t*(S.flying?0:.8) : t*.6);
-  if(S.crack>0){ g.save(); g.translate(150,335); g.globalAlpha = S.crack; const R = 30+(1-S.crack)*70; for(let i=0;i<12;i++){ const a = i*Math.PI/6+.2; flyLine(g,Math.cos(a)*R*.45,Math.sin(a)*R*.45,Math.cos(a)*R,Math.sin(a)*R,i%2?'#fff':'#ffd814',5); } flyDot(g,0,0,R*.6,flyRad(g,0,0,2,R*.6,['rgba(255,255,230,.95)','rgba(255,220,90,0)'])); g.font = '700 46px Oswald, Arial, sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#14100a'; g.strokeText('CRACK!',34,-62); g.fillStyle = '#ffd814'; g.fillText('CRACK!',34,-62); g.restore(); }
-  if(S.pop>0 && S.gain){ const rise = (1-S.pop)*34; g.globalAlpha = Math.min(1,S.pop*2.2); g.font = '700 40px Oswald, Arial, sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#0b1026'; const txt = `+${S.gain}  ${cutsRarity(S.gain).l.toUpperCase()}`; g.strokeText(txt,x,y-48-rise); g.fillStyle = '#ffd35c'; g.fillText(txt,x,y-48-rise); g.globalAlpha = 1; }
+  if(S.crack>0){ g.save(); g.translate(150,335); g.globalAlpha = S.crack; const R = 30+(1-S.crack)*70; for(let i=0;i<12;i++){ const a = i*Math.PI/6+.2; flyLine(g,Math.cos(a)*R*.45,Math.sin(a)*R*.45,Math.cos(a)*R,Math.sin(a)*R,i%2?'#fff':'#ffd814',5); } flyDot(g,0,0,R*.6,flyRad(g,0,0,2,R*.6,['rgba(255,255,230,.95)','rgba(255,220,90,0)'])); g.font = '700 38px Silkscreen, "Courier New", monospace'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#14100a'; g.strokeText('CRACK!',34,-62); g.fillStyle = '#ffd814'; g.fillText('CRACK!',34,-62); g.restore(); }
+  if(S.pop>0 && S.gain){ const rise = (1-S.pop)*34; g.globalAlpha = Math.min(1,S.pop*2.2); g.font = '700 33px Silkscreen, "Courier New", monospace'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#0b1026'; const txt = `+${S.gain}  ${cutsRarity(S.gain).l.toUpperCase()}`; g.strokeText(txt,x,y-48-rise); g.fillStyle = '#ffd35c'; g.fillText(txt,x,y-48-rise); g.globalAlpha = 1; }
   if(zoom!==1 || sh) g.setTransform(k,0,0,k,0,0); else g.translate(cam,0);
-  flyBox(g,0,0,900,500,flyRad(g,450,230,260,640,['rgba(0,0,0,0)','rgba(5,8,25,.38)']));
+  g.setTransform(1,0,0,1,0,0);
+  flyRetro(g);
 }
 function flyHud(S){
   const box = S.box, s = Math.max(0,Math.min(1,S.pts/700)), zone = S.pts ? flyZone(flyX(s)) : 'Batter up', num = Math.round(S.pts)+' pts';
@@ -16990,8 +17011,8 @@ function flyState(){
   const box = document.getElementById('ctFly'); if(!box) return null;
   if(box._fly) return box._fly;
   const cv = box.querySelector('canvas');
-  const S = box._fly = {box, cv, g:cv.getContext('2d'), pts:0, hop:0, cam:0, zoom:1, swing:0, shake:0, crack:0, pop:0, gain:0, flying:false, run:null, last:0};
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ S.still = true; return S; }
+  const S = box._fly = {box, cv, g:cv.getContext('2d',{willReadFrequently:true}), pts:0, hop:0, cam:0, zoom:1, swing:0, shake:0, crack:0, pop:0, gain:0, flying:false, run:null, last:0};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ S.still = true; if(document.fonts) document.fonts.load('700 16px Silkscreen').then(()=>{ _flyTiles.clear(); flyPaint(S,0); }, ()=>{}); return S; }
   const loop = now => {
     if(!box.isConnected) return;
     if(S.run) S.run(now);
@@ -16999,6 +17020,7 @@ function flyState(){
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+  if(document.fonts) document.fonts.load('700 16px Silkscreen').then(()=>_flyTiles.clear(), ()=>{});
   return S;
 }
 function cutsFlight(total){
