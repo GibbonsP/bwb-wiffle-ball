@@ -983,6 +983,15 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
   .arc-statpad .sprow{padding-left:14px}.arc-statpad .sprow::before{display:none}.arc-b0 .b0stats{margin-left:0;width:100%}}
 @media (prefers-reduced-motion:reduce){.archero.marquee::before,.archero.marquee::after,.b0slot.next,.arc-grid .gcell.correct,.arc-statpad .sprow.tiered{animation:none}}
 .ctform.foul{animation:hlshake .4s}
+.ctfly{position:relative;overflow:hidden;border-radius:14px;border:2px solid rgba(242,194,48,.55);background:#02030d;box-shadow:0 10px 24px #0007}
+.ctfly svg{display:block;width:100%;height:auto;aspect-ratio:9/5}
+.ctfly #flyTrail{stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-dasharray:2 24;opacity:.85}
+.ctf-mark circle{fill:#0b0f26;stroke:#fff;stroke-width:5;opacity:.6}.ctf-mark path{stroke:#fff;stroke-width:3;opacity:.45}.ctf-mark text{font:700 30px "Oswald",sans-serif;letter-spacing:2px;text-anchor:middle;fill:#fff;opacity:.75;paint-order:stroke;stroke:#0b0f26;stroke-width:6px}
+.ctf-mark.on circle{fill:#ffd35c;stroke:#ffd35c;opacity:1}.ctf-mark.on text{fill:#ffd35c;opacity:1}
+.ctf-num{font:700 30px "Oswald",sans-serif;text-anchor:middle;fill:#fff}.ctf-sign{font:700 26px "Oswald",sans-serif;text-anchor:middle;fill:#ffd35c;letter-spacing:4px}
+.ctf-zone,.ctf-pts{position:absolute;top:10px;padding:5px 12px;border-radius:20px;background:#000a;font:700 .85rem "Oswald",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.ctf-zone{left:10px}.ctf-pts{right:10px;color:#ffd35c}.ctfly .ctf-pts{top:auto;bottom:10px}
+@media (max-width:480px){.ctf-zone,.ctf-pts{font-size:.68rem;top:6px;padding:3px 9px}.ctf-zone{left:6px}.ctf-pts{right:6px}}
 .ctsay{min-height:1.4em;margin:8px 0 6px;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem;letter-spacing:.02em;color:#ff8a8a}
 .ctfouls{display:flex;flex-wrap:wrap;gap:6px}.ctfouls span{padding:3px 10px;border-radius:999px;background:rgba(212,44,60,.28);border:1px solid rgba(255,138,138,.5);font-size:.76rem;text-decoration:line-through}
 .arc-guess{background:radial-gradient(60% 45% at 18% 12%,#8d6be8 0%,#0000 70%),linear-gradient(180deg,#24184d,#0b0f26)}
@@ -16608,6 +16617,95 @@ async function downloadBrookCard(pz){
     }, 'image/png');
   }catch(e){ if(btn){ btn.disabled = false; btn.textContent = 'Save result image'; } }
 }
+/* The flight: one wiffle ball, hit from the field at Brookside, climbing as the points add up: over the fence,
+   across the city, through the clouds and into space. The camera follows the ball through one big drawing
+   (3000 × 1400); the finished game pulls back to show the whole shot. s = points / 700 along the path. */
+const FLY_P = [[150,1150],[900,800],[1800,350],[2830,150]];
+const flyPt = t => [0,1].map(k=>(1-t)**3*FLY_P[0][k] + 3*(1-t)**2*t*FLY_P[1][k] + 3*(1-t)*t*t*FLY_P[2][k] + t**3*FLY_P[3][k]);
+const flyZone = ([x,y]) => y<330 ? 'Outer space' : y<620 ? 'Above the clouds' : x>950 ? 'Over the city' : x>760 ? 'Over the fence!' : x>430 ? 'Deep outfield' : 'On the field';
+let _flyWorld = null;
+function flyWorld(){
+  if(_flyWorld) return _flyWorld;
+  const rng = mulberry32(2012), r = (a,b)=>a+rng()*(b-a), n = v=>Math.round(v);
+  const many = (k,f)=>Array.from({length:k},(_,i)=>f(i)).join('');
+  const stars = many(260,()=>{ const y = r(-380,720); return `<circle cx="${n(r(0,3000))}" cy="${n(y)}" r="${r(1,3.2).toFixed(1)}" fill="#fff" opacity="${(y<420?r(.5,1):r(.1,.45)).toFixed(2)}"/>`; });
+  const cloud = (x,y,k,o)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#fff" opacity="${o}"><ellipse cx="0" cy="0" rx="120" ry="34"/><ellipse cx="-40" cy="-24" rx="62" ry="40"/><ellipse cx="34" cy="-32" rx="72" ry="50"/></g>`;
+  /* the city keeps under the ball's path */
+  const roof = x => { let t=0; while(t<1 && flyPt(t)[0]<x) t+=.01; return flyPt(t)[1]; };
+  const block = (x,w,h,fill,lit)=>`<rect x="${x}" y="${1260-h}" width="${w}" height="${h}" fill="${fill}"/>`
+    + many(Math.floor((h-20)/34), j=>many(Math.floor((w-14)/28), i=>rng()<lit?`<rect x="${x+12+i*28}" y="${1260-h+16+j*34}" width="12" height="16" fill="#ffd978" opacity="${r(.55,1).toFixed(2)}"/>`:''));
+  let back='', city='';
+  for(let x=930;x<2960;x+=n(r(95,150))){ const h = Math.min(r(180,420), 1260-roof(x+60)-130); back += `<rect x="${x}" y="${n(1260-h-60)}" width="${n(r(80,130))}" height="${n(h+60)}" fill="#27346a" opacity=".75"/>`; }
+  for(let x=990;x<2940;){ const w = n(r(80,150)), h = n(Math.max(110, Math.min(r(150,520), 1260-roof(x+w)-190))); city += block(x,w,h,['#141c3d','#1b2550','#101732'][n(r(0,2))],.42); if(rng()<.3) city += `<path d="M${x+w/2} ${1260-h}v-60" stroke="#141c3d" stroke-width="7"/><circle cx="${x+w/2}" cy="${1198-h}" r="7" fill="#ff5a5a"/>`; x += w+n(r(8,34)); }
+  const fans = many(190,()=>`<circle cx="${n(r(0,640))}" cy="${n(r(1150,1215))}" r="9" fill="${['#e8dcc0','#c4222f','#4a6fd0','#f2c230','#7ec8a0'][n(r(0,4))]}"/>`);
+  const tree = x=>`<rect x="${x-7}" y="1205" width="14" height="55" fill="#4a3320"/><circle cx="${x}" cy="1192" r="40" fill="#1f5c38"/><circle cx="${x-22}" cy="1212" r="26" fill="#246a40"/>`;
+  const marks = CUTS_TIERS.slice(1).map(([pts,name])=>{ const [x,y] = flyPt(pts/700); return `<g class="ctf-mark" data-at="${pts}" transform="translate(${n(x)} ${n(y)})"><circle r="11"/><path d="M0 0v62"/><text y="94">${name.toUpperCase()}</text></g>`; }).join('');
+  _flyWorld = `<defs><linearGradient id="flySky" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="1260">
+      <stop offset="0" stop-color="#02030d"/><stop offset=".36" stop-color="#0c1240"/><stop offset=".62" stop-color="#2d4890"/><stop offset=".83" stop-color="#7d6fb4"/><stop offset="1" stop-color="#f6a366"/></linearGradient></defs>
+    <rect x="-100" y="-420" width="3200" height="1700" fill="url(#flySky)"/>${stars}
+    <circle cx="2920" cy="70" r="150" fill="#e9e6da"/><circle cx="2870" cy="40" r="30" fill="#cfcbbd"/><circle cx="2950" cy="130" r="22" fill="#cfcbbd"/><circle cx="2975" cy="30" r="15" fill="#cfcbbd"/>
+    <g transform="translate(2330 110)"><circle r="66" fill="#d9734f"/><path d="M-62 -16 Q0 4 62 -20 M-60 22 Q0 40 58 16" stroke="#b4543a" stroke-width="12" fill="none"/><ellipse rx="118" ry="24" fill="none" stroke="#f2c230" stroke-width="10" transform="rotate(-16)"/></g>
+    <g transform="translate(1900 250) rotate(-22)"><rect x="-22" y="-16" width="44" height="32" rx="5" fill="#cfd6e6"/><rect x="-96" y="-11" width="66" height="22" fill="#3f6fd0"/><rect x="30" y="-11" width="66" height="22" fill="#3f6fd0"/></g>
+    <g transform="translate(1270 330) rotate(38)"><path d="M0 -60 C26 -30 26 20 16 46 H-16 C-26 20 -26 -30 0 -60Z" fill="#eef1f8"/><circle cy="-12" r="11" fill="#4a8fd0"/><path d="M-16 24 L-38 56 L-14 46 M16 24 L38 56 L14 46" fill="#c4222f"/><path d="M-10 50 L0 92 L10 50Z" fill="#ffb02e"/></g>
+    ${cloud(1420,640,1.1,.75)}${cloud(1960,560,1.4,.6)}${cloud(2560,520,1.2,.55)}${cloud(620,620,.9,.55)}${cloud(2320,820,.8,.4)}${cloud(150,780,.7,.45)}
+    ${back}${city}
+    <rect x="-100" y="1130" width="760" height="130" fill="#20305e"/>${fans}
+    <path d="M70 1150V880" stroke="#8d99bb" stroke-width="10"/><rect x="24" y="840" width="94" height="50" rx="6" fill="#2a3566" stroke="#8d99bb" stroke-width="4"/>${many(8,i=>`<circle cx="${40+(i%4)*21}" cy="${854+Math.floor(i/4)*22}" r="7" fill="#fff2a8"/>`)}
+    <rect x="-100" y="1218" width="885" height="182" fill="#2f8f4a"/>${many(8,i=>`<rect x="${-100+i*110}" y="1218" width="55" height="182" fill="#38a056"/>`)}
+    <rect x="785" y="1246" width="2300" height="154" fill="#171c31"/><path d="M800 1320H3000" stroke="#f2c230" stroke-width="7" stroke-dasharray="46 40" opacity=".7"/>
+    <ellipse cx="110" cy="1262" rx="105" ry="22" fill="#b47c4a"/>
+    <rect x="742" y="1150" width="44" height="110" fill="#1d5c34"/><rect x="736" y="1140" width="56" height="16" rx="4" fill="#ffd35c"/><text x="764" y="1205" class="ctf-sign" transform="rotate(-90 764 1205)">BWB</text>
+    ${tree(840)}${tree(915)}
+    ${marks}`;
+  return _flyWorld;
+}
+/* the hitter: cap, jersey, and the skinny yellow wiffle bat */
+const flyBatter = () => `<g transform="translate(92 1262)">
+    <path d="M-6 -70 L-26 0 M8 -70 L30 0" stroke="#e8e8ee" stroke-width="17" stroke-linecap="round" fill="none"/>
+    <path d="M-34 2h18 M24 2h18" stroke="#111726" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-24 -134 Q0 -146 22 -134 L14 -66 H-14Z" fill="#c4222f"/><text x="0" y="-92" class="ctf-num">15</text>
+    <circle cx="4" cy="-163" r="23" fill="#e2b08a"/><path d="M-20 -168 Q0 -200 28 -170 Z" fill="#1b2c5e"/><path d="M14 -171 H44" stroke="#1b2c5e" stroke-width="7" stroke-linecap="round"/><circle cx="17" cy="-162" r="3" fill="#1b1b22"/>
+    <g id="flyArms"><path d="M-12 -122 L20 -108 M14 -124 L22 -108" stroke="#e2b08a" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M20 -108 L58 -112" stroke="#f5c400" stroke-width="8" stroke-linecap="round"/><path d="M52 -112 L112 -117" stroke="#ffd814" stroke-width="15" stroke-linecap="round"/></g>
+  </g>`;
+const flyBall = `<g id="flyBall"><circle r="22" fill="#fff" stroke="#b9c2d6" stroke-width="3"/><path d="M-13 -8 Q-4 -14 6 -15 M-16 2 Q-6 -3 8 -4 M-13 12 Q-4 8 5 8" stroke="#8792ad" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+function cutsFlight(total){
+  return `<div class="ctfly" id="ctFly"><svg viewBox="0 900 900 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${total} of 700 points: the ball’s flight">
+      ${flyWorld()}<path id="flyTrail" fill="none"/>${flyBatter()}${flyBall}</svg>
+    <span class="ctf-zone" id="flyZone"></span><span class="ctf-pts" id="flyPts"></span></div>`;
+}
+/* place the ball at `pts`; `wide` (0 to 1) pulls the camera back to the whole flight */
+function flyDraw(pts, wide){
+  const box = document.getElementById('ctFly'); if(!box) return false;
+  const svg = box.querySelector('svg'), t = Math.max(0, Math.min(1, pts/700)), [x,y] = flyPt(t);
+  const mix = (a,b)=>a+(b-a)*(wide||0), w = mix(900,3000), h = w*5/9;
+  svg.setAttribute('viewBox', `${mix(Math.max(0,Math.min(2100,x-400)),0)} ${mix(Math.max(-100,Math.min(900,y-260)),-267)} ${w} ${h}`);
+  const spin = t*2400;
+  svg.querySelector('#flyBall').setAttribute('transform', t ? `translate(${x} ${y}) scale(${mix(1,2.2)}) rotate(${spin})` : `translate(196 1142)`);
+  svg.querySelector('#flyTrail').setAttribute('d', t ? 'M'+Array.from({length:61},(_,i)=>flyPt(t*i/60).map(Math.round).join(' ')).join('L') : '');
+  svg.querySelectorAll('.ctf-mark').forEach(m=>m.classList.toggle('on', pts>=+m.dataset.at));
+  document.getElementById('flyZone').textContent = t ? flyZone([x,y]) : 'Batter up';
+  document.getElementById('flyPts').textContent = Math.round(pts)+' pts';
+  return true;
+}
+/* the swing, then the ball travels from the old total to the new one; a finished game then pulls back */
+function flyAnimate(from, to, done){
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(calm || from===to){ flyDraw(to, done?1:0); return; }
+  const box = document.getElementById('ctFly'), arms = box.querySelector('#flyArms');
+  flyDraw(from, 0);
+  box.scrollIntoView({block:'nearest', behavior:'smooth'});
+  const SWING = 260, FLY = 900 + Math.abs(to-from)*9, BACK = done ? 1100 : 0, t0 = performance.now();
+  const ease = k => 1-Math.pow(1-k,3);
+  const step = now => {
+    if(!box.isConnected) return;
+    const el = Math.max(0, now-t0), sw = Math.min(1, el/SWING);
+    arms.setAttribute('transform', `rotate(${sw<1 ? -75+150*sw : Math.max(0, 75-(el-SWING-300)/4)} 12 -114)`);
+    const k = Math.max(0, Math.min(1,(el-SWING)/FLY)), back = BACK ? Math.max(0, Math.min(1,(el-SWING-FLY-350)/BACK)) : 0;
+    flyDraw(from+(to-from)*ease(k), ease(back));
+    if(el < SWING+FLY+(BACK?350+BACK:400)) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function renderDeepCuts(){
   setNav('arcade');
   if(cutsTick){ clearInterval(cutsTick); cutsTick = null; }
@@ -16635,23 +16733,9 @@ function renderDeepCuts(){
   const board = `<div class="ctboard"><div class="ctscore"><b id="ctScoreNum">${total}</b><span>/ 700</span></div>
       <div class="cttier">${done || idx>0 ? esc(cutsTier(total)) : running ? 'At bat…' : 'Ready to play'}</div></div>
       <div class="ctpips">${pips}</div>`;
-  /* the base path runs across the top of the arena: the batter goes from the dugout (top) to home plate (bottom), passing a landmark per tier */
+  /* the ball's flight runs across the top of the arena */
   const lastP = between && pz.a[idx-1] ? pz.a[idx-1].p : null;
-  const lastRar = lastP==null ? null : cutsRarity(lastP);
-  const landmarks = {200:'bat', 300:'glove', 400:'', 500:'lights', 600:'trophy'};
-  const river = `<div class="ctriver${lastRar?' ctr-react r-'+lastRar.k:''}" role="img" aria-label="${total} of 700 points around the bases"><span class="ctr-top">Dugout</span>
-      <div class="ctr-scene">
-        <div class="ctr-chan"><i class="ctr-fill" style="width:${tierPct}%"></i>
-          <span class="ctr-dam${total>=400?' on':''}" style="left:${400/7}%">${cutsIcon('bag')}</span></div>
-        ${CUTS_TIERS.slice(1).map(([t,nm])=>`<span class="ctr-mark${total>=t?' on':''}" style="left:${t/7}%">${landmarks[t]?`<i>${cutsIcon(landmarks[t])}</i>`:''}<b class="lbl">${esc(nm)}</b></span>`).join('')}
-        <span class="ctr-bvr" style="left:${tierPct}%">${cutsBeaver()}<span class="ctr-splash"></span>
-          ${lastP>0?`<span class="ctr-item">${cutsItemIcon(lastP)}</span>`:''}
-          ${lastP===0?'<span class="ctr-bub"><i></i><i></i><i></i></span>':''}
-          ${lastP>=90?cutsBurst():''}</span>
-        ${lastP==null?'':(()=>{ const c = lastP===0?'duck':lastP<30?'dragonfly':lastP<60?'turtle':lastP<90?'frog':'fish', ic = {duck:'glove',dragonfly:'ball',turtle:'bat',frog:'ball',fish:'hrball'}[c], say = {duck:'yer out!',fish:'gone!'}[c]||'';
-          return `<span class="ctr-crit ctc-${c}" style="left:${tierPct}%"${say?` data-say="${say}"`:''}>${cutsIcon(ic)}</span>`; })()}
-      </div>
-      <span class="ctr-bot"><i>${cutsIcon('golden')}</i><b>Over the fence</b></span></div>`;
+  const river = cutsFlight(total);
   const lastRarL = between && pz.a[idx-1] ? cutsRarity(pz.a[idx-1].p) : null;
   const led = done ? [cutsTier(total), `${total} / 700`]
     : running ? [`Inning ${idx+1} of ${CUTS_N}`, 'On the pitch clock']
@@ -16733,6 +16817,10 @@ function renderDeepCuts(){
   if(again) again.addEventListener('click',()=>{ cutsPractice = newCutsRound(Math.random, 'practice'); cutsError = null; renderDeepCuts(); });
   if(done && cutsMode==='daily') wireShareButton('ctShare', ()=>cutsShareText(pz));
   const cardBtn = document.getElementById('ctCard'); if(cardBtn) cardBtn.addEventListener('click',()=>downloadBrookCard(pz));
+  /* a new hit is flown once; after that the ball just sits where it got to */
+  const hit = idx ? pz.a[idx-1].p : 0;
+  if(!running && idx && pz.flown!==idx){ pz.flown = idx; flyAnimate(total-hit, total, done); }
+  else flyDraw(total, done?1:0);
   /* the final score counts up from zero */
   if(done && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){
     const nums = ['ctFinalNum','ctScoreNum'].map(id=>document.getElementById(id)).filter(Boolean), t0 = performance.now(), D = 900;
