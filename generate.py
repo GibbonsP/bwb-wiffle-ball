@@ -1004,12 +1004,20 @@ td.mono,th.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .ctarena .cardbtn{background:#c4222f;color:#fff;border:3px solid #fff;outline:3px solid #8d1d28;animation:none}
 .ctmenu{position:relative;z-index:2;max-width:620px;margin:-28px auto 0;font-family:"Silkscreen","Courier New",monospace;box-shadow:0 0 0 3px #05080f,0 8px 0 3px #0006}
 .ctrules{margin:0;background:#12275c;color:#fff}.ctrules summary{display:flex;justify-content:space-between;cursor:pointer;list-style:none;padding:13px 16px;font-size:.95rem;letter-spacing:.08em;color:#fff}
-.ctrules summary::-webkit-details-marker{display:none}.ctrules summary::before{content:none}.ctrules summary::after{content:"▼"}.ctrules[open] summary::after{content:"▲"}
+.ctrules summary::-webkit-details-marker{display:none}.ctrules summary::before{content:none!important}.ctrules summary::after{content:"▼"}.ctrules[open] summary::after{content:"▲"}
 .ctrules p{margin:0;padding:0 16px 14px;font:400 .92rem/1.5 "IBM Plex Sans",sans-serif;color:#e8eeff}
 .ctmenu-go{background:#fff;padding:14px 14px 12px}.ctarena .ctmenu .ctgo{display:block;width:100%;padding:15px 10px;font-size:clamp(.85rem,3.6vw,1.15rem);letter-spacing:.06em;box-shadow:none}
 .ctmenu-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#eef1f7;color:#12275c;padding:10px 14px;font-size:.68rem;border-bottom:12px solid #f2c230}
 .ctmenu-foot button{font:700 .72rem "Silkscreen","Courier New",monospace;color:#12275c;background:#fff;border:2px solid #12275c;padding:7px 12px;cursor:pointer}
 .ctfly:has(+ .ctmain .ctmenu) .ctf-bar{display:none}
+.ctall{margin:18px 0 6px}.ctall h4{margin:0 0 8px;font:700 .85rem "Silkscreen","Courier New",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.ctall details{margin:0 0 6px;background:rgba(6,12,32,.72);border:2px solid var(--line)}
+.ctall summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;color:var(--ink);font-size:.9rem;text-align:left}
+.ctall summary::before{content:none!important}.ctall summary::-webkit-details-marker{display:none}.ctall summary em{font-style:normal;color:#f2c230;font-weight:700;margin-right:10px}
+.ctall summary b{flex:none;font-size:.75rem;color:var(--muted)}.ctall summary b::after{content:" answers ▼"}.ctall details[open] summary b::after{content:" answers ▲"}
+.ctall ol{list-style:none;margin:0;padding:4px 12px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px}
+.ctall li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 6px;border-bottom:1px solid var(--line);text-align:left}
+.ctall li.mine{background:rgba(242,194,48,.18);outline:2px solid #f2c230}
 .ctsay{min-height:1.4em;margin:8px 0 6px;font-family:"Oswald","Arial Narrow",sans-serif;font-size:1.05rem;letter-spacing:.02em;color:#ff8a8a}
 .ctfouls{display:flex;flex-wrap:wrap;gap:6px}.ctfouls span{padding:3px 10px;border-radius:999px;background:rgba(212,44,60,.28);border:1px solid rgba(255,138,138,.5);font-size:.76rem;text-decoration:line-through}
 .arc-guess{background:radial-gradient(60% 45% at 18% 12%,#8d6be8 0%,#0000 70%),linear-gradient(180deg,#24184d,#0b0f26)}
@@ -16423,6 +16431,7 @@ function cutsPool(){
     cats.push({key:'year:'+y, label:String(y), set});
   });
   const max = NAMES.length*0.65;
+  cats.forEach(c=>{ c.set = new Set([...c.set].filter(n=>P[n])); });
   return _cutsPool = cats.filter(c=>c.set.size>=6 && c.set.size<=max);
 }
 function cutsPromptText(c){
@@ -16456,14 +16465,22 @@ function getDailyCuts(){
   return cutsDaily;
 }
 function saveDailyCuts(){ try{ localStorage.setItem('bwb-cuts-'+cutsDaily.key, JSON.stringify({a:cutsDaily.a, t:cutsDaily.t, miss:cutsDaily.miss||[]})); }catch(e){} }
-/* points for naming `name` on prompt `pr`: 0 if they aren't in the pool, otherwise 10–100 by how many of the pool are MORE famous */
+/* the prompt's pool from most to least famous, with no ties: level on fame, the one who did more on the field
+   (hits, homers, strikeouts, wins) counts as better known, and the name settles anything still level */
+function cutsRanked(pr){
+  if(!pr.ranked){
+    const did = n => { const c = P[n].careerReg || {}; return (c.H||0) + (c.HR||0) + (c.pK||0) + (c.W||0); };
+    pr.ranked = [...pr.set].sort((a,b)=>cutsFame(b)-cutsFame(a) || did(b)-did(a) || a.localeCompare(b));
+  }
+  return pr.ranked;
+}
+/* points for naming `name` on prompt `pr`: 0 if they aren't in the pool, otherwise 10–100 by their place in that order,
+   so no two answers to a prompt are worth the same (a pool is at most 65% of the league, under the 91 scores there are) */
 function cutsScore(pr, name){
   if(!name || !pr.set.has(name)) return 0;
-  const f = cutsFame(name); let more = 0;
-  pr.set.forEach(n=>{ if(cutsFame(n) > f) more++; });
-  return Math.round(10 + 90*more/Math.max(1, pr.set.size-1));
+  return Math.round(10 + 90*cutsRanked(pr).indexOf(name)/Math.max(1, pr.set.size-1));
 }
-const cutsDeepest = pr => [...pr.set].sort((a,b)=>cutsFame(a)-cutsFame(b)||a.localeCompare(b))[0];
+const cutsDeepest = pr => cutsRanked(pr)[pr.set.size-1];
 const CUTS_TIERS = [[0,'Rookie Ball'],[200,'Single-A'],[300,'Double-A'],[400,'Triple-A'],[500,'The Show'],[600,'Hall of Fame']];
 const cutsTier = tot => CUTS_TIERS.filter(t=>tot>=t[0]).pop()[1];
 /* a typed name → the player: case, spaces and punctuation don't matter, and a last name alone works when only one
@@ -17154,6 +17171,8 @@ function renderDeepCuts(){
         <div class="ctfs"><b id="ctFinalNum">${total}</b> / 700</div></div>
       <div class="tscroll"><table class="detail"><thead><tr><th class="lft">Prompt</th><th class="lft">You said</th><th class="mono">Pts</th><th class="lft">Deepest cut</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="ctcardrow"><button type="button" class="cardbtn" id="ctCard">Save result image</button></p>
+      <div class="ctall"><h4>Every answer</h4>${pz.prompts.map((pr,i)=>`<details><summary><span><em>${i+1}</em>${esc(pr.text)}</span><b>${pr.set.size}</b></summary><ol>${cutsRanked(pr).slice().reverse().map(n=>{ const v = cutsScore(pr,n);
+        return `<li class="${pz.a[i].n===n?'mine':''}"><button class="pname" data-p="${esc(n)}">${esc(n)}</button><span class="ctbadge r-${cutsRarity(v).k}">${v}</span></li>`; }).join('')}</ol></details>`).join('')}</div>
       ${cutsMode==='daily' ? shareResultButton('ctShare') : '<p class="note"><button class="pname" id="ctAgain">Play again →</button></p>'}`;
   }
   app.innerHTML = `
