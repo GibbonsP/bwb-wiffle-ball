@@ -16658,7 +16658,7 @@ async function downloadBrookCard(pz){
    ridges slide slower than the ground (parallax), the scenery is painted once into tiles, and the ball,
    hitter, water and other moving things are drawn on top each frame. s = points / 700 of the way. */
 const flyX = s => 150 + 5500*s;
-const flyY = x => { const k = Math.min(1, Math.max(0, (x-150)/700)); return 335 - 180*(1-(1-k)**2) + Math.sin((x-150)/330)*14*k; };
+const flyY = x => { const k = Math.min(1, Math.max(0, (x-150)/1100)); return 335 - 180*(1-(1-k)**2) + Math.sin((x-150)/330)*14*k; };
 const flyCam = x => Math.max(0, Math.min(5400, x-390));
 const FLY_ZONES = [[0,'On the field'],[780,'Over the fence!'],[1000,'The neighborhood'],[1640,'Times Square'],[2000,'Midtown Manhattan'],[2720,'Brooklyn Bridge'],[3230,'Statue of Liberty'],[3450,'Farm country'],[4350,'The mountains'],[5150,'The beach']];
 const flyZone = x => FLY_ZONES.filter(z=>x>=z[0]).pop()[1];
@@ -16811,7 +16811,8 @@ function flyScene(){
   add(-60,790,3,g=>{ flyBox(g,-60,372,850,48,'#e8edf4'); flyBox(g,-60,372,850,4,'#f2c230'); flyBox(g,-60,414,850,6,'#f2c230'); });
   [[214,220,'#ffffff','#10152a','BROOKSIDE'],[438,78,'#0a1f4d','#ffffff','BWB'],[520,254,'#c4222f','#ffffff','WIFFLEBALL']].forEach(([x,w,bg,ink,txt])=>add(x,x+w,4,g=>{ flyBox(g,x,378,w,36,bg); flyText(g,txt,x+w/2,411,2,ink); }));
   [46,575].forEach(x=>add(x-70,x+70,5,g=>{ flyBox(g,x-3,104,6,28,'#8a93ad'); flyBox(g,x-39,60,78,45,'#2b3352'); for(let i=0;i<8;i++) flyBox(g,x-33+(i%4)*18,66+Math.floor(i/4)*18,12,12,'#fff6c8'); }));
-  add(778,800,6,g=>{ flyBox(g,781,250,9,172,'#f2c230'); });
+  add(750,830,8,g=>{ flyShadow(g,792,436,46,.4); flyBox(g,765,205,48,231,'#070b18'); flyBox(g,768,208,42,225,'#1f6b3a'); flyBox(g,798,208,12,225,'#144a28');
+    for(let y=234;y<430;y+=24) flyBox(g,768,y,42,3,'#144a28'); flyBox(g,762,204,54,12,'#f2c230'); flyText(g,'80',789,300,2,'#ffffff'); });
   /* 2 · the neighborhood */
   ground(790,1680,['#63a04a','#4b873b','#356a31'],['#76b357','#3d7533'],2);
   add(790,1680,6,g=>{ flyBox(g,790,434,890,8,'#c9c6bc'); flyBox(g,790,442,890,42,flyLin(g,0,442,0,484,['#5d626c','#3f434d'])); for(let x=800;x<1670;x+=58) flyBox(g,x,461,30,4,'#f2c84b'); flyBox(g,790,484,890,6,'#bdbab0'); });
@@ -16819,7 +16820,7 @@ function flyScene(){
   add(1520,1680,2,g=>{ [[1575,1595],[1665,1645],[1600,1608],[1640,1632]].forEach(([a,b])=>flyLine(g,a,420,b,240,'#6f7a92',6)); flyLine(g,1583,350,1656,350,'#6f7a92',4);
     g.fillStyle = flyRad(g,1600,200,8,90,['#ffffff','#cbd3e2','#8792ab']); g.beginPath(); g.ellipse(1620,218,58,44,0,0,7); g.fill(); flyShape(g,[[1562,216],[1620,156],[1678,216]],'rgba(255,255,255,.25)');
     flyText(g,'HARRISON',1620,226,1,'#000055'); });
-  add(760,860,7,(g,r)=>flyTree(g,r,808,432,.9));
+  add(830,930,7,(g,r)=>flyTree(g,r,878,432,.9));
   /* 3 · New York: Times Square into Midtown */
   ground(1680,2720,['#8b8f9a','#6d717d','#50545f'],['#9da1ab','#565a65'],1);
   add(1670,2730,2,(g,r)=>{ for(let x=1690;x<2680;){ const w = 34+r()*40, h = 110+r()*150; flyBox(g,x,420-h,w,h+4,'rgba(96,122,170,.55)'); if(r()<.4) flyBox(g,x+w/2-2,420-h-22,4,22,'rgba(96,122,170,.55)'); x += w+3; } });
@@ -16965,7 +16966,7 @@ function flyBallArt(g,x,y,rad,spin){
     g.fillStyle = c; g.fillRect(cx+i*FLY_PX, cy+j*FLY_PX, FLY_PX, FLY_PX); }
 }
 function flyMarks(g,cam,pts){
-  [[150,'PLATE - 0'],[785,'THE FENCE - 80']].forEach(([wx,txt])=>{ if(wx<cam-200 || wx>cam+1100) return; const w = (flyTextW(txt)+4)*FLY_PX, x = flySnapPx(Math.max(12,wx-w/2)), y = 222;
+  [[150,'PLATE - 0']].forEach(([wx,txt])=>{ if(wx<cam-200 || wx>cam+1100) return; const w = (flyTextW(txt)+4)*FLY_PX, x = flySnapPx(Math.max(12,wx-w/2)), y = 222;
     flyBox(g,x-3,y-3,w+6,27,'#f2c230'); flyBox(g,x,y,w,21,'#0b1022'); flyText(g,txt,x+w/2,y+18,1,'#ffffff'); });
   CUTS_TIERS.slice(1).forEach(([at,name])=>{ const wx = flyX(at/700); if(wx<cam-150 || wx>cam+1050) return; const y = flyY(wx), got = pts>=at, txt = name.toUpperCase();
     g.strokeStyle = got?'#ffcc00':'#ffffff'; g.lineWidth = FLY_PX*1.2; g.beginPath(); g.ellipse(wx,y,11,28,0,0,7); g.stroke();
@@ -17023,6 +17024,7 @@ function flyPaint(S,now){
   if(S.flying){ flyDot(g,x,y,52,flyRad(g,x,y,8,52,['rgba(255,245,200,.55)','rgba(255,245,200,0)'])); for(let i=0;i<9;i++){ const lx = x-70-((t*900+i*137)%340), ly = y+((i*61)%130)-65; flyLine(g,lx,ly,lx-46,ly,'rgba(255,255,255,.45)',2); } }
   flyBallArt(g,x,y+float,rad, S.pts ? x*.045+t*(S.flying?0:.8) : t*.6);
   if(S.crack>0){ g.save(); g.translate(150,335); g.globalAlpha = S.crack; const R = 30+(1-S.crack)*70; for(let i=0;i<12;i++){ const a = i*Math.PI/6+.2; flyLine(g,Math.cos(a)*R*.45,Math.sin(a)*R*.45,Math.cos(a)*R,Math.sin(a)*R,i%2?'#fff':'#ffd814',5); } flyDot(g,0,0,R*.6,flyRad(g,0,0,2,R*.6,['rgba(255,255,230,.95)','rgba(255,220,90,0)'])); flyText(g,'CRACK!',34,-62,2,'#ffff55','#000000'); g.restore(); }
+  if(S.flying && x>800 && x<1150 && S.from<80) flyText(g,'OVER THE FENCE!',cam+450,70,3,'#ffff55','#000000');
   if(S.pop>0 && S.gain){ const rise = (1-S.pop)*34; g.globalAlpha = Math.min(1,S.pop*2.2); const txt = `+${S.gain} ${cutsRarity(S.gain).l.toUpperCase()}`; flyText(g,txt,x,y-44-rise,2,'#ffff55','#000000'); g.globalAlpha = 1; }
   if(zoom!==1 || sh) g.setTransform(k,0,0,k,0,0); else g.translate(cam,0);
   g.setTransform(1,0,0,1,0,0);
@@ -17073,7 +17075,7 @@ function flyAnimate(from, to){
   const smooth = k => k<0?0:k>1?1:k*k*(3-2*k);
   const carry = k => 1-Math.pow(1-k,2.4);
   let prev = t0;
-  S.gain = to-from;
+  S.gain = to-from; S.from = from;
   S.run = now => {
     const el = now-t0, dt = Math.min(64, now-prev); prev = now;
     const hitAt = LOAD+SWING, k = Math.max(0,Math.min(1,(el-hitAt)/FLY));
@@ -17082,7 +17084,7 @@ function flyAnimate(from, to){
     S.shake = el>=hitAt ? Math.max(0, 1-(el-hitAt)/260) : 0;
     S.flying = k>0 && k<.93;
     S.pts = from+(to-from)*carry(k);
-    S.hop = Math.sin(Math.PI*k)*Math.min(105, 30+(to-from)*.9);
+    S.hop = Math.sin(Math.PI*k)*Math.min(fromHit?32:105, 30+(to-from)*.9);
     const target = flyCam(S.pts?flyX(S.pts/700):150);
     S.cam += (target-S.cam)*(1-Math.exp(-dt/(k<1?150:110)));
     S.zoom = 1 + .07*Math.sin(Math.PI*Math.min(1,k*1.15));
