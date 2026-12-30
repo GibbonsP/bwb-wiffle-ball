@@ -5,9 +5,23 @@
    Champions rosters use the photo for that season/club; the profile picture shows these on hover."""
 import sys, json, hashlib, io
 from PIL import Image, ImageOps
-name, year, team, path = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
-also = [int(a) for a in sys.argv[5:]]   # optional extra seasons this photo also stands in for (champions rosters)
+args = [a for a in sys.argv[1:] if a != '--raw']
+name, year, team, path = args[0], int(args[1]), args[2], args[3]
+also = [int(a) for a in args[4:]]   # optional extra seasons this photo also stands in for (champions rosters)
 im = ImageOps.exif_transpose(Image.open(path)).convert('RGB')
+# Profile-picture standard (see photo_frame.py): auto-frame a single-person photo like Parker Gibbons' 2026 photo.
+# Needs opencv-python-headless<5; skipped for group shots (crop the person out first) or with --raw.
+if '--raw' not in sys.argv:
+    try:
+        import cv2, numpy as np
+        sys.path.insert(0, __file__.rsplit('/', 1)[0]); import photo_frame
+        bgr = cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR); fs = photo_frame.faces(bgr)
+        if len(fs) == 1:
+            c, pad = photo_frame.frame(bgr)
+            if c is not None and pad <= 0.10: im = Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB)); print('auto-framed (padding %.2f)' % pad)
+            else: print('face found but the source has no room to frame it (padding %s); kept as cropped' % pad)
+        else: print('%d faces found; kept as cropped (crop one person out first)' % len(fs))
+    except ImportError: print('opencv not installed; kept as cropped')
 im.thumbnail((700, 700), Image.LANCZOS)
 buf = io.BytesIO(); im.save(buf, 'WEBP', quality=86, method=6); data = buf.getvalue()
 src = 'img/data/%s.webp' % hashlib.sha1(data).hexdigest()[:20]
