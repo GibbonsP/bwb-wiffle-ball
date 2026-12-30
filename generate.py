@@ -1226,7 +1226,7 @@ sup.seed.x{color:var(--clay)}
 .a26stats span{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .a26list{margin:12px 0;padding-left:18px}.a26list li{margin:0 0 6px}
 @media (max-width:720px){.a26{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}.a26stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.awhead{display:flex;align-items:center;gap:10px}.awyear h4.awhead{font-size:2rem;margin:26px 0 12px}.awhead span{color:#d9a520;font-size:1.5rem;line-height:1}.awhead i{flex:1;height:3px;border-radius:2px;background:linear-gradient(90deg,#d9a520,transparent)}
+.awhead{display:flex;align-items:center;gap:10px}.awyear h4.awhead{font-size:2rem;margin:26px 0 12px}.awhead span{color:#d9a520;font-size:1.5rem;line-height:1}.awmore{flex:none;align-self:center;font:700 .72rem "Oswald","Arial Narrow",sans-serif;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid #d9a520;border-radius:999px;padding:6px 14px;white-space:nowrap}.awmore:hover{background:#d9a520;color:#14275a}.awmore b{font-weight:700;margin-left:2px}.awhead i{flex:1;height:3px;border-radius:2px;background:linear-gradient(90deg,#d9a520,transparent)}
 .awgrid{display:grid;gap:12px;margin-bottom:12px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(196px,1fr)}
 .awcard{--tp:#3a4a78;--ts:#d9a520;position:relative;display:flex;gap:12px;align-items:flex-start;min-width:0;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--tp);box-shadow:0 2px 8px #0000000f;transition:transform .15s,box-shadow .15s}
 .awcard:hover{transform:translateY(-3px);box-shadow:0 10px 22px #0000002b}
@@ -10212,7 +10212,9 @@ function awDivLogo(squad){
   const canon = {North:'Brookside', Brookside:'Brookside', South:'Brentwood', Brentwood:'Brentwood'}[squad];
   return img ? `<a class="awlink dvbadge" href="#/div/${canon}" title="${esc(squad)} Division">${img}</a>` : '';
 }
-const awHead = text => `<h4 class="awhead"><span>${TROPHY}</span>${text}<i></i></h4>`;
+const awHead = (text, more) => `<h4 class="awhead"><span>${TROPHY}</span>${text}<i></i>${more||''}</h4>`;
+/* years with graphics have their own awards page */
+const awMore = y => (AWARD_IMGS[y]||[]).length ? `<a class="awmore" href="#/awards-${y}">More Detail <b>\u2192</b></a>` : '';
 
 function asgSection(){
   const yrs=Object.keys(ASG).map(Number).sort((a,b)=>b-a);
@@ -10391,7 +10393,7 @@ function awardsSection(){
   const blocks=yrs.map(y=>{
     const list=(AWARDS[y]||[]), divs=[...new Set(list.map(r=>r.div).filter(Boolean))];
     const inner = divs.length ? divs.map(dv=>`<h5>${dv} Division</h5>${cards(list.filter(r=>r.div===dv), y)}`).join('') : cards(list, y);
-    return `<div class="awyear" id="aw-${y}">${awHead(y)}${inner}</div>`;
+    return `<div class="awyear" id="aw-${y}">${awHead(y, awMore(y))}${inner}</div>`;
   }).join('');
   const sortRow = `<div class="chips awsort" role="group" aria-label="Sort awards">${[['year','By year'],['award','By award']].map(([k,l])=>
     `<button data-aws="${k}" aria-pressed="${awSort===k}">${l}</button>`).join('')}</div>`;
