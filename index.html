@@ -8748,6 +8748,7 @@ function renderRecords(){
     bySeason('Run Differential', c=>c.R.RF-c.R.RA, signed),
     bySeason('Runs Scored', c=>c.R.RF, v=>v),
     bySeason('Runs per Game', c=>c.R.RF/c.gp, two, {min:9}),
+    bySeason('Fewest Runs Allowed', c=>c.R.RA, v=>v, {min:9, low:true}),
     bySeason('Fewest Runs Allowed per Game', c=>c.R.RA/c.gp, two, {min:9, low:true}),
   ].join('');
   const teamBatHTML = [
@@ -8797,7 +8798,7 @@ function renderRecords(){
     const mine = clubSeasons.filter(c=>c.full===t.name);
     if(!mine.length) return null;
     const sum = f => mine.reduce((a,c)=>a+f(c),0), yrs = mine.map(c=>c.y);
-    return {full:t.name, y:Math.max(...yrs), W:sum(c=>c.R.W), L:sum(c=>c.R.L), RF:sum(c=>c.R.RF), RD:sum(c=>c.R.RF-c.R.RA), HR:sum(c=>c.stats.HR||0), n:mine.length,
+    return {full:t.name, y:Math.max(...yrs), W:sum(c=>c.R.W), L:sum(c=>c.R.L), RF:sum(c=>c.R.RF), RA:sum(c=>c.R.RA), RD:sum(c=>c.R.RF-c.R.RA), HR:sum(c=>c.stats.HR||0), n:mine.length,
       H:sum(c=>c.stats.H||0), RBI:sum(c=>c.stats.RBI||0), K:sum(c=>c.stats.pK||0),
       SHO:clubGames.filter(g=>g.full===t.name && g.phase==='Regular' && g.shutout).length,
       PW:t.years.filter(inEra).reduce((a,y)=>a+((((t.seasons[y]||{}).record||{}).Playoffs||{}).W||0),0),
@@ -8816,6 +8817,7 @@ function renderRecords(){
     allTime('Seasons', c=>c.n, v=>v),
     allTime('Run Differential', c=>c.RD, signed),
     allTime('Runs Scored', c=>c.RF, v=>v),
+    allTime('Runs Allowed', c=>c.RA, v=>v),
     allTime('Hits', c=>c.H, v=>v),
     allTime('Home Runs', c=>c.HR, v=>v),
     allTime('RBI', c=>c.RBI, v=>v),
