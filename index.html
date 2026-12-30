@@ -3455,9 +3455,9 @@ function renderHome(){
   setNav('home');
   const ll=(t,items,fmt,low)=>{
     const w = svBarW(items, low);
-    return `<div class="llist"><h4>${t}</h4><ol>${items.map(it=>{
+    return `<div class="llist"><h4>${t}</h4><ol style="--vw:${Math.max(2,...items.map(it=>String(fmt(it.v)).length))}">${items.map(it=>{
       const logo = logoIcon(it.logo2 || it.logo, '');
-      return `<li style="--w:${w(it.v).toFixed(1)}%">${llHead(it.n)}${logo}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
+      return `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${llHead(it.n)}${logo}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
         it.tm?`<span class="lt">${it.tm}</span>`:''}</span><b>${fmt(it.v)}</b></li>`;
     }).join('')}</ol></div>`;
   };
@@ -8591,7 +8591,7 @@ function renderRecords(){
     const w = svBarW(items, false);
     return `<div class="llist"><h4>${title}</h4><ol>${items.map(it=>{
       const logo = teamLogoForYear(it.full, it.endYear);
-      return `<li style="--w:${w(it.v).toFixed(1)}%">${logoIcon(logo, '')}<span class="ln">${
+      return `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${logoIcon(logo, '')}<span class="ln">${
         histTeamLink(it.full, it.endYear)}<span class="lt">${esc(it.range)}${it.ongoing?' · ongoing':''}</span></span><b>${it.v}</b></li>`;
     }).join('')}</ol></div>`;
   };
@@ -8726,8 +8726,8 @@ function renderRecords(){
     const top = items.filter(x=>isFinite(x.v)).sort((a,b)=>(low ? a.v-b.v : b.v-a.v) || b.y-a.y).slice(0,10);
     if(!top.length) return '';
     const w = svBarW(top, low);
-    return `<div class="llist"><h4>${title}</h4><ol>${top.map(it=>
-      `<li style="--w:${w(it.v).toFixed(1)}%">${logoIcon(teamLogoForYear(it.full, it.y), '')}<span class="ln">${histTeamLink(it.full, it.y)}<span class="lt">${it.sub}</span></span><b>${fmt(it.v)}</b></li>`
+    return `<div class="llist"><h4>${title}</h4><ol style="--vw:${Math.max(2,...top.map(it=>String(fmt(it.v)).length))}">${top.map(it=>
+      `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${logoIcon(teamLogoForYear(it.full, it.y), '')}<span class="ln">${histTeamLink(it.full, it.y)}<span class="lt">${it.sub}</span></span><b>${fmt(it.v)}</b></li>`
     ).join('')}</ol></div>`;
   };
   const clubSeasons = [];
@@ -10947,8 +10947,8 @@ function renderTeamRecords(name){
       if(run && run.res===g.res && run.y===g.y){ run.v++; run.end=g.date; return; }
       run = {res:g.res, y:g.y, v:1, start:g.date, end:g.date}; runs.push(run);
     });
-    const box = (title, items) => items.length ? `<div class="llist"><h4>${title}</h4><ol>${items.map(it=>
-      `<li style="--w:${(100*it.w).toFixed(1)}%">${logoIcon(logoFor(it.y),'')}<span class="ln">${it.label}<span class="lt">${it.sub}</span></span><b>${it.shown}</b></li>`).join('')}</ol></div>` : '';
+    const box = (title, items) => items.length ? `<div class="llist"><h4>${title}</h4><ol style="--vw:${Math.max(2,...items.map(it=>String(it.shown).length))}">${items.map(it=>
+      `<li style="--w:${(100*it.w).toFixed(1)}%;--wf:${(+it.w||0).toFixed(3)}">${logoIcon(logoFor(it.y),'')}<span class="ln">${it.label}<span class="lt">${it.sub}</span></span><b>${it.shown}</b></li>`).join('')}</ol></div>` : '';
     const top = (arr, val, label, sub, shown) => {
       const a = arr.slice().sort((p,q)=>val(q)-val(p)).slice(0,10), max = a.length ? val(a[0]) : 0;
       return a.map(x=>({y:x.y, w:max?val(x)/max:0, label:label(x), sub:sub(x), shown:shown(x)}));
