@@ -9193,7 +9193,7 @@ const AWARD_SLUGS = {'Batting Title':'batting-title','Home Run King':'hr-king','
 const AWARD_TITLES = {'Batting Title':'Batting Title','Home Run King':'Home Run King','Sox Trophy':'The Sox Trophy','Game Of The Year':'Game of the Year','Comeback Player of the Year':'Comeback Player of the Year',
   'Reliever of the Year':'Reliever of the Year','Golden Hands':'Golden Hands','Silver Slugger':'Silver Slugger','Manager of the Year':'Manager of the Year','Rookie of the Year':'Rookie of the Year',
   'CY Young':'Cy Young','Postseason MVP':'Postseason MVP','MVP':'Most Valuable Player'};
-const AWARD_ORDER = ['Batting Title','Home Run King','Sox Trophy','Game Of The Year','Comeback Player of the Year','Reliever of the Year','Golden Hands','Silver Slugger','Manager of the Year','Rookie of the Year','CY Young','Postseason MVP','MVP'];
+const AWARD_ORDER = ['Batting Title','Home Run King','Sox Trophy','Game Of The Year','Comeback Player of the Year','Reliever of the Year','Golden Hands','Silver Slugger','Manager of the Year','Rookie of the Year','CY Young','MVP','Postseason MVP'];
 function renderAwardsYear(Y){
   setNav('awards');
   const rows = (typeof AWARDS!=='undefined' && AWARDS[Y]) || [];
@@ -9324,8 +9324,8 @@ function renderAwards2026(){
     ['manager','Manager of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>Led the Kraken to the best record in the league.</p>`+tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra]])+additions, times('Manager of the Year', won('Parker Gibbons','Manager of the Year'))],
     ['rookie','Rookie of the Year',pl('Liam Rosengren'),'Brookside Kraken', sub('Hitting')+hit('Liam Rosengren')+sub('Pitching')+pit('Liam Rosengren')],
     ['cy-young','Cy Young',pl('Parker Gibbons'),'Brookside Kraken', `<p>First in the league in ERA, strikeouts and wins.</p>`+pit('Parker Gibbons'), times('Cy Young', won('Parker Gibbons','CY Young'))],
-    ['postseason-mvp','Postseason MVP',pl('Marco Angarano'),'Shelton Shock', `<p>Two postseason no-hitters, including the World Series clincher.</p>`+sub('Pitching')+pitPost(post('Marco Angarano'),'Marco Angarano')+sub('Hitting')+hitPost(post('Marco Angarano'),'Marco Angarano'), times('Postseason MVP', won('Marco Angarano','Postseason MVP'))],
     ['mvp','Most Valuable Player',pl('James Duffelmeyer'),'Shelton Shock', sub('Hitting')+hit('James Duffelmeyer')+sub('Pitching')+pit('James Duffelmeyer'), times('MVP', won('James Duffelmeyer','MVP'))],
+    ['postseason-mvp','Postseason MVP',pl('Marco Angarano'),'Shelton Shock', `<p>Two postseason no-hitters, including the World Series clincher.</p>`+sub('Pitching')+pitPost(post('Marco Angarano'),'Marco Angarano')+sub('Hitting')+hitPost(post('Marco Angarano'),'Marco Angarano'), times('Postseason MVP', won('Marco Angarano','Postseason MVP'))],
   ];
   app.innerHTML = `<button class="back" id="back">← Home</button>
     <div class="phead"><h2>2026 BWB Awards</h2></div>
