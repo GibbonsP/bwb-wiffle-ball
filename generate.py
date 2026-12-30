@@ -1225,10 +1225,6 @@ sup.seed.x{color:var(--clay)}
 .a26stats span{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .a26list{margin:12px 0;padding-left:18px}.a26list li{margin:0 0 6px}
 @media (max-width:720px){.a26{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}.a26stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.awfix{table-layout:fixed;width:100%;min-width:660px}.awfix th,.awfix td{white-space:normal;overflow-wrap:break-word;vertical-align:middle}
-.aw-year th:nth-child(1){width:23%}.aw-year th:nth-child(2){width:27%}.aw-year th:nth-child(3){width:21%}.aw-year th:nth-child(4){width:29%}
-.aw-four th:nth-child(1){width:12%}.aw-four th:nth-child(2){width:20%}.aw-four th:nth-child(3){width:36%}.aw-four th:nth-child(4){width:32%}
-.aw-three th:nth-child(1){width:12%}.aw-three th:nth-child(2){width:28%}.aw-three th:nth-child(3){width:60%}
 .awhead{display:flex;align-items:center;gap:10px}.awyear h4.awhead{font-size:2rem;margin:26px 0 12px}.awhead span{color:#d9a520;font-size:1.5rem;line-height:1}.awhead i{flex:1;height:3px;border-radius:2px;background:linear-gradient(90deg,#d9a520,transparent)}
 .awgrid{display:grid;gap:12px;margin-bottom:12px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(178px,1fr)}
 .awcard{--tp:#3a4a78;--ts:#d9a520;position:relative;display:flex;gap:12px;align-items:flex-start;min-width:0;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--tp);box-shadow:0 2px 8px #0000000f;transition:transform .15s,box-shadow .15s}
@@ -1241,6 +1237,24 @@ sup.seed.x{color:var(--clay)}
 .awfaces.team{width:58px;align-items:center;justify-content:center;font-size:2.2rem;color:#d9a520}.awfaces.team .awlogo{width:52px;height:52px;object-fit:contain;background-size:contain;background-repeat:no-repeat;background-position:center;display:inline-block}
 @media (max-width:900px){.awgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.awgrid{grid-template-columns:minmax(0,1fr)}}
+.awgrid.tight{grid-auto-rows:minmax(118px,1fr)}
+.assquads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.assquad{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0000000f}
+.awyear .assquad h5{display:flex;justify-content:space-between;margin:0;padding:10px 14px;color:#fff;background:#14275a;font:700 .95rem "Oswald","Arial Narrow",sans-serif;letter-spacing:.08em}
+.awyear .assquad.s1 h5{background:#8d1f2a}.assquad h5 small{opacity:.7}
+.assquad ol{list-style:none;margin:0;padding:4px 10px}
+.assquad li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);min-height:45px}.assquad li:last-child{border-bottom:0}
+.assquad .lphoto{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;background:var(--line)}
+.asn{flex:1;min-width:0;font-weight:600}
+.wkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(262px,1fr);gap:12px}
+.wkcard{--tp:#3a4a78;min-width:0;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--tp);border-radius:12px;padding:12px;box-shadow:0 2px 8px #0000000f}
+.awyear .wkcard h5{margin:0 0 10px;font:700 1rem "Oswald","Arial Narrow",sans-serif;letter-spacing:.08em;color:var(--ink)}
+.wkstar{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line);min-height:70px}.wkstar>div:last-child{min-width:0}
+.wksub{margin:10px 0 2px}.wkcard ul{list-style:none;margin:0;padding:0}.wkcard li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.82rem}
+.wkvs{flex:none;display:flex;align-items:center;gap:4px}.wkvs i{font-size:.65rem;color:var(--muted);font-style:normal}.wklogo{width:24px;height:24px;display:inline-block;object-fit:contain;background-size:contain;background-repeat:no-repeat;background-position:center}
+.wkwho{flex:1;min-width:0;text-align:right}
+@media (max-width:900px){.wkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.wkgrid,.assquads{grid-template-columns:minmax(0,1fr)}.wkgrid{grid-auto-rows:auto}}
 .newslink{margin:8px 2px 0;text-align:right;font-size:.85rem}
 .newsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:10px}
 .newscard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
@@ -9912,22 +9926,6 @@ function plink(raw){
     return el + (cap?' <span class="cap">C</span>':'');
   }).join(', ')).join(' / ');
 }
-/* same name-cleaning as plink(), but for a single All-Star roster spot —
-   also resolves and shows the small logo of whichever franchise that player
-   was actually on that year (via playerTeamsForYear below), since an ASG
-   squad is a division all-star team mixing players from every franchise
-   in it. */
-function asgPlayerHTML(raw, year){
-  const cap = /\(c\)/i.test(raw);
-  const disp = raw.replace(/\s*\(c\)\s*/ig,'').trim();
-  let key = disp;
-  if(!P[key]) key = disp.replace(/\./g,'');
-  if(!P[key]) key = ({'Trevor Fraioli':'Trevor Meyler'})[disp] || disp;
-  const teams = asgTeamsFor(key, year);
-  const logo = teams.length ? teamLogoForYear(teams[0], year) : null;
-  const nameHTML = P[key] ? `<button class="pname" data-p="${esc(key)}">${esc(disp)}</button>` : esc(disp);
-  return `<span class="tmcell">${logo?logoIcon(logo,'','llogo llogo-sm'):''}${nameHTML}${cap?' <span class="cap">C</span>':''}</span>`;
-}
 function tnick(raw, year){
   if(!raw) return '';
   return raw.split(/[/,]/).map(part=>{
@@ -10021,22 +10019,41 @@ function champsSection(){
 function yearPillsHTML(yrs){
   return `<div class="chips awpills" role="group" aria-label="Jump to a year">${yrs.map((y,i)=>`<button data-awy="${y}" aria-pressed="${i===0}">${y}</button>`).join('')}</div>`;
 }
+/* shared pieces of the Awards tabs' card design */
+function awKey(raw){
+  const n = (raw||'').replace(/\s*\(c\)\s*/ig,'').trim();
+  return P[n] ? n : P[n.replace(/\./g,'')] ? n.replace(/\./g,'') : ({'Trevor Fraioli':'Trevor Meyler'})[n] || n;
+}
+const awPeople = raw => (raw||'').split(/[/,]/).map(x=>x.trim()).filter(Boolean).map(awKey);
+const awFaces = names => `<div class="awfaces n${Math.min(3,names.length)}">${names.slice(0,3).map(llHead).join('')}</div>`;
+function awTint(fulls, year){
+  const a = fulls[0] && colorsFor(fulls[0], year), b = fulls[1] && colorsFor(fulls[1], year);
+  return a ? ` style="--tp:${a.p};--ts:${b?b.p:a.s}"` : '';
+}
+const awCard = ({label, faces, win, team, note, tint}) => `<article class="awcard"${tint||''}>
+    ${faces}<div class="awbody"><span class="awname">${esc(label)}</span>
+    <div class="awwin">${win}</div>${team?`<div class="awteam">${team}</div>`:''}${note?`<p>${note}</p>`:''}</div></article>`;
+const awHead = text => `<h4 class="awhead"><span>${TROPHY}</span>${text}<i></i></h4>`;
+
 function asgSection(){
   const yrs=Object.keys(ASG).map(Number).sort((a,b)=>b-a);
   const boxFor=y=>Object.keys(GAMES).find(id=>GAMES[id].phase==='AllStar'&&GAMES[id].date.slice(0,4)==y);
+  const teamLogos = (n,y) => asgTeamsFor(n,y).slice(0,2).map(f=>logoIcon(teamLogoForYear(f,y),'','llogo llogo-sm')).join('');
+  const honoree = (label, raw, y) => { if(!raw || raw==='N/A') return '';
+    const who = awPeople(raw), teams = [...new Set(who.flatMap(n=>asgTeamsFor(n,y).slice(0,1)))];
+    return awCard({label, faces:awFaces(who), win:plink(raw), team:teams.map(f=>`${logoIcon(teamLogoForYear(f,y),'','tlogo-mini')}${histTeamLink(f,y)}`).join(' / '), tint:awTint(teams,y)});
+  };
   const blocks=yrs.map(y=>{
     const a=ASG[y], gid=boxFor(y);
-    const sq=s=>`<div class="asgcol"><h5>${esc(s.name)} ${y}</h5><ol>${s.players.map(p=>`<li>${asgPlayerHTML(p,y)}</li>`).join('')||'<li class="mut">—</li>'}</ol></div>`;
-    const meta=[];
-    if(a.winner) meta.push(`<b>Result:</b> ${esc(a.winner)}`);
-    if(a.mvp && a.mvp!=='N/A') meta.push(`<b>MVP:</b> ${plink(a.mvp)}`);
-    if(a.hrd && a.hrd!=='N/A') meta.push(`<b>HR Derby:</b> ${plink(a.hrd)}`);
-    if(a.series) meta.push(`<b>Series:</b> ${esc(a.series)}`);
-    if(gid) meta.push(`<button class="pname" data-g="${gid}">${GAMES[gid].noBox?'final score':'box score'} →</button>`);
-    return `<div class="asgyear" id="aw-${y}">
-      <h4>${y} All-Star Game</h4>
-      <div class="asg2">${sq(a.squads[0])}${sq(a.squads[1])}</div>
-      ${meta.length?`<p class="asgmeta">${meta.join(' &nbsp;·&nbsp; ')}</p>`:''}</div>`;
+    const row = p => { const n = awKey(p), cap = /\(c\)/i.test(p), disp = p.replace(/\s*\(c\)\s*/ig,'').trim();
+      return `<li>${llHead(n)}<span class="asn">${P[n]?`<button class="pname" data-p="${esc(n)}">${esc(disp)}</button>`:esc(disp)}${cap?' <span class="cap">C</span>':''}</span>${teamLogos(n,y)}</li>`; };
+    const squad = (q,i) => `<section class="assquad s${i}"><h5>${esc(q.name)}<small>${q.players.length||''}</small></h5><ol>${q.players.map(row).join('')||'<li class="mut">No roster on record</li>'}</ol></section>`;
+    const box = gid ? `<button class="pname" data-g="${gid}">${GAMES[gid].noBox?'Final score':'Box score'} →</button>` : '';
+    const result = a.winner || box ? awCard({label:'Result', faces:`<div class="awfaces team">${TROPHY}</div>`,
+      win:esc(a.winner||'—'), team:box, note:a.series?`Series: ${esc(a.series)}`:'', tint:' style="--tp:#d9a520"'}) : '';
+    return `<div class="awyear" id="aw-${y}">${awHead(`${y} All-Star Game`)}
+      <div class="awgrid tight">${result}${honoree('All-Star MVP', a.mvp, y)}${honoree('Home Run Derby', a.hrd, y)}</div>
+      <div class="assquads">${squad(a.squads[0],0)}${squad(a.squads[1],1)}</div></div>`;
   }).join('');
   return `<h3 class="hsub" id="h-asg">All-Star Games &amp; Home Run Derby</h3>${yearPillsHTML(yrs)}
     <p class="lead">Rosters, results, game MVPs and Home Run Derby champions, ${yrs[yrs.length-1]}–${yrs[0]}.
@@ -10044,43 +10061,27 @@ function asgSection(){
     ${blocks}`;
 }
 
-/* Player of the Series (one per matchup) and Player of the Week (one per
-   week, drawn from that week's series winners) — every regular season
-   since the league moved to 3-game series in 2022. Grouped the same way
-   asgSection() groups by year above, one card per season with a row per
-   week's matchups underneath. */
+/* Player of the Series (one per matchup) and Player of the Week (one per week, drawn from that week's
+   series winners) — every regular season since the league moved to 3-game series in 2022. One card per week. */
 function seriesAwardsSection(){
   const yrs = Object.keys(SERIES_AWARDS).map(Number).sort((a,b)=>b-a);
-  const teamBadge = (code, year) => {
-    const full = nickToFullTeam(code);
-    if(!full) return esc(code);
-    const logo = teamLogoForYear(full, year);
-    return `<span class="tmcell">${logoIcon(logo,'','llogo llogo-sm')}${histTeamLink(full, year)}</span>`;
-  };
-  /* the winner's own team logo, not either matchup badge above — resolved
-     through playerTeamsForYear same as an All-Star roster spot, so it's
-     always the honoree's real team even though a Player of the Week isn't
-     tied to a single matchup the way a Player of the Series is. */
-  const winnerHTML = (name, year) => {
-    const teams = playerTeamsForYear(name, year);
-    const logo = teams.length ? teamLogoForYear(teams[0], year) : null;
-    return `<span class="tmcell">${logo?logoIcon(logo,'','llogo llogo-sm'):''}${plink(name)}</span>`;
-  };
-  const weekHTML = (year, wk, w) => {
-    const rows = (w.series||[]).map(s=>{
-      const [a,b] = s.teams.split('/');
-      return `<div class="pweek-row">
-        <span class="pweek-matchup">${teamBadge(a,year)}<span class="vs">vs</span>${teamBadge(b,year)}</span>
-        <span class="pweek-winner"><b class="pweek-wl">Winner:</b> ${winnerHTML(s.player,year)}</span></div>`;
-    }).join('');
-    const potw = w.potw ? `<div class="pweek-potw"><b>Player of the Week:</b> ${winnerHTML(w.potw,year)}</div>` : '';
-    return `<div class="pweek"><h5>Week ${wk}</h5>${rows || '<p class="mut">No series played.</p>'}${potw}</div>`;
+  const club = (code, y) => { const full = nickToFullTeam(code);
+    return full ? `<a href="#/t/${encodeURIComponent(full)}" title="${esc(histNick(full,y))}" aria-label="${esc(histNick(full,y))}">${logoIcon(teamLogoForYear(full,y), histNick(full,y), 'wklogo')}</a>` : `<small>${esc(code)}</small>`; };
+  const weekCard = (y, wk, w) => {
+    const star = w.potw ? awPeople(w.potw) : [];
+    const teams = star.length ? playerTeamsForYear(star[0], y) : [];
+    const rows = (w.series||[]).map(x=>{ const [a,b] = x.teams.split('/');
+      return `<li><span class="wkvs">${club(a,y)}<i>vs</i>${club(b,y)}</span><span class="wkwho">${plink(x.player)||'—'}</span></li>`; }).join('');
+    return `<article class="wkcard"${awTint(teams,y)}><h5>Week ${wk}</h5>
+      <div class="wkstar">${star.length ? awFaces(star) : `<div class="awfaces team">${TROPHY}</div>`}
+        <div><span class="awname">Player of the Week</span><div class="awwin">${w.potw?plink(w.potw):'—'}</div>
+        <div class="awteam">${teams[0]?`${logoIcon(teamLogoForYear(teams[0],y),'','tlogo-mini')}${histTeamLink(teams[0],y)}`:''}</div></div></div>
+      <span class="awname wksub">Players of the Series</span><ul>${rows || '<li class="mut">No series played</li>'}</ul></article>`;
   };
   const yearBlocks = yrs.map(y=>{
     const weeks = SERIES_AWARDS[y];
-    const wkKeys = Object.keys(weeks).map(Number).sort((a,b)=>a-b);
-    return `<div class="asgyear" id="aw-${y}"><h4>${y} Season</h4>
-      <div class="pweekgrid">${wkKeys.map(wk=>weekHTML(y, wk, weeks[wk])).join('')}</div></div>`;
+    return `<div class="awyear" id="aw-${y}">${awHead(`${y} Season`)}
+      <div class="wkgrid">${Object.keys(weeks).map(Number).sort((a,b)=>a-b).map(wk=>weekCard(y, wk, weeks[wk])).join('')}</div></div>`;
   }).join('');
   return `<h3 class="hsub" id="h-series">Series &amp; Weekly Awards</h3>${yearPillsHTML(yrs)}
     <p class="lead">One Player of the Series per 3-game regular-season matchup, and one Player of the Week
@@ -10116,7 +10117,7 @@ function awardsSection(){
   const blocks=yrs.map(y=>{
     const list=(AWARDS[y]||[]), divs=[...new Set(list.map(r=>r.div).filter(Boolean))];
     const inner = divs.length ? divs.map(dv=>`<h5>${dv} Division</h5>${cards(list.filter(r=>r.div===dv), y)}`).join('') : cards(list, y);
-    return `<div class="awyear" id="aw-${y}"><h4 class="awhead"><span>${TROPHY}</span>${y}<i></i></h4>${inner}</div>`;
+    return `<div class="awyear" id="aw-${y}">${awHead(y)}${inner}</div>`;
   }).join('');
   return `<h3 class="hsub" id="h-awards">Annual Awards</h3>${yearPillsHTML(yrs)}
     <p class="lead">League awards by year, ${yrs[yrs.length-1]}–${yrs[0]}. 2016 and earlier (plus 2017)
@@ -10124,43 +10125,21 @@ function awardsSection(){
 }
 
 function nwlaAwardsSection(){
-  const wiffyRows = (NWLA_AWARDS.wiffy||[]).slice().sort((a,b)=>b.year-a.year).map(w=>`<tr>
-    <td class="lft">${w.year}</td><td class="lft">${esc(w.award)}</td>
-    <td class="lft">${plink(w.name)}</td><td class="lft">${tnick(w.team, w.year)}</td></tr>`).join('');
-  const wiffyTbl = wiffyRows ? `<div class="tscroll"><table class="detail awfix aw-four"><thead><tr>
-    <th class="lft">Year</th><th class="lft">Award</th><th class="lft">Winner</th><th class="lft">Team</th>
-    </tr></thead><tbody>${wiffyRows}</tbody></table></div>` : '<p class="empty">None on record.</p>';
-
-  const teamRows = (NWLA_AWARDS.teamAwards||[]).slice().sort((a,b)=>b.year-a.year).map(t=>`<tr>
-    <td class="lft">${t.year}</td><td class="lft">${tnick(t.team, t.year)}</td>
-    <td class="lft am">${esc(t.note||'')}</td></tr>`).join('');
-  const teamTbl = teamRows ? `<h4>Team Awards</h4><div class="tscroll"><table class="detail awfix aw-three"><thead><tr>
-    <th class="lft">Year</th><th class="lft">Team</th><th class="lft">Notes</th>
-    </tr></thead><tbody>${teamRows}</tbody></table></div>` : '';
-
-  /* one row per honoree (year, tier, player, team) rather than a Year×Tier
-     grid — a tie (several names in the same tier the same year) used to
-     stack unevenly inside one grid cell; flattened, it reads the same way
-     the Wiffy/Team Awards tables above it do. */
-  const allTeamTable = (title, catKey) => {
-    const data = NWLA_AWARDS[catKey] || {};
-    const years = Object.keys(data).sort((a,b)=>b-a);
-    if(!years.length) return '';
-    const rows = years.flatMap(y=>['First','Second','Third'].flatMap(tier =>
-      (data[y][tier]||[]).map(e=>`<tr><td class="lft">${y}</td><td class="lft">${NWLA_TIER_LABEL[tier]}</td>
-        <td class="lft">${plink(e.name)}</td><td class="lft">${tnick(e.team,+y)}</td></tr>`)
-    )).join('');
-    return `<h4>${esc(title)}</h4><div class="tscroll"><table class="detail awfix aw-four"><thead><tr>
-      <th class="lft">Year</th><th class="lft">Tier</th><th class="lft">Player</th><th class="lft">Team</th>
-      </tr></thead><tbody>${rows}</tbody></table></div>`;
-  };
-  return `<h3 class="hsub" id="h-nwla">NWLA Awards</h3>
-    <h4>Wiffy Awards</h4>${wiffyTbl}
-    ${teamTbl}
-    ${allTeamTable('All-Hitting Team', 'allHitting')}
-    ${allTeamTable('All-Pitching Team', 'allPitching')}
-    ${allTeamTable('All-Rookie Team', 'allRookie')}
-    ${allTeamTable('All-Fielding Team', 'allFielding')}`;
+  const CATS = [['All-Hitting Team','allHitting'],['All-Pitching Team','allPitching'],['All-Rookie Team','allRookie'],['All-Fielding Team','allFielding']];
+  const wiffy = NWLA_AWARDS.wiffy||[], clubs = NWLA_AWARDS.teamAwards||[];
+  const yrs = [...new Set([...wiffy.map(w=>+w.year), ...clubs.map(t=>+t.year), ...CATS.flatMap(([,k])=>Object.keys(NWLA_AWARDS[k]||{}).map(Number))])].sort((a,b)=>b-a);
+  const fulls = raw => (raw||'').split(/[/,]/).map(p=>p.trim()).filter(Boolean).map(p=>NICK2FULL[AWARD_TEAM_ALIAS[p]||p]).filter(Boolean);
+  const person = (label, name, team, y) => awCard({label, faces:awFaces(awPeople(name)), win:plink(name), team:tnick(team,y), tint:awTint(fulls(team),y)});
+  const section = (title, cards) => cards ? `<h5>${title}</h5><div class="awgrid tight">${cards}</div>` : '';
+  const blocks = yrs.map(y=>`<div class="awyear" id="aw-${y}">${awHead(y)}
+    ${section('Wiffy Awards', wiffy.filter(w=>+w.year===y).map(w=>person(w.award, w.name, w.team, y)).join(''))}
+    ${section('Team Awards', clubs.filter(t=>+t.year===y).map(t=>{ const f = fulls(t.team);
+      return awCard({label:'Team Award', faces:`<div class="awfaces team">${f[0]?logoIcon(teamLogoForYear(f[0],y),'','awlogo'):TROPHY}</div>`,
+        win:tnick(t.team,y), note:esc(t.note||''), tint:awTint(f,y)}); }).join(''))}
+    ${CATS.map(([title,k])=>section(title, ['First','Second','Third'].flatMap(tier=>(((NWLA_AWARDS[k]||{})[y]||{})[tier]||[])
+      .map(e=>person(NWLA_TIER_LABEL[tier], e.name, e.team, y))).join(''))).join('')}
+    </div>`).join('');
+  return `<h3 class="hsub" id="h-nwla">NWLA Awards</h3>${yrs.length ? yearPillsHTML(yrs) + blocks : '<p class="empty">None on record.</p>'}`;
 }
 
 function renderChampsPage(){
