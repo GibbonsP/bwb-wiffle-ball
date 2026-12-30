@@ -1245,7 +1245,7 @@ sup.seed.x{color:var(--clay)}
 .awyear .assquad h5{align-items:center;justify-content:flex-start}.assquad h5 small{margin-left:auto}
 .awfaces.team .dvlogo{width:52px;height:52px}
 .awsort{margin:4px 0 0}.chips.awpills.byaward{flex-wrap:nowrap;overflow-x:auto}.chips.awpills.byaward button{flex:none}
-.awgrid.tight{grid-auto-rows:minmax(128px,1fr)}
+.awgrid.tight{grid-auto-rows:minmax(128px,1fr)}#h-nwla~.awyear .awgrid.tight{grid-auto-rows:minmax(168px,1fr)}
 .assquads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .assquad{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0000000f}
 .awyear .assquad h5{display:flex;justify-content:space-between;margin:0;padding:10px 14px;color:#fff;background:#14275a;font:700 .95rem "Oswald","Arial Narrow",sans-serif;letter-spacing:.08em}
@@ -10199,11 +10199,12 @@ function nwlaAwardsSection(){
   const wiffy = NWLA_AWARDS.wiffy||[], clubs = NWLA_AWARDS.teamAwards||[];
   const yrs = [...new Set([...wiffy.map(w=>+w.year), ...clubs.map(t=>+t.year), ...CATS.flatMap(([,k])=>Object.keys(NWLA_AWARDS[k]||{}).map(Number))])].sort((a,b)=>b-a);
   const fulls = raw => (raw||'').split(/[/,]/).map(p=>p.trim()).filter(Boolean).map(p=>NICK2FULL[AWARD_TEAM_ALIAS[p]||p]).filter(Boolean);
-  /* the player's NWLA tournament stats that year, limited to what the award is for (all of them for a rookie).
-     Shows nothing for a year with no tournament stats on record. */
-  const stats = (name, y, kind) => { const n = awKey(name), d = P[n] && P[n].seasons.find(x=>x.type==='NWLA' && x.year===y);
-    if(!d) return '';
-    const bat = d.PA ? `${rate(avg(d))} AVG, ${rate(ops(d))} OPS, ${d.HR||0} HR, ${d.RBI||0} RBI` : '';
+  /* these awards go by the BWB regular season, so show that year's regular-season line, limited to what
+     the award is for (all of it for a rookie) */
+  const stats = (name, y, kind) => { const n = awKey(name), rows = P[n] ? P[n].seasons.filter(x=>x.type==='Regular' && x.year===y) : [];
+    if(!rows.length) return '';
+    const d = rows.find(x=>x.tot) || (rows.length>1 ? sumRows(rows) : rows[0]);
+    const bat = d.PA ? `${rate(avg(d))} AVG, ${d.H||0} H, ${rate(ops(d))} OPS, ${d.HR||0} HR, ${d.RBI||0} RBI` : '';
     const pit = d.IPouts ? `${ipStr(d.IPouts)} IP, ${two(era(d))} ERA, ${d.pK||0} K, ${d.W||0}-${d.L||0}` : '';
     const fld = d.TC ? `${d.PO||0} PO, ${d.A||0} A, ${d.E||0} E` : '';
     const list = kind==='bat' ? [bat] : kind==='pit' ? [pit] : kind==='fld' ? [fld] : [bat, pit, fld];
