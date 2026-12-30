@@ -1205,7 +1205,7 @@ sup.seed.x{color:var(--clay)}
 .exteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 14px}.exteam{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;background:var(--card)}.exteam h4{margin:0 0 6px;font-size:1.05rem}.exteam ul{margin:0;padding:0;list-style:none}.exteam li{padding:3px 0}
 .exphoto{margin:12px 0 4px}.exphoto img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}.exphoto figcaption{margin-top:6px;font-size:.8rem;color:var(--muted)}
 .a26{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin:0 0 26px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.a26-noimg{grid-template-columns:minmax(0,1fr)}
+.a26-noimg{grid-template-columns:minmax(0,1fr)}.a26nq{font-size:.72rem;color:var(--muted);margin:6px 0 0}
 .a26img{display:block;width:100%;height:auto;border-radius:8px}.a26body{min-width:0}.a26body h3{margin:8px 0 2px;font:700 1.9rem/1.15 "Oswald","Arial Narrow",sans-serif}
 .a26body h3 .pname{font:inherit}
 .a26team{margin:0 0 12px;color:var(--muted)}.a26sub{margin:14px 0 6px;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -2580,7 +2580,7 @@ const DB = JSON.parse(document.getElementById('data').textContent);
 Object.values(DB.games||{}).forEach(g=>{ if(g.div) g.div = g.div.replace('BWB Playoffs','BWB Postseason'); });
 /* transparent padding around each team logo's artwork (px in the source file): path -> [w,h,left,top,right,bottom] */
 const LOGO_PAD = {"img/data/5b51e8198f336751c77b.webp": [183, 183, 0, 13, 0, 13], "img/data/071fac88929356e58823.png": [300, 300, 27, 14, 29, 18], "img/data/73efd645d1b84578c093.png": [300, 300, 42, 51, 42, 51], "img/data/de66c2bb4f68702a772e.png": [300, 300, 3, 6, 10, 6], "img/data/db0a2b14f75155ff8a84.png": [300, 300, 23, 16, 23, 16], "img/data/6a8f5d0a26406cbcec88.png": [300, 300, 50, 50, 50, 50], "img/data/b72951f5abb96f0d24e1.png": [300, 300, 22, 22, 22, 22], "img/data/4f3ee21911b7d5c4f054.png": [320, 208, 68, 25, 69, 26], "img/data/861271de4106e1b006d1.webp": [240, 240, 0, 0, 0, 0], "img/data/eef7203bda58b55f1652.png": [320, 320, 40, 40, 40, 40], "img/data/1b8db0d6dad5e50459c0.webp": [260, 260, 0, 38, 0, 38], "img/data/d9accd34b76ad965530c.png": [320, 180, 0, 33, 0, 28], "img/data/e71733c73734f2826622.png": [320, 320, 30, 68, 30, 68], "img/data/4684cb71691c976e51f4.webp": [220, 220, 36, 0, 36, 0], "img/data/56be0d498a20e69ce2d7.png": [320, 320, 86, 50, 86, 50], "img/data/04004b472859095a87ce.webp": [220, 220, 2, 0, 2, 0], "img/data/bfed349f415e5f795678.png": [250, 250, 17, 15, 17, 15], "img/data/eee775ef91ddf69aec6e.png": [300, 300, 14, 41, 14, 41], "img/data/cec6e13228a87e6645e7.webp": [223, 223, 27, 0, 27, 0], "img/data/8d633f4818164ee3cc2f.png": [300, 300, 23, 34, 22, 34], "img/data/083bd827f47bb7844e94.png": [300, 300, 10, 87, 10, 87], "img/data/29e37e79c91b1ba17cb1.png": [300, 300, 5, 44, 5, 44], "img/data/5200353a3b13e969b499.png": [238, 320, 17, 15, 18, 15], "img/data/9f61d6cb097b085c3b7c.png": [238, 320, 20, 14, 20, 15], "img/data/316e122baa19b30c5ced.png": [259, 259, 45, 18, 45, 18], "img/data/7fa584458af70560d10c.webp": [228, 228, 0, 0, 0, 0], "img/data/ca97b786eed1c9ca91f4.png": [300, 300, 9, 75, 6, 74], "img/data/0ec338e6aabdae8b4d70.png": [320, 320, 4, 71, 4, 71], "img/data/89afe312304d9568b57b.png": [320, 320, 13, 80, 13, 80], "img/data/b8c8260b0ae040dee59e.png": [320, 320, 47, 47, 47, 47], "img/data/36b587e5c2864429f63b.png": [320, 320, 46, 46, 46, 46], "img/data/b9915a3ab9b143ab9068.webp": [282, 282, 39, 0, 40, 0], "img/data/70d1ba7b81928ef23d2a.png": [320, 320, 58, 19, 58, 19], "img/data/783b2cce157db9b10077.webp": [223, 223, 0, 48, 0, 48], "img/data/e70c654a7d2213cd4dcf.png": [300, 300, 0, 25, 0, 25], "img/data/8757be1511b092edb070.png": [320, 320, 48, 98, 49, 95], "img/data/fd41060dab0c3c8e5c8c.webp": [250, 250, 34, 0, 34, 0], "img/data/47e13513a654919687dc.png": [200, 161, 0, 0, 3, 0], "img/data/9e11738e87bf900909cd.png": [320, 320, 69, 35, 69, 35], "img/data/83f26a2a5527a84788fd.webp": [202, 202, 0, 32, 0, 33], "img/data/c6dd1ad6ae9ca939b444.png": [256, 320, 27, 91, 27, 92], "img/data/ba5a37e1daf65bf3cb4c.webp": [289, 289, 0, 39, 0, 39], "img/data/c86a2c229cd981623964.png": [320, 211, 17, 0, 14, 0], "img/data/4199b3f91abed97e9831.webp": [202, 202, 0, 5, 0, 5], "img/data/4efffa6978e5171476b7.png": [320, 320, 54, 75, 54, 70], "img/data/37858302e98242bcc0e9.png": [320, 320, 38, 83, 38, 83], "img/data/f1430ccf3471e89b84b0.png": [320, 320, 59, 64, 59, 64], "img/data/0699c53725cc5c217c40.webp": [299, 299, 0, 33, 0, 34], "img/data/2b7881a4ed8593cf850f.png": [320, 320, 10, 44, 11, 44], "img/data/4f8c46aff26a545a6f97.webp": [400, 400, 0, 0, 0, 0], "img/data/0caf8c036bdbc9438f65.webp": [250, 202, 0, 0, 0, 0], "img/data/52526f174b7e33311c5a.webp": [300, 300, 23, 22, 23, 22]};
-const AWARD_IMGS = {"2026": ["batting-title", "comeback", "cy-young", "game-of-year", "golden-hands", "hr-king", "manager", "mvp", "postseason-mvp", "reliever", "rookie", "silver-slugger", "sox-trophy"], "2025": ["batting-title", "comeback", "cy-young", "game-of-year", "golden-hands", "hr-king", "manager", "mvp", "postseason-mvp", "reliever", "rookie", "silver-slugger", "sox-trophy"]};   /* which award graphics exist for each year, found at build time */
+const AWARD_IMGS = {"2026": ["batting-title", "comeback", "cy-young", "game-of-year", "golden-hands", "hr-king", "manager", "mvp", "postseason-mvp", "reliever", "rookie", "silver-slugger", "sox-trophy"], "2025": ["batting-title", "comeback", "cy-young", "game-of-year", "golden-hands", "hr-king", "manager", "mvp", "postseason-mvp", "reliever", "rookie", "silver-slugger", "sox-trophy"], "2024": ["batting-title", "comeback", "cy-young", "game-of-year", "golden-hands", "hr-king", "manager", "mvp", "reliever", "rookie", "silver-slugger", "team-of-year"]};   /* which award graphics exist for each year, found at build time */
 if(DB.anniversaryLogo || DB.leagueLogo){
   document.getElementById('brandLogo').innerHTML = `<img src="${DB.anniversaryLogo || DB.leagueLogo}" alt="BWB Wiffleball">`;
 }
@@ -2640,6 +2640,7 @@ function gsDestinations(){
   add('Home','Page','front page news ticker','#/');
   add('2026 BWB Awards','Page','2026 award winners mvp cy young rookie graphics post','#/awards-2026');
   add('2025 BWB Awards','Page','2025 award winners mvp cy young rookie graphics post','#/awards-2025');
+  add('2024 BWB Awards','Page','2024 award winners mvp cy young rookie graphics post','#/awards-2024');
   add('History','Page','story league history timeline','#/history');
   add('Players','Page','player directory stats batting pitching fielding','#/players');
   add('Teams','Page','franchises team directory','#/teams');
@@ -9181,13 +9182,13 @@ function a26Kit(Y){
 }
 /* Yearly awards page built from the awards table (AWARDS[year]) and the season stats, in the same layout as the 2026 page.
    The graphic for each award lives at img/awards<year>/<slug>.webp; until it is added a placeholder holds its place. */
-const AWARD_SLUGS = {'Batting Title':'batting-title','Home Run King':'hr-king','Sox Trophy':'sox-trophy','Game Of The Year':'game-of-year','Comeback Player of the Year':'comeback',
+const AWARD_SLUGS = {'Batting Title':'batting-title','Home Run King':'hr-king','Sox Trophy':'sox-trophy','Team of the Year':'team-of-year','Game Of The Year':'game-of-year','Comeback Player of the Year':'comeback',
   'Reliever of the Year':'reliever','Golden Hands':'golden-hands','Silver Slugger':'silver-slugger','Manager of the Year':'manager','Rookie of the Year':'rookie',
   'CY Young':'cy-young','Postseason MVP':'postseason-mvp','MVP':'mvp'};
-const AWARD_TITLES = {'Batting Title':'Batting Title','Home Run King':'Home Run King','Sox Trophy':'The Sox Trophy','Game Of The Year':'Game of the Year','Comeback Player of the Year':'Comeback Player of the Year',
+const AWARD_TITLES = {'Batting Title':'Batting Title','Home Run King':'Home Run King','Sox Trophy':'The Sox Trophy','Team of the Year':'Team of the Year','Game Of The Year':'Game of the Year','Comeback Player of the Year':'Comeback Player of the Year',
   'Reliever of the Year':'Reliever of the Year','Golden Hands':'Golden Hands','Silver Slugger':'Silver Slugger','Manager of the Year':'Manager of the Year','Rookie of the Year':'Rookie of the Year',
   'CY Young':'Cy Young','Postseason MVP':'Postseason MVP','MVP':'Most Valuable Player'};
-const AWARD_ORDER = ['Batting Title','Home Run King','Sox Trophy','Game Of The Year','Comeback Player of the Year','Reliever of the Year','Golden Hands','Silver Slugger','Manager of the Year','Rookie of the Year','CY Young','MVP','Postseason MVP'];
+const AWARD_ORDER = ['Batting Title','Home Run King','Sox Trophy','Team of the Year','Game Of The Year','Comeback Player of the Year','Reliever of the Year','Golden Hands','Silver Slugger','Manager of the Year','Rookie of the Year','CY Young','MVP','Postseason MVP'];
 function renderAwardsYear(Y){
   setNav('awards');
   const rows = (typeof AWARDS!=='undefined' && AWARDS[Y]) || [];
@@ -9210,6 +9211,7 @@ function renderAwardsYear(Y){
         <td><b class="a26${res}">${res}</b></td><td>${me.R}-${op.R}</td><td>${rw}-${rl}</td><td><a class="pname" href="#/g/${id}">Box</a></td></tr>`; }).join('')}</tbody></table></div>`; };
   const COLS = [['AVG',avg,rate],['OBP',obp,rate],['SLG',slg,rate],['OPS',ops,rate],['OPS+',opsP,plus],['ISO',iso,rate],['HR',x=>x.HR||0],['RBI',x=>x.RBI||0],['BB',x=>x.BB||0],['K',x=>x.K||0,null,true]];
   const yoyTable = (cols, J0, J) => { const change = ([,f,fmt,low]) => { const d = f(J)-f(J0), good = low ? d<0 : d>0;
+      if(!isFinite(d)) return '<td>—</td>';
       return `<td class="${Math.abs(d)<.0005?'':good?'a26W':'a26L'}"><b>${d>0?'+':d<0?'−':'±'}${fmt?fmt(Math.abs(d)):Math.abs(d)}</b></td>`; };
     return `<div class="tscroll"><table class="detail a26yoy"><thead><tr><th class="lft">Season</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
       ${[[J0,Y-1],[J,Y]].map(([x,y])=>`<tr><td class="lft">${y}</td>${cols.map(([,f,fmt])=>`<td>${fmt?fmt(f(x)):f(x)}</td>`).join('')}</tr>`).join('')}
@@ -9219,7 +9221,7 @@ function renderAwardsYear(Y){
     const bothArm = J0.IPouts && J.IPouts;
     return (bothArm && J.PA && J0.PA ? sub('Hitting') : '')+yoyTable(COLS, J0, J)+`
       <h4 class="a26sub">League rank, ${Y-1} → ${Y}</h4><div class="a26stats a26climb">${[['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops],['OPS+',opsP],['ISO',iso]].map(([l,f])=>
-      `<div><b>${rankOf(n,f,'bat',false,Y-1)} → ${rankOf(n,f,'bat')}</b><span>${l}</span></div>`).join('')}</div>`
+      `<div><b>${rankOf(n,f,'bat',false,Y-1)||'NQ'} → ${rankOf(n,f,'bat')||'NQ'}</b><span>${l}</span></div>`).join('')}</div><p class="a26nq">NQ: under 9 games that season, so no rank.</p>`
       +(bothArm ? sub('Pitching')+yoyTable(PCOLS, J0, J) : ''); };
   /* who a club added: on this year's roster but not last year's, from another club or as a first-year player */
   const additions = t => { const added = NAMES.filter(n=>{ const s = reg(n), was = reg(n,Y-1); return s && s.team===t && !(was && was.team===t); }).sort((a,b)=>(reg(b).PA||0)-(reg(a).PA||0));
@@ -9249,12 +9251,14 @@ function renderAwardsYear(Y){
       body = (r.note ? `<p>${esc(r.note)}</p>` : '')+tiles(record(t,Y))+(prev.w+prev.l ? `<p class="note">${Y-1}: ${prev.w}-${prev.l}</p>` : '')+additions(t); }
     else if(a==='Sox Trophy'){ who = `<button class="pname" data-t="${esc(n)}">${esc(n)}</button>`; team = 'Best regular-season record'; body = tiles(record(n,Y))+results(n);
       again = times('Sox Trophy', Object.keys(AWARDS).filter(y=>+y<=Y && AWARDS[y].some(x=>x.award==='Sox Trophy' && x.winner===n)).map(Number)); }
+    else if(a==='Team of the Year'){ who = `<button class="pname" data-t="${esc(n)}">${esc(n)}</button>`; team = ''; body = (r.note ? `<p>${esc(r.note)}</p>` : '')+tiles(record(n,Y))+results(n);
+      again = times('Team of the Year', Object.keys(AWARDS).filter(y=>+y<=Y && AWARDS[y].some(x=>x.award==='Team of the Year' && x.winner===n)).map(Number)); }
     else if(a==='Game Of The Year'){ const G = GAMES[r.gid]; who = esc(r.winner); team = '';
       if(G){ const wn = G.away.R>G.home.R ? G.away : G.home, ls = wn===G.away ? G.home : G.away; team = `${short(wn.team)} win ${wn.R}-${ls.R}`; const nn = Math.max(G.away.line.length, G.home.line.length);
         body = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">${new Date(G.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${esc(G.loc||'')}</th>${Array.from({length:nn},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th><th>H</th></tr></thead><tbody>${[G.away,G.home].map(t=>
           `<tr><td class="lft">${esc(t.team)}</td>${Array.from({length:nn},(_,i)=>`<td>${t.line[i]!=null?t.line[i]:''}</td>`).join('')}<td><b>${t.R}</b></td><td>${t.H}</td></tr>`).join('')}</tbody></table></div>
           ${r.note ? `<p>${esc(r.note)}</p>` : ''}<p><a class="pname" href="#/g/${r.gid}">Full box score →</a></p>`; } else body = r.note ? `<p>${esc(r.note)}</p>` : ''; }
-    if(!/^(Sox Trophy|Game Of The Year|Manager of the Year)$/.test(a)){ const aw = a==='CY Young' ? 'CY Young' : a; again = times(title, won(n, aw)); }
+    if(!/^(Sox Trophy|Team of the Year|Game Of The Year|Manager of the Year)$/.test(a)){ const aw = a==='CY Young' ? 'CY Young' : a; again = times(title, won(n, aw)); }
     posts.push([slug,title,who,team,body,again]); });
   app.innerHTML = `<button class="back" id="back">← Home</button>
     <div class="phead"><h2>${Y} BWB Awards</h2></div>
