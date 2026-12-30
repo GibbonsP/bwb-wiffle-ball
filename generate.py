@@ -2495,7 +2495,7 @@ svg.spark{display:block;width:100%;height:38px;margin-top:3px;overflow:visible}
 .pphoto-row::before{content:"";position:absolute;left:-8px;top:0;bottom:0;width:8px}
 .pphoto-wrap:hover .pphoto-row,.pphoto-wrap:focus-within .pphoto-row,.pphoto-wrap.open .pphoto-row{opacity:1;visibility:visible;transform:translate(0,-50%)}
 @media(max-width:520px){.pphoto-row{max-width:calc(100vw - 140px);overflow-x:auto;gap:8px}}
-.pph{position:relative;flex:none;width:clamp(56px,14vw,84px);height:clamp(56px,14vw,84px);border-radius:50%;box-shadow:0 2px 8px #0003}
+.pph{position:relative;flex:none;width:clamp(96px,24vw,140px);height:clamp(96px,24vw,140px);border-radius:50%;box-shadow:0 2px 8px #0003}
 .pph img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid #fff;box-sizing:border-box;background:#e8ecf5}
 .pph b{position:absolute;right:-4px;bottom:-2px;background:#14275a;color:#fff;font:700 .62rem/1 "Oswald","Arial Narrow",sans-serif;letter-spacing:.06em;padding:3px 7px;border-radius:999px}
 .pphoto-wrap:focus-visible{box-shadow:0 0 0 3px #d9a520}
