@@ -2487,6 +2487,14 @@ svg.spark{display:block;width:100%;height:38px;margin-top:3px;overflow:visible}
   box-shadow:var(--shadow);display:block}
 .barchart text{font-family:"IBM Plex Sans",sans-serif}
 .hero-row{display:flex;align-items:center;gap:2px}
+.pphoto-wrap{position:relative;display:inline-block;flex:none;width:clamp(96px,24vw,140px);height:clamp(96px,24vw,140px);border-radius:50%;cursor:pointer;outline:none}
+.pphoto-wrap .pphoto{position:absolute;inset:0;width:100%;height:100%}
+.pphoto-wrap .alt{opacity:0;transition:opacity .35s}.pphoto-wrap.flip .alt{opacity:1}
+.pphoto-tag{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:#14275a;color:#fff;font:700 .6rem "Oswald","Arial Narrow",sans-serif;letter-spacing:.08em;padding:3px 9px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+.pphoto-wrap.flip .pphoto-tag{opacity:1}
+.pphoto-more{position:absolute;right:-2px;bottom:2px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#d9a520;color:#14275a;font:700 .68rem/22px "Oswald","Arial Narrow",sans-serif;text-align:center;box-shadow:0 1px 4px #0004;transition:opacity .2s}
+.pphoto-wrap.flip .pphoto-more{opacity:0}
+.pphoto-wrap:focus-visible{box-shadow:0 0 0 3px #d9a520}
 .namewrap{display:flex;flex-direction:column;gap:6px}
 .sitefoot{max-width:1180px;margin:44px auto 0;padding:22px 20px 34px;border-top:1px solid var(--line);
   display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -2586,7 +2594,33 @@ const DB = JSON.parse(document.getElementById('data').textContent);
 Object.values(DB.games||{}).forEach(g=>{ if(g.div) g.div = g.div.replace('BWB Playoffs','BWB Postseason'); });
 /* transparent padding around each team logo's artwork (px in the source file): path -> [w,h,left,top,right,bottom] */
 const LOGO_PAD = __LOGOPAD__;
-const AWARD_IMGS = __AWARDIMGS__;   /* which award graphics exist for each year, found at build time */
+/* Dated player photos: P[name].photos = [{src, year, team}] holds a player's pictures in an earlier club's jersey.
+   photoFor() gives the picture for a season (matching the club when one is named), else the current photo. */
+function photoFor(n, y, team){ const p = P[n]; if(!p) return '';
+  const h = (p.photos||[]).find(x=>+x.year===+y && (!team || !x.team || x.team===team)); return h ? h.src : p.photo; }
+/* profile picture that shows the earlier photos on hover (or tap): cycles through them, newest first */
+function pphotoHTML(pl){
+  const prev = (pl.photos||[]).filter(x=>x.src && x.src!==pl.photo).sort((a,b)=>b.year-a.year);
+  if(!pl.photo) return '';
+  if(!prev.length) return `<img loading="lazy" decoding="async" class="pphoto" src="${pl.photo}" alt="">`;
+  const tag = x => `${x.year}${x.team ? ' · '+x.team.replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood|Purchase|Downtown|Glenwood|Beaver Brook) /,'') : ''}`;
+  return `<span class="pphoto-wrap" tabindex="0" role="img" aria-label="Hover to see earlier photos" data-tags="${esc(JSON.stringify(prev.map(tag)))}" data-srcs="${esc(JSON.stringify(prev.map(x=>x.src)))}">
+    <img loading="lazy" decoding="async" class="pphoto cur" src="${pl.photo}" alt=""><img class="pphoto alt" decoding="async" alt="" aria-hidden="true"><span class="pphoto-tag"></span><span class="pphoto-more">${prev.length>1?'+'+prev.length:'↺'}</span></span>`;
+}
+(function(){ const st = new WeakMap();
+  const show = (w, i) => { const s = JSON.parse(w.dataset.srcs), t = JSON.parse(w.dataset.tags); const a = w.querySelector('.alt');
+    a.src = s[i]; w.querySelector('.pphoto-tag').textContent = t[i]; w.classList.add('flip'); st.set(w, Object.assign(st.get(w)||{}, {i})); };
+  const start = w => { const s = JSON.parse(w.dataset.srcs); show(w, 0); clearInterval((st.get(w)||{}).t);
+    if(s.length>1) st.get(w).t = setInterval(()=>show(w, ((st.get(w).i||0)+1) % s.length), 1500); };
+  const stop = w => { const o = st.get(w); if(o){ clearInterval(o.t); o.i = 0; } w.classList.remove('flip'); };
+  document.addEventListener('mouseover', e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(w && !w.contains(e.relatedTarget)) start(w); });
+  document.addEventListener('mouseout',  e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(w && !w.contains(e.relatedTarget)) stop(w); });
+  document.addEventListener('focusin',  e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(w && !w.classList.contains('flip')) start(w); });
+  document.addEventListener('focusout', e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(w) stop(w); });
+  /* touch: a tap steps through the earlier photos, then back to the current one */
+  document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(!w || !window.matchMedia('(hover:none)').matches) return;
+    const n = JSON.parse(w.dataset.srcs).length, o = st.get(w)||{}; if(!w.classList.contains('flip')) show(w, 0); else if((o.i||0)+1<n) show(w, o.i+1); else stop(w); });
+})();   /* which award graphics exist for each year, found at build time */
 if(DB.anniversaryLogo || DB.leagueLogo){
   document.getElementById('brandLogo').innerHTML = `<img src="${DB.anniversaryLogo || DB.leagueLogo}" alt="BWB Wiffleball">`;
 }
@@ -5518,7 +5552,7 @@ function detail(name){
     ${playerBannerHTML(pl, name)}
     <div class="phead phead-team">
       <div class="hero-row">
-        ${pl.photo?`<img loading="lazy" decoding="async" class="pphoto" src="${pl.photo}" alt="">`:''}
+        ${pphotoHTML(pl)}
         <h2>${esc(name)}</h2>
         ${curLogo?`<img loading="lazy" decoding="async" class="pheadlogo" src="${curLogo}" alt="" title="${esc(TEAMS[curLogoTeam].nick||curLogoTeam)}">`:''}
       </div>
@@ -10137,7 +10171,7 @@ function champsSection(){
     const rosterHTML = `<div class="champroster"><h5>Championship roster</h5>${roster && roster.length
       ? `<ul class="cptiles">${roster.map(n=>{
           const key = P[n] ? n : (P[n.replace(/\./g,'')] ? n.replace(/\./g,'') : null);
-          const ph = key && P[key].photo;
+          const ph = key && photoFor(key, c.y, c.full);   /* in that year's jersey when a dated photo exists */
           const ini = n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
           const face = ph ? `<img src="${ph}" alt="" loading="lazy">` : `<span class="cpini">${esc(ini)}</span>`;
           const nm = esc(n);
