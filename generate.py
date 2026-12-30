@@ -1259,13 +1259,15 @@ sup.seed.x{color:var(--clay)}
 .assquad li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);min-height:45px}.assquad li:last-child{border-bottom:0}
 .assquad .lphoto{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;background:var(--line)}
 .asn{flex:1;min-width:0;font-weight:600}
-.wkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(262px,1fr);gap:12px}
+.wkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(410px,1fr);gap:12px}
 .wkcard{--tp:#3a4a78;min-width:0;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--tp);border-radius:12px;padding:12px;box-shadow:0 2px 8px #0000000f}
 .awyear .wkcard h5{margin:0 0 10px;font:700 1rem "Oswald","Arial Narrow",sans-serif;letter-spacing:.08em;color:var(--ink)}
 .wkstar{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line);min-height:70px}.wkstar>div:last-child{min-width:0}
-.wksub{margin:10px 0 2px}.wkcard ul{list-style:none;margin:0;padding:0}.wkcard li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.82rem}
+.wksub{margin:10px 0 2px}.wkcard ul{list-style:none;margin:0;padding:0}.wkcard li{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:.82rem;border-bottom:1px solid var(--line)}.wkcard li:last-child{border-bottom:0}
 .wkvs{flex:none;display:flex;align-items:center;gap:4px}.wkvs i{font-size:.65rem;color:var(--muted);font-style:normal}.wklogo{width:24px;height:24px;display:inline-block;object-fit:contain;background-size:contain;background-repeat:no-repeat;background-position:center}
-.wkwho{flex:1;min-width:0;text-align:right}
+.wkwho{flex:1;min-width:0;font-weight:700}.wkwho small{display:block;font-weight:400;font-size:.72rem;line-height:1.4;color:var(--muted)}.wkwho small span{display:block}
+.wkline{margin:8px 0 0;min-height:34px;font-size:.76rem;line-height:1.45;color:var(--ink)}.wkline span{display:block}
+.wkgo{flex:none;text-decoration:none;font-weight:700;padding:4px}
 @media (max-width:900px){.wkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.wkgrid,.assquads{grid-template-columns:minmax(0,1fr)}.wkgrid{grid-auto-rows:auto}}
 .newslink{margin:8px 2px 0;text-align:right;font-size:.85rem}
@@ -10106,15 +10108,35 @@ function seriesAwardsSection(){
   const yrs = Object.keys(SERIES_AWARDS).map(Number).sort((a,b)=>b-a);
   const club = (code, y) => { const full = nickToFullTeam(code);
     return full ? `<a href="#/t/${encodeURIComponent(full)}" title="${esc(histNick(full,y))}" aria-label="${esc(histNick(full,y))}">${logoIcon(teamLogoForYear(full,y), histNick(full,y), 'wklogo')}</a>` : `<small>${esc(code)}</small>`; };
+  /* a stat line: what the player did at the plate, then on the mound */
+  const line = d => { if(!d) return '';
+    const n = (v,l) => v ? `${v>1?v+' ':''}${l}` : '';
+    const bat = d.PA ? [`${d.H||0}-for-${d.AB||0}`, n(d.HR,'HR'), d.RBI?`${d.RBI} RBI`:'', d.BB?`${d.BB} BB`:''].filter(Boolean).join(', ') : '';
+    const pit = d.IPouts ? [`${ipStr(d.IPouts)} IP`, `${d.ER||0} ER`, `${d.pK||0} K`, n(d.W,'W'), n(d.SV,'SV')].filter(Boolean).join(', ') : '';
+    return (bat?`<span>${bat}</span>`:'') + (pit?`<span>${pit}</span>`:''); };
+  /* the two clubs' games against each other that week, and one player's totals across them */
+  const serGames = (y, wk, codes) => { const [a,b] = codes.split('/').map(nickToFullTeam);
+    return GIDS.filter(id=>{ const g = GAMES[id]; return g.phase==='Regular' && +g.date.slice(0,4)===y && weekOfGame(g)===wk &&
+      ((g.away.team===a && g.home.team===b) || (g.away.team===b && g.home.team===a)); }); };
+  const serLine = (ids, name) => { const rows = [];
+    ids.forEach(id=>[GAMES[id].away, GAMES[id].home].forEach(side=>{
+      (side.bat||[]).forEach(x=>{ if(x.n===name) rows.push(gameBatRow(x)); });
+      (side.pit||[]).forEach(x=>{ if(x.n===name) rows.push(gamePitRow(x)); }); }));
+    return rows.length ? line(sumRows(rows)) : ''; };
   const weekCard = (y, wk, w) => {
     const star = w.potw ? awPeople(w.potw) : [];
     const teams = star.length ? playerTeamsForYear(star[0], y) : [];
+    const weekly = star.length ? (weekCompute(y, wk).roster.find(r=>r.name===star[0])||{}).week : null;
     const rows = (w.series||[]).map(x=>{ const [a,b] = x.teams.split('/');
-      return `<li><span class="wkvs">${club(a,y)}<i>vs</i>${club(b,y)}</span><span class="wkwho">${plink(x.player)||'—'}</span></li>`; }).join('');
+      const ids = serGames(y, wk, x.teams), key = ids.length ? regSeriesIndex().byGid[ids[0]] : null;
+      const stats = awPeople(x.player).map(n=>serLine(ids, n)).join('');
+      return `<li><span class="wkvs">${club(a,y)}<i>vs</i>${club(b,y)}</span><div class="wkwho">${plink(x.player)||'—'}
+        ${stats?`<small>${stats}</small>`:''}</div>${key?`<a class="wkgo" href="#/series/${y}/${key}" aria-label="Series stats and box scores">→</a>`:''}</li>`; }).join('');
     return `<article class="wkcard"${awTint(teams,y)}><h5>Week ${wk}</h5>
       <div class="wkstar">${star.length ? awFaces(star) : `<div class="awfaces team">${TROPHY}</div>`}
         <div><span class="awname">Player of the Week</span><div class="awwin">${w.potw?plink(w.potw):'—'}</div>
         <div class="awteam">${teams[0]?`${awLogo(teams[0],y,'tlogo-mini')}${histTeamLink(teams[0],y)}`:''}</div></div></div>
+      <p class="wkline">${line(weekly)}</p>
       <span class="awname wksub">Players of the Series</span><ul>${rows || '<li class="mut">No series played</li>'}</ul></article>`;
   };
   const yearBlocks = yrs.map(y=>{
@@ -10168,15 +10190,25 @@ function nwlaAwardsSection(){
   const wiffy = NWLA_AWARDS.wiffy||[], clubs = NWLA_AWARDS.teamAwards||[];
   const yrs = [...new Set([...wiffy.map(w=>+w.year), ...clubs.map(t=>+t.year), ...CATS.flatMap(([,k])=>Object.keys(NWLA_AWARDS[k]||{}).map(Number))])].sort((a,b)=>b-a);
   const fulls = raw => (raw||'').split(/[/,]/).map(p=>p.trim()).filter(Boolean).map(p=>NICK2FULL[AWARD_TEAM_ALIAS[p]||p]).filter(Boolean);
-  const person = (label, name, team, y) => awPeople(name).length>1 ? awShared({label, names:awPeople(name), year:y, teamRaw:team}) : awCard({label, faces:awFaces(awPeople(name)), win:plink(name), team:tnick(team,y), tint:awTint(fulls(team),y)});
+  /* the player's NWLA tournament stats that year, limited to what the award is for (all of them for a rookie).
+     Shows nothing for a year with no tournament stats on record. */
+  const stats = (name, y, kind) => { const n = awKey(name), d = P[n] && P[n].seasons.find(x=>x.type==='NWLA' && x.year===y);
+    if(!d) return '';
+    const bat = d.PA ? `${rate(avg(d))} AVG, ${rate(ops(d))} OPS, ${d.HR||0} HR, ${d.RBI||0} RBI` : '';
+    const pit = d.IPouts ? `${ipStr(d.IPouts)} IP, ${two(era(d))} ERA, ${d.pK||0} K, ${d.W||0}-${d.L||0}` : '';
+    const fld = d.TC ? `${d.PO||0} PO, ${d.A||0} A, ${d.E||0} E` : '';
+    const list = kind==='bat' ? [bat] : kind==='pit' ? [pit] : kind==='fld' ? [fld] : [bat, pit, fld];
+    return list.filter(Boolean).join('<br>'); };
+  const person = (label, name, team, y, kind) => awPeople(name).length>1 ? awShared({label, names:awPeople(name), year:y, teamRaw:team})
+    : awCard({label, faces:awFaces(awPeople(name)), win:plink(name), team:tnick(team,y), note:stats(name,y,kind), tint:awTint(fulls(team),y)});
   const section = (title, cards) => cards ? `<h5>${title}</h5><div class="awgrid tight">${cards}</div>` : '';
   const blocks = yrs.map(y=>`<div class="awyear" id="aw-${y}">${awHead(y)}
-    ${section('Wiffy Awards', wiffy.filter(w=>+w.year===y).map(w=>person(w.award, w.name, w.team, y)).join(''))}
+    ${section('Wiffy Awards', wiffy.filter(w=>+w.year===y).map(w=>person(w.award, w.name, w.team, y, /pitch|era|strikeout/i.test(w.award)?'pit':'bat')).join(''))}
     ${section('Team Awards', clubs.filter(t=>+t.year===y).map(t=>{ const f = fulls(t.team);
       return awCard({label:'Team Award', faces:`<div class="awfaces team">${f[0]?awLogo(f[0],y,'awlogo'):TROPHY}</div>`,
         win:tnick(t.team,y), note:esc(t.note||''), tint:awTint(f,y)}); }).join(''))}
     ${CATS.map(([title,k])=>section(title, ['First','Second','Third'].flatMap(tier=>(((NWLA_AWARDS[k]||{})[y]||{})[tier]||[])
-      .map(e=>person(NWLA_TIER_LABEL[tier], e.name, e.team, y))).join(''))).join('')}
+      .map(e=>person(NWLA_TIER_LABEL[tier], e.name, e.team, y, {allHitting:'bat',allPitching:'pit',allFielding:'fld'}[k]))).join(''))).join('')}
     </div>`).join('');
   return `<h3 class="hsub" id="h-nwla">NWLA Awards</h3>${yrs.length ? yearPillsHTML(yrs) + blocks : '<p class="empty">None on record.</p>'}`;
 }
