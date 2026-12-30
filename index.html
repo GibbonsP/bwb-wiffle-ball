@@ -1209,7 +1209,11 @@ sup.seed.x{color:var(--clay)}
 .a26body h3 .pname{font:inherit}
 .a26team{margin:0 0 12px;color:var(--muted)}.a26sub{margin:14px 0 6px;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .a26stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.a26stats div{border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
-.a26stats b{display:block;font:700 1.35rem "Oswald","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.a26stats span{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.a26stats b{display:block;font:700 1.35rem "Oswald","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.a26stats em{display:block;margin-top:3px;font-style:normal;font-size:.68rem;font-weight:600;color:var(--muted)}
+.a26stats div.first{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}.a26stats div.first em{color:var(--gold)}
+.a26times{margin:0 0 12px;padding:8px 12px;border-left:4px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);border-radius:4px}.a26times b{font:700 1.2rem "Oswald","Arial Narrow",sans-serif}.a26times span{display:block;font-size:.8rem;color:var(--muted)}
+.a26W{color:#1c8a4a}.a26L{color:#c4222f}
+.a26stats span{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .a26list{margin:12px 0;padding-left:18px}.a26list li{margin:0 0 6px}
 @media (max-width:720px){.a26{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}}
 .awfix{table-layout:fixed;width:100%;min-width:660px}.awfix th,.awfix td{white-space:normal;overflow-wrap:break-word;vertical-align:middle}
@@ -9062,44 +9066,77 @@ function renderAwards2026(){
   const Y = 2026, K = 'Brookside Kraken';
   const reg = (n,y) => P[n].seasons.find(s=>s.year===(y||Y) && s.type==='Regular' && !s.split);
   const pl = n => `<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`;
-  const tiles = list => `<div class="a26stats">${list.map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
-  const hit = s => tiles([['AVG',rate(avg(s))],['OBP',rate(obp(s))],['SLG',rate(slg(s))],['OPS',rate(ops(s))],['H',s.H],['HR',s.HR],['RBI',s.RBI],['R',s.R]]);
-  const pit = s => tiles([['W-L',`${s.W||0}-${s.L||0}`],['ERA',two(era(s))],['IP',ipStr(s.IPouts)],['K',s.pK||0],['WHIP',two(whip(s))],['CG',s.CG||0],['SV',s.SV||0]]);
+  /* league rank in a season's regular-season stats. Rate stats only rank players with enough playing time
+     (9+ games batting or fielding, 12+ innings pitching); ties show as "T-" */
+  const ord = k => k + (k%100>10 && k%100<14 ? 'th' : ['th','st','nd','rd'][k%10] || 'th');
+  const enough = {bat:s=>(s.G_bat||0)>=9, pit:s=>(s.IPouts||0)>=36, fld:s=>(s.G_fld||0)>=9, hit:s=>(s.PA||0)>0, arm:s=>(s.IPouts||0)>0, glv:s=>(s.G_fld||0)>0};
+  const rankOf = (n, f, pool, low, y) => {
+    const all = NAMES.map(m=>({m, s:reg(m,y)})).filter(x=>x.s && enough[pool](x.s)).map(x=>({m:x.m, v:+(+f(x.s)||0).toFixed(3)})).filter(x=>isFinite(x.v));
+    const me = all.find(x=>x.m===n); if(!me) return '';
+    if(!low && me.v===0) return undefined;   // a rank for none at all says nothing
+    const better = all.filter(x=> low ? x.v<me.v : x.v>me.v).length, tied = all.some(x=>x.m!==n && x.v===me.v);
+    return (tied?'T-':'')+ord(better+1);
+  };
+  const tiles = list => `<div class="a26stats">${list.map(([l,v,r])=>`<div${/^(T-)?1st$/.test(r||'')?' class="first"':''}><b>${v}</b><span>${l}</span>${r===undefined?'':`<em>${r?r+' in BWB':'not qualified'}</em>`}</div>`).join('')}</div>`;
+  const hit = n => { const s = reg(n), R = (f,pool) => rankOf(n,f,pool);
+    return tiles([['AVG',rate(avg(s)),R(avg,'bat')],['OBP',rate(obp(s)),R(obp,'bat')],['SLG',rate(slg(s)),R(slg,'bat')],['OPS',rate(ops(s)),R(ops,'bat')],
+      ['H',s.H,R(x=>x.H,'hit')],['HR',s.HR,R(x=>x.HR,'hit')],['RBI',s.RBI,R(x=>x.RBI,'hit')],['R',s.R,R(x=>x.R,'hit')]]); };
+  const pit = n => { const s = reg(n), R = (f,pool,low) => rankOf(n,f,pool||'arm',low);
+    return tiles([['Wins (W-L)',`${s.W||0}-${s.L||0}`,R(x=>x.W)],['ERA',two(era(s)),R(era,'pit',true)],['IP',ipStr(s.IPouts),R(x=>x.IPouts)],['K',s.pK||0,R(x=>x.pK)],
+      ['WHIP',two(whip(s)),R(whip,'pit',true)],['CG',s.CG||0,R(x=>x.CG)],['SV',s.SV||0,R(x=>x.SV)]]); };
+  const fpct = s => s.TC ? (s.PO+s.A)/s.TC : NaN;
+  /* how many times a winner has taken this award, shown once it's two or more */
+  const times = (award, years) => years.length<2 ? '' : `<p class="a26times"><b>${years.length}×</b> ${award} winner <span>${years.sort((a,b)=>a-b).join(' · ')}</span></p>`;
+  const won = (n, award) => ((P[n].honors||{}).awards||[]).filter(a=>a.award===award && a.year<=Y).map(a=>a.year);
   const line = t => { let w=0,l=0,rs=0,ra=0; GIDS.forEach(id=>{ const g = GAMES[id]; if(g.phase!=='Regular' || !g.date.startsWith(String(Y))) return;
       const me = g.away.team===t ? g.away : g.home.team===t ? g.home : null; if(!me) return; const op = me===g.away ? g.home : g.away;
       rs += me.R; ra += op.R; if(me.R>op.R) w++; else if(me.R<op.R) l++; }); return {w,l,rs,ra}; };
   const kr = line(K);
-  const roster = NAMES.filter(n=>{ const s = reg(n); return s && s.team===K; }).sort((a,b)=>(reg(b).PA||0)-(reg(a).PA||0));
-  const rosterTable = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Player</th><th>AVG</th><th>HR</th><th>RBI</th><th>OPS</th><th>W-L</th><th>ERA</th></tr></thead><tbody>${roster.map(n=>{ const s = reg(n);
-    return `<tr><td class="lft">${pl(n)}</td><td>${rate(avg(s))}</td><td>${s.HR||0}</td><td>${s.RBI||0}</td><td>${rate(ops(s))}</td><td>${s.IPouts?`${s.W||0}-${s.L||0}`:'—'}</td><td>${s.IPouts?two(era(s)):'—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  let rw = 0, rl = 0;
+  const games = GIDS.map(id=>({id, g:GAMES[id]})).filter(({g})=>g.phase==='Regular' && g.date.startsWith(String(Y)) && (g.away.team===K || g.home.team===K))
+    .sort((a,b)=>a.g.date.localeCompare(b.g.date) || a.id-b.id);
+  const results = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Date</th><th class="lft">Opponent</th><th>Result</th><th>Score</th><th>Record</th><th></th></tr></thead><tbody>${games.map(({id,g})=>{
+    const home = g.home.team===K, me = home ? g.home : g.away, op = home ? g.away : g.home, res = me.R>op.R ? 'W' : me.R<op.R ? 'L' : 'T';
+    if(res==='W') rw++; else if(res==='L') rl++;
+    return `<tr><td class="lft">${new Date(g.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</td><td class="lft">${home?'vs':'@'} ${esc(op.team.replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood) /,''))}</td>
+      <td><b class="a26${res}">${res}</b></td><td>${me.R}-${op.R}</td><td>${rw}-${rl}</td><td><a class="pname" href="#/g/${id}">Box</a></td></tr>`; }).join('')}</tbody></table></div>`;
   const G = GAMES[1582];
   const goty = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">May 30 · ${esc(G.loc)}</th><th>1</th><th>2</th><th>3</th><th>R</th><th>H</th></tr></thead><tbody>${[G.away,G.home].map(t=>
       `<tr><td class="lft">${esc(t.team)}</td>${t.line.map(x=>`<td>${x}</td>`).join('')}<td><b>${t.R}</b></td><td>${t.H}</td></tr>`).join('')}</tbody></table></div>
     <ul class="a26list"><li>${pl('Vinny Spoto')}: walk-off grand slam, and the win with 3 IP, 2 H, 8 K</li><li>${pl('James Duffelmeyer')}: two-run homer</li><li>${pl('Marco Angarano')}: 8 strikeouts in the loss</li></ul>
     <p><a class="pname" href="#/g/1582">Full box score →</a></p>`;
   const J0 = reg('Jake Meyler',Y-1), J = reg('Jake Meyler');
-  const D = reg('James Duffelmeyer'), PG = reg('Parker Gibbons'), V = reg('Victor Cottini'), L = reg('Liam Rosengren'), E = reg('Evan Wilkins');
+  const D = reg('James Duffelmeyer'), PG = reg('Parker Gibbons'), V = reg('Victor Cottini'), E = reg('Evan Wilkins');
   const sub = t => `<h4 class="a26sub">${t}</h4>`;
-  const cmp = (s,y) => `<tr><td class="lft">${y}</td><td>${rate(avg(s))}</td><td>${rate(obp(s))}</td><td>${rate(slg(s))}</td><td>${rate(ops(s))}</td><td>${s.HR||0}</td><td>${s.RBI||0}</td></tr>`;
+  const COLS = [['AVG',avg,rate],['OBP',obp,rate],['SLG',slg,rate],['OPS',ops,rate],['HR',x=>x.HR||0],['RBI',x=>x.RBI||0],['BB',x=>x.BB||0],['K',x=>x.K||0,null,true]];
+  const change = ([,f,fmt,low]) => { const d = f(J)-f(J0), good = low ? d<0 : d>0;
+    return `<td class="${Math.abs(d)<.0005?'':good?'a26W':'a26L'}"><b>${d>0?'+':d<0?'−':'±'}${fmt?fmt(Math.abs(d)):Math.abs(d)}</b></td>`; };
+  const yoy = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Season</th>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
+      ${[[J0,Y-1],[J,Y]].map(([x,y])=>`<tr><td class="lft">${y}</td>${COLS.map(([,f,fmt])=>`<td>${fmt?fmt(f(x)):f(x)}</td>`).join('')}</tr>`).join('')}
+      <tr><td class="lft"><b>Change</b></td>${COLS.map(change).join('')}</tr></tbody></table></div>`;
+  const climb = `<h4 class="a26sub">League rank, ${Y-1} → ${Y}</h4><div class="a26stats">${[['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops]].map(([l,f])=>
+      `<div><b>${rankOf('Jake Meyler',f,'bat',false,Y-1)} → ${rankOf('Jake Meyler',f,'bat')}</b><span>${l}</span></div>`).join('')}</div>`;
   const posts = [
-    ['batting-title','Batting Title',pl('Evan Wilkins'),'Harris Kings', `<p>Led the league with a ${rate(avg(E))} average: ${E.H} hits in ${E.AB} at-bats.</p>`+hit(E)],
-    ['hr-king','Home Run King',pl('James Duffelmeyer'),'Shelton Shock', `<p>${D.HR} home runs in ${D.G_bat} games.</p>`+hit(D)],
-    ['sox-trophy','The Sox Trophy','<button class="pname" data-t="Brookside Kraken">Brookside Kraken</button>','Best regular-season record', tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra],['Run diff',(kr.rs>=kr.ra?'+':'')+(kr.rs-kr.ra)]])+rosterTable],
+    ['batting-title','Batting Title',pl('Evan Wilkins'),'Harris Kings', `<p>Led the league with a ${rate(avg(E))} average: ${E.H} hits in ${E.AB} at-bats.</p>`+hit('Evan Wilkins'), times('Batting Title', won('Evan Wilkins','Batting Title'))],
+    ['hr-king','Home Run King',pl('James Duffelmeyer'),'Shelton Shock', `<p>${D.HR} home runs in ${D.G_bat} games.</p>`+hit('James Duffelmeyer'), times('Home Run King', won('James Duffelmeyer','Home Run King'))],
+    ['sox-trophy','The Sox Trophy','<button class="pname" data-t="Brookside Kraken">Brookside Kraken</button>','Best regular-season record', tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra],['Run diff',(kr.rs>=kr.ra?'+':'')+(kr.rs-kr.ra)]])+results,
+      times('Sox Trophy', Object.keys(AWARDS).filter(y=>+y<=Y && AWARDS[y].some(r=>r.award==='Sox Trophy' && r.winner===K)).map(Number))],
     ['game-of-year','Game of the Year','Shock @ Panthers, Game 3','Panthers win 4-2', goty],
-    ['comeback','Comeback Player of the Year',pl('Jake Meyler'),'Silver Lake Snapping Turtles', `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Season</th><th>AVG</th><th>OBP</th><th>SLG</th><th>OPS</th><th>HR</th><th>RBI</th></tr></thead><tbody>${cmp(J0,Y-1)}${cmp(J,Y)}</tbody></table></div>`],
-    ['reliever','Reliever of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>${PG.SV} save.</p>`+pit(PG)],
-    ['golden-hands','Golden Hands',pl('Victor Cottini'),'Shelton Shock', tiles([['G',V.G_fld],['Innings',V.INN],['Chances',V.TC],['PO',V.PO],['A',V.A],['DP',V.DP],['E',V.E],['FLD%',rate((V.PO+V.A)/V.TC)]])],
-    ['silver-slugger','Silver Slugger',pl('James Duffelmeyer'),'Shelton Shock', `<p>A ${rate(ops(D))} OPS, the best in the league.</p>`+hit(D)],
-    ['manager','Manager of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>Led the Kraken to the best record in the league.</p>`+tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra]])],
-    ['rookie','Rookie of the Year',pl('Liam Rosengren'),'Brookside Kraken', sub('Hitting')+hit(L)+sub('Pitching')+pit(L)],
-    ['cy-young','Cy Young',pl('Parker Gibbons'),'Brookside Kraken', `<p>First in the league in ERA, strikeouts and wins.</p>`+pit(PG)],
-    ['mvp','Most Valuable Player',pl('James Duffelmeyer'),'Shelton Shock', sub('Hitting')+hit(D)+sub('Pitching')+pit(D)],
+    ['comeback','Comeback Player of the Year',pl('Jake Meyler'),'Silver Lake Snapping Turtles', yoy+climb, times('Comeback Player of the Year', won('Jake Meyler','Comeback Player of the Year'))],
+    ['reliever','Reliever of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>${PG.SV} save.</p>`+pit('Parker Gibbons'), times('Reliever of the Year', won('Parker Gibbons','Reliever of the Year'))],
+    ['golden-hands','Golden Hands',pl('Victor Cottini'),'Shelton Shock', tiles([['G',V.G_fld],['Innings',V.INN,rankOf('Victor Cottini',x=>x.INN,'glv')],['Chances',V.TC,rankOf('Victor Cottini',x=>x.TC,'glv')],['PO',V.PO,rankOf('Victor Cottini',x=>x.PO,'glv')],
+      ['A',V.A,rankOf('Victor Cottini',x=>x.A,'glv')],['DP',V.DP,rankOf('Victor Cottini',x=>x.DP,'glv')],['E',V.E],['FLD%',rate(fpct(V)),rankOf('Victor Cottini',fpct,'fld')]]), times('Golden Hands', won('Victor Cottini','Golden Hands'))],
+    ['silver-slugger','Silver Slugger',pl('James Duffelmeyer'),'Shelton Shock', `<p>A ${rate(ops(D))} OPS, the best in the league.</p>`+hit('James Duffelmeyer'), times('Silver Slugger', won('James Duffelmeyer','Silver Slugger'))],
+    ['manager','Manager of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>Led the Kraken to the best record in the league.</p>`+tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra]]), times('Manager of the Year', won('Parker Gibbons','Manager of the Year'))],
+    ['rookie','Rookie of the Year',pl('Liam Rosengren'),'Brookside Kraken', sub('Hitting')+hit('Liam Rosengren')+sub('Pitching')+pit('Liam Rosengren')],
+    ['cy-young','Cy Young',pl('Parker Gibbons'),'Brookside Kraken', `<p>First in the league in ERA, strikeouts and wins.</p>`+pit('Parker Gibbons'), times('Cy Young', won('Parker Gibbons','CY Young'))],
+    ['mvp','Most Valuable Player',pl('James Duffelmeyer'),'Shelton Shock', sub('Hitting')+hit('James Duffelmeyer')+sub('Pitching')+pit('James Duffelmeyer'), times('MVP', won('James Duffelmeyer','MVP'))],
   ];
   app.innerHTML = `<button class="back" id="back">← Home</button>
-    <div class="phead"><h2>2026 BWB Awards</h2><span class="yrs">${posts.length} awards</span></div>
-    ${posts.map(([img,title,who,team,body])=>`<article class="a26" id="a26-${img}">
+    <div class="phead"><h2>2026 BWB Awards</h2></div>
+    ${posts.map(([img,title,who,team,body,again])=>`<article class="a26" id="a26-${img}">
       <img class="a26img" loading="lazy" decoding="async" width="1080" height="1080" src="img/awards2026/${img}.webp" alt="2026 ${esc(title)} graphic">
-      <div class="a26body"><span class="herotag">${title}</span><h3>${who}</h3><p class="a26team">${team}</p>${body}</div></article>`).join('')}
+      <div class="a26body"><span class="herotag">${title}</span><h3>${who}</h3><p class="a26team">${team}</p>${again||''}${body}</div></article>`).join('')}
     <p class="note">Stats are 2026 regular season. ERA is per 3 innings. <a class="pname" href="#/awards">All awards, every year →</a></p>`;
   wirePlayerLinks();
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/t/'+encodeURIComponent(b.dataset.t); }));
@@ -10113,7 +10150,7 @@ function renderAwards(){
     <button data-at="asg" aria-pressed="${awardsTab==='asg'}">All-Star Games</button>
     <button data-at="series" aria-pressed="${awardsTab==='series'}">Series &amp; Weekly Awards</button>
     <button data-at="nwla" aria-pressed="${awardsTab==='nwla'}">NWLA Awards</button>
-  </div><p class="newslink"><a href="#/awards-2026">The 2026 awards, with graphics and stats →</a></p>`;
+  </div>`;
   const note = awardsTab==='asg'
     ? `<p class="note">All-Star history. Names link to a player or
        franchise page where one exists (2016 on). <span class="cap">C</span> marks an
