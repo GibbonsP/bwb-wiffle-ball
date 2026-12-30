@@ -2596,8 +2596,20 @@ const AWARD_IMGS = {"2025": ["batting-title", "comeback", "cy-young", "game-of-y
    photoFor() gives the picture for a season (matching the club when one is named), else the current photo. */
 function photoFor(n, y, team){ const p = P[n]; if(!p) return '';
   const ok = x => (!team || !x.team || x.team===team), ph = p.photos||[];
-  /* an exact-year photo wins; a photo can also stand in for other seasons via x.also (e.g. a 2023 jersey photo used for the 2024 title) */
-  const h = ph.find(x=>+x.year===+y && ok(x)) || ph.find(x=>(x.also||[]).map(Number).includes(+y) && ok(x)); return h ? h.src : p.photo; }
+  /* an exact-year photo wins (the named club's first); a photo can also stand in for other seasons via x.also (e.g. a 2023 jersey photo used for the 2024 title) */
+  const also = x => (x.also||[]).map(Number).includes(+y);
+  const h = ph.find(x=>+x.year===+y && ok(x)) || ph.find(x=>also(x) && ok(x)) || ph.find(x=>+x.year===+y) || ph.find(also);
+  if(h) return h.src;
+  if(!(+y>1900)) return p.photo;
+  /* a season with no photo: the closest earlier one, or the oldest there is for seasons before them all.
+     A current photo with no year on file counts as the player's latest season. */
+  const all = ph.map(x=>({y:+x.year, src:x.src}));
+  const last = Math.max(0, ...(p.seasons||[]).map(x=>+x.year||0));
+  if(p.photo && last && !ph.some(x=>x.src===p.photo) && !all.some(x=>x.y===last)) all.push({y:last, src:p.photo});
+  if(!all.length) return p.photo;
+  all.sort((a,b)=>a.y-b.y);
+  const before = all.filter(x=>x.y<=+y);   /* <= so that undated current photo covers its season */
+  return (before.length ? before[before.length-1] : all[0]).src; }
 /* profile picture: hovering (or tapping) it opens a row of the player's earlier photos, each tagged with its year */
 function pphotoHTML(pl){
   if(!pl.photo) return '';
@@ -7175,12 +7187,11 @@ function svBarW(items, low){
    (route() turns it off again for every other page that shares llist) */
 let llistPhotos = false;
 /* the headshot for a given season: that year's dated photo (the named club's first) when there is one,
-   else the newest. No year (career and all-time views) always means the newest. */
+   else the closest earlier year's, else the oldest (see photoFor). No year (career and all-time views) always means the current one. */
 let llistYear = null;
 function headSrc(n, y, team){ const p = P[n]; if(!p) return '';
   if(!(+y>1900)) return p.photo||'';
-  if(team){ const s = photoFor(n, +y, team); if(s && s!==p.photo) return s; }
-  return photoFor(n, +y)||''; }
+  return photoFor(n, +y, team)||''; }
 const llHead = (n, y, team) => {
   const src = headSrc(n, y, team);
   return src ? `<img loading="lazy" decoding="async" class="lphoto" src="${src}" alt="">`
