@@ -10182,11 +10182,12 @@ function awStats(award, n, y, want){
   const S = {
     avg:['AVG',avg,x=>rate(avg(x)),hitter], ops:['OPS',ops,x=>rate(ops(x)),hitter], h:['H',x=>x.H,x=>x.H||0,any], hr:['HR',x=>x.HR,x=>x.HR||0,any], rbi:['RBI',x=>x.RBI,x=>x.RBI||0,any],
     w:['W-L',x=>x.W,x=>`${x.W||0}-${x.L||0}`,anyArm], era:['ERA',era,x=>two(era(x)),arm,true], k:['K',x=>x.pK,x=>x.pK||0,anyArm], sv:['SV',x=>x.SV,x=>x.SV||0,anyArm],
-    po:['PO',x=>x.PO,x=>x.PO||0,glove], a:['A',x=>x.A,x=>x.A||0,glove], e:['E',x=>x.E,x=>x.E||0,glove,true]};
+    po:['PO',x=>x.PO,x=>x.PO||0,glove], a:['A',x=>x.A,x=>x.A||0,glove], e:['E',x=>x.E,x=>x.E||0,glove,true],
+    inn:['INN',x=>x.INN,x=>x.INN||0,glove]};
   const bat = ['avg','hr','ops'], pit = ['w','era','k'];
   const mostlyArm = (d.IPouts||0) > (d.PA||0);
   const keys = want ? {bat, pit, fld:d.TC?['po','a','e']:null}[want] : {'MVP':bat, 'CY Young':pit, 'Reliever of the Year':['sv','era','k'], 'Batting Title':['avg','h','ops'], 'Home Run King':['hr','rbi','ops'],
-    'Silver Slugger':bat, 'Golden Hands':d.TC?['po','a','e']:null, 'Rookie of the Year':mostlyArm?pit:bat, 'Comeback Player of the Year':mostlyArm?pit:bat}[award];
+    'Silver Slugger':bat, 'Golden Hands':d.TC?['po','a','inn']:null, 'Rookie of the Year':mostlyArm?pit:bat, 'Comeback Player of the Year':mostlyArm?pit:bat}[award];
   if(!keys || (keys===pit || keys[0]==='sv' ? !d.IPouts : keys[0]==='po' ? false : !d.PA)) return '';
   const ord = k => k + (k%100>10 && k%100<14 ? 'th' : ['th','st','nd','rd'][k%10] || 'th');
   return `<div class="awstats">${keys.map(key=>{ const [label,f,show,pool,low] = S[key];
