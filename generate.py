@@ -1210,6 +1210,14 @@ sup.seed.x{color:var(--clay)}
 .pbicon{height:160px;width:auto}
 .exteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 14px}.exteam{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;background:var(--card)}.exteam h4{margin:0 0 6px;font-size:1.05rem}.exteam ul{margin:0;padding:0;list-style:none}.exteam li{padding:3px 0}
 .exphoto{margin:12px 0 4px}.exphoto img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}.exphoto figcaption{margin-top:6px;font-size:.8rem;color:var(--muted)}
+.a26{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin:0 0 26px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.a26img{display:block;width:100%;height:auto;border-radius:8px}.a26body{min-width:0}.a26body h3{margin:8px 0 2px;font:700 1.9rem/1.15 "Oswald","Arial Narrow",sans-serif}
+.a26body h3 .pname{font:inherit}
+.a26team{margin:0 0 12px;color:var(--muted)}.a26sub{margin:14px 0 6px;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.a26stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.a26stats div{border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
+.a26stats b{display:block;font:700 1.35rem "Oswald","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.a26stats span{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.a26list{margin:12px 0;padding-left:18px}.a26list li{margin:0 0 6px}
+@media (max-width:720px){.a26{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}}
 .newslink{margin:8px 2px 0;text-align:right;font-size:.85rem}
 .newsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:10px}
 .newscard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
@@ -2562,6 +2570,7 @@ function gsDestinations(){
   if(_gsDest) return _gsDest;
   const D = [], add = (label, sub, kw, hash, apply, extra) => D.push(Object.assign({type:'page', key:label, label, sub, kw:kw||'', hash, apply}, extra||{}));
   add('Home','Page','front page news ticker','#/');
+  add('2026 BWB Awards','Page','2026 award winners mvp cy young rookie graphics post','#/awards-2026');
   add('History','Page','story league history timeline','#/history');
   add('Players','Page','player directory stats batting pitching fielding','#/players');
   add('Teams','Page','franchises team directory','#/teams');
@@ -9049,6 +9058,55 @@ function renderExhibition(id){
   app.querySelectorAll('.pname[data-p]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/p/'+encodeURIComponent(b.dataset.p); }));
   if(id==='winter-classic-2026') winterSnow();
 }
+/* ============================ 2026 AWARDS: the announcement post ============================ */
+function renderAwards2026(){
+  setNav('awards');
+  const Y = 2026, K = 'Brookside Kraken';
+  const reg = (n,y) => P[n].seasons.find(s=>s.year===(y||Y) && s.type==='Regular' && !s.split);
+  const pl = n => `<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`;
+  const tiles = list => `<div class="a26stats">${list.map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  const hit = s => tiles([['AVG',rate(avg(s))],['OBP',rate(obp(s))],['SLG',rate(slg(s))],['OPS',rate(ops(s))],['H',s.H],['HR',s.HR],['RBI',s.RBI],['R',s.R]]);
+  const pit = s => tiles([['W-L',`${s.W||0}-${s.L||0}`],['ERA',two(era(s))],['IP',ipStr(s.IPouts)],['K',s.pK||0],['WHIP',two(whip(s))],['CG',s.CG||0],['SV',s.SV||0]]);
+  const line = t => { let w=0,l=0,rs=0,ra=0; GIDS.forEach(id=>{ const g = GAMES[id]; if(g.phase!=='Regular' || !g.date.startsWith(String(Y))) return;
+      const me = g.away.team===t ? g.away : g.home.team===t ? g.home : null; if(!me) return; const op = me===g.away ? g.home : g.away;
+      rs += me.R; ra += op.R; if(me.R>op.R) w++; else if(me.R<op.R) l++; }); return {w,l,rs,ra}; };
+  const kr = line(K);
+  const roster = NAMES.filter(n=>{ const s = reg(n); return s && s.team===K; }).sort((a,b)=>(reg(b).PA||0)-(reg(a).PA||0));
+  const rosterTable = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Player</th><th>AVG</th><th>HR</th><th>RBI</th><th>OPS</th><th>W-L</th><th>ERA</th></tr></thead><tbody>${roster.map(n=>{ const s = reg(n);
+    return `<tr><td class="lft">${pl(n)}</td><td>${rate(avg(s))}</td><td>${s.HR||0}</td><td>${s.RBI||0}</td><td>${rate(ops(s))}</td><td>${s.IPouts?`${s.W||0}-${s.L||0}`:'—'}</td><td>${s.IPouts?two(era(s)):'—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const G = GAMES[1582];
+  const goty = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">May 30 · ${esc(G.loc)}</th><th>1</th><th>2</th><th>3</th><th>R</th><th>H</th></tr></thead><tbody>${[G.away,G.home].map(t=>
+      `<tr><td class="lft">${esc(t.team)}</td>${t.line.map(x=>`<td>${x}</td>`).join('')}<td><b>${t.R}</b></td><td>${t.H}</td></tr>`).join('')}</tbody></table></div>
+    <ul class="a26list"><li>${pl('Vinny Spoto')}: walk-off grand slam, and the win with 3 IP, 2 H, 8 K</li><li>${pl('James Duffelmeyer')}: two-run homer</li><li>${pl('Marco Angarano')}: 8 strikeouts in the loss</li></ul>
+    <p><a class="pname" href="#/g/1582">Full box score →</a></p>`;
+  const J0 = reg('Jake Meyler',Y-1), J = reg('Jake Meyler');
+  const D = reg('James Duffelmeyer'), PG = reg('Parker Gibbons'), V = reg('Victor Cottini'), L = reg('Liam Rosengren'), E = reg('Evan Wilkins');
+  const sub = t => `<h4 class="a26sub">${t}</h4>`;
+  const cmp = (s,y) => `<tr><td class="lft">${y}</td><td>${rate(avg(s))}</td><td>${rate(obp(s))}</td><td>${rate(slg(s))}</td><td>${rate(ops(s))}</td><td>${s.HR||0}</td><td>${s.RBI||0}</td></tr>`;
+  const posts = [
+    ['batting-title','Batting Title',pl('Evan Wilkins'),'Harris Kings', `<p>Led the league with a ${rate(avg(E))} average: ${E.H} hits in ${E.AB} at-bats.</p>`+hit(E)],
+    ['hr-king','Home Run King',pl('James Duffelmeyer'),'Shelton Shock', `<p>${D.HR} home runs in ${D.G_bat} games.</p>`+hit(D)],
+    ['sox-trophy','The Sox Trophy','<button class="pname" data-t="Brookside Kraken">Brookside Kraken</button>','Best regular-season record', tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra],['Run diff',(kr.rs>=kr.ra?'+':'')+(kr.rs-kr.ra)]])+rosterTable],
+    ['game-of-year','Game of the Year','Shock @ Panthers, Game 3','Panthers win 4-2', goty],
+    ['comeback','Comeback Player of the Year',pl('Jake Meyler'),'Silver Lake Snapping Turtles', `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Season</th><th>AVG</th><th>OBP</th><th>SLG</th><th>OPS</th><th>HR</th><th>RBI</th></tr></thead><tbody>${cmp(J0,Y-1)}${cmp(J,Y)}</tbody></table></div>`],
+    ['reliever','Reliever of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>${PG.SV} save.</p>`+pit(PG)],
+    ['golden-hands','Golden Hands',pl('Victor Cottini'),'Shelton Shock', tiles([['G',V.G_fld],['Innings',V.INN],['Chances',V.TC],['PO',V.PO],['A',V.A],['DP',V.DP],['E',V.E],['FLD%',rate((V.PO+V.A)/V.TC)]])],
+    ['silver-slugger','Silver Slugger',pl('James Duffelmeyer'),'Shelton Shock', `<p>A ${rate(ops(D))} OPS, the best in the league.</p>`+hit(D)],
+    ['manager','Manager of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>Led the Kraken to the best record in the league.</p>`+tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra]])],
+    ['rookie','Rookie of the Year',pl('Liam Rosengren'),'Brookside Kraken', sub('Hitting')+hit(L)+sub('Pitching')+pit(L)],
+    ['cy-young','Cy Young',pl('Parker Gibbons'),'Brookside Kraken', `<p>First in the league in ERA, strikeouts and wins.</p>`+pit(PG)],
+    ['mvp','Most Valuable Player',pl('James Duffelmeyer'),'Shelton Shock', sub('Hitting')+hit(D)+sub('Pitching')+pit(D)],
+  ];
+  app.innerHTML = `<button class="back" id="back">← Home</button>
+    <div class="phead"><h2>2026 BWB Awards</h2><span class="yrs">${posts.length} awards</span></div>
+    ${posts.map(([img,title,who,team,body])=>`<article class="a26" id="a26-${img}">
+      <img class="a26img" loading="lazy" decoding="async" width="1080" height="1080" src="img/awards2026/${img}.webp" alt="2026 ${esc(title)} graphic">
+      <div class="a26body"><span class="herotag">${title}</span><h3>${who}</h3><p class="a26team">${team}</p>${body}</div></article>`).join('')}
+    <p class="note">Stats are 2026 regular season. ERA is per 3 innings. <a class="pname" href="#/awards">All awards, every year →</a></p>`;
+  wirePlayerLinks();
+  app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/t/'+encodeURIComponent(b.dataset.t); }));
+  document.getElementById('back').addEventListener('click',()=>{ location.hash='#/'; });
+}
 /* News archive page: every home-page post, newest first — the live slideshow's slides, then the retired ones (DB.newsArchive) */
 function renderNews(){
   setNav('home');
@@ -9664,10 +9722,8 @@ function playerNWLASplits(pl, selYear){
 /* ============================== CHAMPIONSHIPS ============================== */
 const CHAMPS = DB.champs || [];
 const AWARDS = DB.awards || {};
-/* 2026's ballot is still being finalized — hide it from every awards
-   surface (Awards page, team Awards tab, player pages) without touching
-   the underlying data, so it's a one-line revert once it's official. */
-const HIDDEN_AWARD_YEARS = new Set([2026]);
+/* years whose ballot isn't final yet go in here to keep them off every awards surface */
+const HIDDEN_AWARD_YEARS = new Set();
 const ASG = DB.asg || {};
 /* Home Run Derby champs live only on the year-by-year ASG record (a.hrd), not in any
    player's honors.awards — build a name lookup so a player's own Accolades card can
@@ -10059,7 +10115,7 @@ function renderAwards(){
     <button data-at="asg" aria-pressed="${awardsTab==='asg'}">All-Star Games</button>
     <button data-at="series" aria-pressed="${awardsTab==='series'}">Series &amp; Weekly Awards</button>
     <button data-at="nwla" aria-pressed="${awardsTab==='nwla'}">NWLA Awards</button>
-  </div>`;
+  </div><p class="newslink"><a href="#/awards-2026">The 2026 awards, with graphics and stats →</a></p>`;
   const note = awardsTab==='asg'
     ? `<p class="note">All-Star history. Names link to a player or
        franchise page where one exists (2016 on). <span class="cap">C</span> marks an
@@ -16447,7 +16503,8 @@ function cutsPromptText(c){
   return special[l] || `Name ${/^(mvp|[aeiou])/i.test(l)?'an':'a'} ${l} winner`;
 }
 function newCutsRound(rng, key){
-  const pool = cutsPool().slice();
+  /* 2026's awards were announced on Dec 29, 2026: games dated up to then keep the prompts they were dealt without them */
+  const pool = cutsPool().filter(c=>!(c.key==='awyr:2026' && key!=='practice' && key<='2026-12-29'));
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
   const kind = c => c.key.split(':')[0];
   const cap = {team:2, div:1, award:2, stat:2, year:2, first:1, last:1, ty:2, hryr:1, wyr:1, awyr:1, debut:1, career:1, season:2, ws:1, nwla:1};
@@ -17265,6 +17322,7 @@ function dispatch(h){
   if(h === '#/standings') return renderStandings();
   if((m = h.match(/^#\/div\/(.+)$/))) return renderDivision(decodeURIComponent(m[1]));
   if(h === '#/news') return renderNews();
+  if(h === '#/awards-2026') return renderAwards2026();
   if((m = h.match(/^#\/exhibition\/([\w-]+)$/))) return renderExhibition(m[1]);
   if((m = h.match(/^#\/series\/(\d+)\/(\w+)$/))) return renderSeries(+m[1], m[2]);
   if((m = h.match(/^#\/week\/(\d+)\/(\d)$/))) return renderWeek(+m[1], +m[2]);
