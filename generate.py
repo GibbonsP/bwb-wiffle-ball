@@ -1214,14 +1214,17 @@ sup.seed.x{color:var(--clay)}
 .a26img{display:block;width:100%;height:auto;border-radius:8px}.a26body{min-width:0}.a26body h3{margin:8px 0 2px;font:700 1.9rem/1.15 "Oswald","Arial Narrow",sans-serif}
 .a26body h3 .pname{font:inherit}
 .a26team{margin:0 0 12px;color:var(--muted)}.a26sub{margin:14px 0 6px;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.a26stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.a26stats div{border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
-.a26stats b{display:block;font:700 1.35rem "Oswald","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.a26stats em{display:block;margin-top:3px;font-style:normal;font-size:.68rem;font-weight:600;color:var(--muted)}
+.a26body .detail th,.a26body .detail td{padding-left:7px;padding-right:7px}
+.a26stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0}.a26stats div{border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
+.a26stats b{display:block;font:700 1.35rem "Oswald","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.a26body .a26yoy th,.a26body .a26yoy td{padding-left:4px;padding-right:4px;font-size:.76rem}
+.a26climb{grid-template-columns:repeat(3,minmax(0,1fr))}
+.a26stats em{display:block;margin-top:3px;font-style:normal;font-size:.68rem;font-weight:600;color:var(--muted)}
 .a26stats div.first{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}.a26stats div.first em{color:var(--gold)}
 .a26times{margin:0 0 12px;padding:8px 12px;border-left:4px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);border-radius:4px}.a26times b{font:700 1.2rem "Oswald","Arial Narrow",sans-serif}.a26times span{display:block;font-size:.8rem;color:var(--muted)}
 .a26W{color:#1c8a4a}.a26L{color:#c4222f}
 .a26stats span{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .a26list{margin:12px 0;padding-left:18px}.a26list li{margin:0 0 6px}
-@media (max-width:720px){.a26{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}}
+@media (max-width:720px){.a26{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}.a26stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .awfix{table-layout:fixed;width:100%;min-width:660px}.awfix th,.awfix td{white-space:normal;overflow-wrap:break-word;vertical-align:middle}
 .aw-year th:nth-child(1){width:23%}.aw-year th:nth-child(2){width:27%}.aw-year th:nth-child(3){width:21%}.aw-year th:nth-child(4){width:29%}
 .aw-four th:nth-child(1){width:12%}.aw-four th:nth-child(2){width:20%}.aw-four th:nth-child(3){width:36%}.aw-four th:nth-child(4){width:32%}
@@ -9083,13 +9086,16 @@ function renderAwards2026(){
     const better = all.filter(x=> low ? x.v<me.v : x.v>me.v).length, tied = all.some(x=>x.m!==n && x.v===me.v);
     return (tied?'T-':'')+ord(better+1);
   };
-  const tiles = list => `<div class="a26stats">${list.map(([l,v,r])=>`<div${/^(T-)?1st$/.test(r||'')?' class="first"':''}><b>${v}</b><span>${l}</span>${r===undefined?'':`<em>${r?r+' in BWB':'not qualified'}</em>`}</div>`).join('')}</div>`;
+  const tiles = list => `<div class="a26stats">${list.map(([l,v,r])=>`<div${/^(T-)?1st$/.test(r||'')?' class="first"':''}><b>${v}</b><span>${l}</span>${r===undefined?'':`<em>${r||'not qualified'}</em>`}</div>`).join('')}</div>`;
+  const iso = s => slg(s)-avg(s);
+  const opsP = s => opsPlusFor(s, [{year:s.year, pa:s.PA}]), eraP = s => eraPlusFor(s, [{year:s.year, outs:s.IPouts}]);
+  const plus = v => isFinite(v) ? String(v) : '—';
   const hit = n => { const s = reg(n), R = (f,pool) => rankOf(n,f,pool);
-    return tiles([['AVG',rate(avg(s)),R(avg,'bat')],['OBP',rate(obp(s)),R(obp,'bat')],['SLG',rate(slg(s)),R(slg,'bat')],['OPS',rate(ops(s)),R(ops,'bat')],
+    return tiles([['AVG',rate(avg(s)),R(avg,'bat')],['OBP',rate(obp(s)),R(obp,'bat')],['SLG',rate(slg(s)),R(slg,'bat')],['OPS',rate(ops(s)),R(ops,'bat')],['OPS+',plus(opsP(s)),R(opsP,'bat')],['ISO',rate(iso(s)),R(iso,'bat')],
       ['H',s.H,R(x=>x.H,'hit')],['HR',s.HR,R(x=>x.HR,'hit')],['RBI',s.RBI,R(x=>x.RBI,'hit')],['R',s.R,R(x=>x.R,'hit')]]); };
   const pit = n => { const s = reg(n), R = (f,pool,low) => rankOf(n,f,pool||'arm',low);
     return tiles([['Wins (W-L)',`${s.W||0}-${s.L||0}`,R(x=>x.W)],['ERA',two(era(s)),R(era,'pit',true)],['IP',ipStr(s.IPouts),R(x=>x.IPouts)],['K',s.pK||0,R(x=>x.pK)],
-      ['WHIP',two(whip(s)),R(whip,'pit',true)],['CG',s.CG||0,R(x=>x.CG)],['SV',s.SV||0,R(x=>x.SV)]]); };
+      ['WHIP',two(whip(s)),R(whip,'pit',true)],['ERA+',plus(eraP(s)),R(eraP,'pit')],['Opp AVG',rate(oppAvg(s)),R(oppAvg,'pit',true)],['CG',s.CG||0,R(x=>x.CG)],['SV',s.SV||0,R(x=>x.SV)]]); };
   const fpct = s => s.TC ? (s.PO+s.A)/s.TC : NaN;
   /* how many times a winner has taken this award, shown once it's two or more */
   const times = (award, years) => years.length<2 ? '' : `<p class="a26times"><b>${years.length}×</b> ${award} winner <span>${years.sort((a,b)=>a-b).join(' · ')}</span></p>`;
@@ -9114,13 +9120,13 @@ function renderAwards2026(){
   const J0 = reg('Jake Meyler',Y-1), J = reg('Jake Meyler');
   const D = reg('James Duffelmeyer'), PG = reg('Parker Gibbons'), V = reg('Victor Cottini'), E = reg('Evan Wilkins');
   const sub = t => `<h4 class="a26sub">${t}</h4>`;
-  const COLS = [['AVG',avg,rate],['OBP',obp,rate],['SLG',slg,rate],['OPS',ops,rate],['HR',x=>x.HR||0],['RBI',x=>x.RBI||0],['BB',x=>x.BB||0],['K',x=>x.K||0,null,true]];
+  const COLS = [['AVG',avg,rate],['OBP',obp,rate],['SLG',slg,rate],['OPS',ops,rate],['OPS+',opsP,plus],['ISO',iso,rate],['HR',x=>x.HR||0],['RBI',x=>x.RBI||0],['BB',x=>x.BB||0],['K',x=>x.K||0,null,true]];
   const change = ([,f,fmt,low]) => { const d = f(J)-f(J0), good = low ? d<0 : d>0;
     return `<td class="${Math.abs(d)<.0005?'':good?'a26W':'a26L'}"><b>${d>0?'+':d<0?'−':'±'}${fmt?fmt(Math.abs(d)):Math.abs(d)}</b></td>`; };
-  const yoy = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Season</th>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
+  const yoy = `<div class="tscroll"><table class="detail a26yoy"><thead><tr><th class="lft">Season</th>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
       ${[[J0,Y-1],[J,Y]].map(([x,y])=>`<tr><td class="lft">${y}</td>${COLS.map(([,f,fmt])=>`<td>${fmt?fmt(f(x)):f(x)}</td>`).join('')}</tr>`).join('')}
       <tr><td class="lft"><b>Change</b></td>${COLS.map(change).join('')}</tr></tbody></table></div>`;
-  const climb = `<h4 class="a26sub">League rank, ${Y-1} → ${Y}</h4><div class="a26stats">${[['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops]].map(([l,f])=>
+  const climb = `<h4 class="a26sub">League rank, ${Y-1} → ${Y}</h4><div class="a26stats a26climb">${[['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops],['OPS+',opsP],['ISO',iso]].map(([l,f])=>
       `<div><b>${rankOf('Jake Meyler',f,'bat',false,Y-1)} → ${rankOf('Jake Meyler',f,'bat')}</b><span>${l}</span></div>`).join('')}</div>`;
   /* who the Kraken added: on the 2026 roster but not the 2025 one, from another club or as a first-year player */
   const added = NAMES.filter(n=>{ const s = reg(n), was = reg(n,Y-1); return s && s.team===K && !(was && was.team===K); }).sort((a,b)=>(reg(b).PA||0)-(reg(a).PA||0));
@@ -9128,8 +9134,8 @@ function renderAwards2026(){
     return was ? esc(was.team.replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood) /,'')) : 'Rookie'; };
   const addTable = (cols, list) => `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Player</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map(n=>
     `<tr><td class="lft">${pl(n)}</td>${cols.map(c=>`<td>${c[1](reg(n),n)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  const additions = `<h4 class="a26sub">New to the Kraken in ${Y}: hitting</h4>${addTable([['From',(s,n)=>from(n)],['G',s=>s.G_bat||0],['AVG',s=>rate(avg(s))],['HR',s=>s.HR||0],['RBI',s=>s.RBI||0],['OPS',s=>rate(ops(s))]], added)}
-    <h4 class="a26sub">Pitching</h4>${addTable([['W-L',s=>`${s.W||0}-${s.L||0}`],['ERA',s=>two(era(s))],['IP',s=>ipStr(s.IPouts)],['K',s=>s.pK||0],['SV',s=>s.SV||0]], added.filter(n=>reg(n).IPouts))}`;
+  const additions = `<h4 class="a26sub">New to the Kraken in ${Y}: hitting</h4>${addTable([['From',(s,n)=>from(n)],['G',s=>s.G_bat||0],['AVG',s=>rate(avg(s))],['HR',s=>s.HR||0],['RBI',s=>s.RBI||0],['OPS',s=>rate(ops(s))],['OPS+',s=>plus(opsP(s))],['ISO',s=>rate(iso(s))]], added)}
+    <h4 class="a26sub">Pitching</h4>${addTable([['W-L',s=>`${s.W||0}-${s.L||0}`],['ERA',s=>two(era(s))],['ERA+',s=>plus(eraP(s))],['Opp AVG',s=>rate(oppAvg(s))],['IP',s=>ipStr(s.IPouts)],['K',s=>s.pK||0],['SV',s=>s.SV||0]], added.filter(n=>reg(n).IPouts))}`;
   const posts = [
     ['batting-title','Batting Title',pl('Evan Wilkins'),'Harris Kings', `<p>Led the league with a ${rate(avg(E))} average: ${E.H} hits in ${E.AB} at-bats.</p>`+hit('Evan Wilkins'), times('Batting Title', won('Evan Wilkins','Batting Title'))],
     ['hr-king','Home Run King',pl('James Duffelmeyer'),'Shelton Shock', `<p>${D.HR} home runs in ${D.G_bat} games.</p>`+hit('James Duffelmeyer'), times('Home Run King', won('James Duffelmeyer','Home Run King'))],
