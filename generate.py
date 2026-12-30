@@ -9122,6 +9122,14 @@ function renderAwards2026(){
       <tr><td class="lft"><b>Change</b></td>${COLS.map(change).join('')}</tr></tbody></table></div>`;
   const climb = `<h4 class="a26sub">League rank, ${Y-1} → ${Y}</h4><div class="a26stats">${[['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops]].map(([l,f])=>
       `<div><b>${rankOf('Jake Meyler',f,'bat',false,Y-1)} → ${rankOf('Jake Meyler',f,'bat')}</b><span>${l}</span></div>`).join('')}</div>`;
+  /* who the Kraken added: on the 2026 roster but not the 2025 one, from another club or as a first-year player */
+  const added = NAMES.filter(n=>{ const s = reg(n), was = reg(n,Y-1); return s && s.team===K && !(was && was.team===K); }).sort((a,b)=>(reg(b).PA||0)-(reg(a).PA||0));
+  const from = n => { const was = P[n].seasons.filter(s=>s.type==='Regular' && s.year<Y).sort((a,b)=>b.year-a.year)[0];
+    return was ? esc(was.team.replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood) /,'')) : 'Rookie'; };
+  const addTable = (cols, list) => `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Player</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map(n=>
+    `<tr><td class="lft">${pl(n)}</td>${cols.map(c=>`<td>${c[1](reg(n),n)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const additions = `<h4 class="a26sub">New to the Kraken in ${Y}: hitting</h4>${addTable([['From',(s,n)=>from(n)],['G',s=>s.G_bat||0],['AVG',s=>rate(avg(s))],['HR',s=>s.HR||0],['RBI',s=>s.RBI||0],['OPS',s=>rate(ops(s))]], added)}
+    <h4 class="a26sub">Pitching</h4>${addTable([['W-L',s=>`${s.W||0}-${s.L||0}`],['ERA',s=>two(era(s))],['IP',s=>ipStr(s.IPouts)],['K',s=>s.pK||0],['SV',s=>s.SV||0]], added.filter(n=>reg(n).IPouts))}`;
   const posts = [
     ['batting-title','Batting Title',pl('Evan Wilkins'),'Harris Kings', `<p>Led the league with a ${rate(avg(E))} average: ${E.H} hits in ${E.AB} at-bats.</p>`+hit('Evan Wilkins'), times('Batting Title', won('Evan Wilkins','Batting Title'))],
     ['hr-king','Home Run King',pl('James Duffelmeyer'),'Shelton Shock', `<p>${D.HR} home runs in ${D.G_bat} games.</p>`+hit('James Duffelmeyer'), times('Home Run King', won('James Duffelmeyer','Home Run King'))],
@@ -9133,7 +9141,7 @@ function renderAwards2026(){
     ['golden-hands','Golden Hands',pl('Victor Cottini'),'Shelton Shock', tiles([['G',V.G_fld],['Innings',V.INN,rankOf('Victor Cottini',x=>x.INN,'glv')],['Chances',V.TC,rankOf('Victor Cottini',x=>x.TC,'glv')],['PO',V.PO,rankOf('Victor Cottini',x=>x.PO,'glv')],
       ['A',V.A,rankOf('Victor Cottini',x=>x.A,'glv')],['DP',V.DP,rankOf('Victor Cottini',x=>x.DP,'glv')],['E',V.E],['FLD%',rate(fpct(V)),rankOf('Victor Cottini',fpct,'fld')]]), times('Golden Hands', won('Victor Cottini','Golden Hands'))],
     ['silver-slugger','Silver Slugger',pl('James Duffelmeyer'),'Shelton Shock', `<p>A ${rate(ops(D))} OPS, the best in the league.</p>`+hit('James Duffelmeyer'), times('Silver Slugger', won('James Duffelmeyer','Silver Slugger'))],
-    ['manager','Manager of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>Led the Kraken to the best record in the league.</p>`+tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra]]), times('Manager of the Year', won('Parker Gibbons','Manager of the Year'))],
+    ['manager','Manager of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>Led the Kraken to the best record in the league.</p>`+tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra]])+additions, times('Manager of the Year', won('Parker Gibbons','Manager of the Year'))],
     ['rookie','Rookie of the Year',pl('Liam Rosengren'),'Brookside Kraken', sub('Hitting')+hit('Liam Rosengren')+sub('Pitching')+pit('Liam Rosengren')],
     ['cy-young','Cy Young',pl('Parker Gibbons'),'Brookside Kraken', `<p>First in the league in ERA, strikeouts and wins.</p>`+pit('Parker Gibbons'), times('Cy Young', won('Parker Gibbons','CY Young'))],
     ['mvp','Most Valuable Player',pl('James Duffelmeyer'),'Shelton Shock', sub('Hitting')+hit('James Duffelmeyer')+sub('Pitching')+pit('James Duffelmeyer'), times('MVP', won('James Duffelmeyer','MVP'))],
