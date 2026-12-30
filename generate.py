@@ -1211,7 +1211,7 @@ sup.seed.x{color:var(--clay)}
 .exteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 14px}.exteam{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;background:var(--card)}.exteam h4{margin:0 0 6px;font-size:1.05rem}.exteam ul{margin:0;padding:0;list-style:none}.exteam li{padding:3px 0}
 .exphoto{margin:12px 0 4px}.exphoto img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}.exphoto figcaption{margin-top:6px;font-size:.8rem;color:var(--muted)}
 .a26{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin:0 0 26px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.a26-noimg{grid-template-columns:minmax(0,1fr)}
+.a26-noimg{grid-template-columns:minmax(0,1fr)}.a26nq{font-size:.72rem;color:var(--muted);margin:6px 0 0}
 .a26img{display:block;width:100%;height:auto;border-radius:8px}.a26body{min-width:0}.a26body h3{margin:8px 0 2px;font:700 1.9rem/1.15 "Oswald","Arial Narrow",sans-serif}
 .a26body h3 .pname{font:inherit}
 .a26team{margin:0 0 12px;color:var(--muted)}.a26sub{margin:14px 0 6px;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -2646,6 +2646,9 @@ function gsDestinations(){
   add('Home','Page','front page news ticker','#/');
   add('2026 BWB Awards','Page','2026 award winners mvp cy young rookie graphics post','#/awards-2026');
   add('2025 BWB Awards','Page','2025 award winners mvp cy young rookie graphics post','#/awards-2025');
+  add('2024 BWB Awards','Page','2024 award winners mvp cy young rookie graphics post','#/awards-2024');
+  add('2023 BWB Awards','Page','2023 award winners mvp cy young rookie graphics post','#/awards-2023');
+  add('2022 BWB Awards','Page','2022 award winners mvp cy young rookie graphics post','#/awards-2022');
   add('History','Page','story league history timeline','#/history');
   add('Players','Page','player directory stats batting pitching fielding','#/players');
   add('Teams','Page','franchises team directory','#/teams');
@@ -9187,20 +9190,20 @@ function a26Kit(Y){
 }
 /* Yearly awards page built from the awards table (AWARDS[year]) and the season stats, in the same layout as the 2026 page.
    The graphic for each award lives at img/awards<year>/<slug>.webp; until it is added a placeholder holds its place. */
-const AWARD_SLUGS = {'Batting Title':'batting-title','Home Run King':'hr-king','Sox Trophy':'sox-trophy','Game Of The Year':'game-of-year','Comeback Player of the Year':'comeback',
+const AWARD_SLUGS = {'Batting Title':'batting-title','Home Run King':'hr-king','Sox Trophy':'sox-trophy','Team of the Year':'team-of-year','Game Of The Year':'game-of-year','Comeback Player of the Year':'comeback',
   'Reliever of the Year':'reliever','Golden Hands':'golden-hands','Silver Slugger':'silver-slugger','Manager of the Year':'manager','Rookie of the Year':'rookie',
   'CY Young':'cy-young','Postseason MVP':'postseason-mvp','MVP':'mvp'};
-const AWARD_TITLES = {'Batting Title':'Batting Title','Home Run King':'Home Run King','Sox Trophy':'The Sox Trophy','Game Of The Year':'Game of the Year','Comeback Player of the Year':'Comeback Player of the Year',
+const AWARD_TITLES = {'Batting Title':'Batting Title','Home Run King':'Home Run King','Sox Trophy':'The Sox Trophy','Team of the Year':'Team of the Year','Game Of The Year':'Game of the Year','Comeback Player of the Year':'Comeback Player of the Year',
   'Reliever of the Year':'Reliever of the Year','Golden Hands':'Golden Hands','Silver Slugger':'Silver Slugger','Manager of the Year':'Manager of the Year','Rookie of the Year':'Rookie of the Year',
   'CY Young':'Cy Young','Postseason MVP':'Postseason MVP','MVP':'Most Valuable Player'};
-const AWARD_ORDER = ['Batting Title','Home Run King','Sox Trophy','Game Of The Year','Comeback Player of the Year','Reliever of the Year','Golden Hands','Silver Slugger','Manager of the Year','Rookie of the Year','CY Young','MVP','Postseason MVP'];
+const AWARD_ORDER = ['Batting Title','Home Run King','Sox Trophy','Team of the Year','Game Of The Year','Comeback Player of the Year','Reliever of the Year','Golden Hands','Silver Slugger','Manager of the Year','Rookie of the Year','CY Young','MVP','Postseason MVP'];
 function renderAwardsYear(Y){
   setNav('awards');
   const rows = (typeof AWARDS!=='undefined' && AWARDS[Y]) || [];
   if(!rows.length){ app.innerHTML = `<button class="back" id="back">← Home</button><div class="phead"><h2>${Y} BWB Awards</h2></div><p class="note">No awards recorded for ${Y}.</p>`;
     document.getElementById('back').addEventListener('click',()=>{ location.hash='#/'; }); return; }
   const {reg, pl, ord, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line, post, hitPost, pitPost} = a26Kit(Y);
-  const short = t => esc((t||'').replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood) /,''));
+  const short = t => esc((t||'').replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood|Purchase) /,''));
   const sub = t => `<h4 class="a26sub">${t}</h4>`;
   const teamOf = n => (reg(n)||{}).team || '';
   /* "First in the league in ..." only for the categories the winner really led */
@@ -9216,6 +9219,7 @@ function renderAwardsYear(Y){
         <td><b class="a26${res}">${res}</b></td><td>${me.R}-${op.R}</td><td>${rw}-${rl}</td><td><a class="pname" href="#/g/${id}">Box</a></td></tr>`; }).join('')}</tbody></table></div>`; };
   const COLS = [['AVG',avg,rate],['OBP',obp,rate],['SLG',slg,rate],['OPS',ops,rate],['OPS+',opsP,plus],['ISO',iso,rate],['HR',x=>x.HR||0],['RBI',x=>x.RBI||0],['BB',x=>x.BB||0],['K',x=>x.K||0,null,true]];
   const yoyTable = (cols, J0, J) => { const change = ([,f,fmt,low]) => { const d = f(J)-f(J0), good = low ? d<0 : d>0;
+      if(!isFinite(d)) return '<td>—</td>';
       return `<td class="${Math.abs(d)<.0005?'':good?'a26W':'a26L'}"><b>${d>0?'+':d<0?'−':'±'}${fmt?fmt(Math.abs(d)):Math.abs(d)}</b></td>`; };
     return `<div class="tscroll"><table class="detail a26yoy"><thead><tr><th class="lft">Season</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
       ${[[J0,Y-1],[J,Y]].map(([x,y])=>`<tr><td class="lft">${y}</td>${cols.map(([,f,fmt])=>`<td>${fmt?fmt(f(x)):f(x)}</td>`).join('')}</tr>`).join('')}
@@ -9225,7 +9229,7 @@ function renderAwardsYear(Y){
     const bothArm = J0.IPouts && J.IPouts;
     return (bothArm && J.PA && J0.PA ? sub('Hitting') : '')+yoyTable(COLS, J0, J)+`
       <h4 class="a26sub">League rank, ${Y-1} → ${Y}</h4><div class="a26stats a26climb">${[['AVG',avg],['OBP',obp],['SLG',slg],['OPS',ops],['OPS+',opsP],['ISO',iso]].map(([l,f])=>
-      `<div><b>${rankOf(n,f,'bat',false,Y-1)} → ${rankOf(n,f,'bat')}</b><span>${l}</span></div>`).join('')}</div>`
+      `<div><b>${rankOf(n,f,'bat',false,Y-1)||'NQ'} → ${rankOf(n,f,'bat')||'NQ'}</b><span>${l}</span></div>`).join('')}</div><p class="a26nq">NQ: under 9 games that season, so no rank.</p>`
       +(bothArm ? sub('Pitching')+yoyTable(PCOLS, J0, J) : ''); };
   /* who a club added: on this year's roster but not last year's, from another club or as a first-year player */
   const additions = t => { const added = NAMES.filter(n=>{ const s = reg(n), was = reg(n,Y-1); return s && s.team===t && !(was && was.team===t); }).sort((a,b)=>(reg(b).PA||0)-(reg(a).PA||0));
@@ -9240,7 +9244,11 @@ function renderAwardsYear(Y){
   AWARD_ORDER.forEach(a=>{ const r = rows.find(x=>x.award===a); if(!r) return;
     const n = r.winner, slug = AWARD_SLUGS[a], title = AWARD_TITLES[a], isP = !!P[n], s = isP ? reg(n) : null;   // a game or a club, not a player, for Game of the Year and the Sox Trophy
     let who = isP ? pl(n) : esc(n), team = isP ? short(teamOf(n)) : '', body = '', again = '';
-    if(a==='Batting Title') body = `<p>Led the league with a ${rate(avg(s))} average: ${s.H} hits in ${s.AB} at-bats.</p>`+hit(n);
+    /* a tied award ("A/B" in the table): each winner gets a block of his own */
+    const names = n.split('/').map(x=>x.trim()).filter(x=>P[x]), tie = names.length>1 && /^(Home Run King|Silver Slugger)$/.test(a);
+    if(tie){ who = names.map(pl).join(' & '); team = names.map(m=>short(teamOf(m))).join(' / ');
+      body = names.map(m=>{ const sm = reg(m); return sub(m)+(a==='Home Run King' ? `<p>${sm.HR} home runs in ${sm.G_bat} games.</p>` : `<p>A ${rate(ops(sm))} OPS.</p>`)+hit(m); }).join(''); }
+    else if(a==='Batting Title') body = `<p>Led the league with a ${rate(avg(s))} average: ${s.H} hits in ${s.AB} at-bats.</p>`+hit(n);
     else if(a==='Home Run King') body = `<p>${s.HR} home runs in ${s.G_bat} games.</p>`+hit(n);
     else if(a==='Silver Slugger') body = `<p>A ${rate(ops(s))} OPS${rankOf(n,ops,'bat')==='1st'?', the best in the league':''}.</p>`+hit(n);
     else if(a==='Reliever of the Year') body = `<p>${ipStr(s.IPouts)} innings over ${s.G_pit||0} games${s.GS_pit?`, ${s.G_pit-s.GS_pit} out of the bullpen`:''}; ${s.SV||0} save${(s.SV||0)===1?'':'s'}.</p>`+pit(n);
@@ -9255,12 +9263,14 @@ function renderAwardsYear(Y){
       body = (r.note ? `<p>${esc(r.note)}</p>` : '')+tiles(record(t,Y))+(prev.w+prev.l ? `<p class="note">${Y-1}: ${prev.w}-${prev.l}</p>` : '')+additions(t); }
     else if(a==='Sox Trophy'){ who = `<button class="pname" data-t="${esc(n)}">${esc(n)}</button>`; team = 'Best regular-season record'; body = tiles(record(n,Y))+results(n);
       again = times('Sox Trophy', Object.keys(AWARDS).filter(y=>+y<=Y && AWARDS[y].some(x=>x.award==='Sox Trophy' && x.winner===n)).map(Number)); }
+    else if(a==='Team of the Year'){ who = `<button class="pname" data-t="${esc(n)}">${esc(n)}</button>`; team = ''; body = (r.note ? `<p>${esc(r.note)}</p>` : '')+tiles(record(n,Y))+results(n);
+      again = times('Team of the Year', Object.keys(AWARDS).filter(y=>+y<=Y && AWARDS[y].some(x=>x.award==='Team of the Year' && x.winner===n)).map(Number)); }
     else if(a==='Game Of The Year'){ const G = GAMES[r.gid]; who = esc(r.winner); team = '';
       if(G){ const wn = G.away.R>G.home.R ? G.away : G.home, ls = wn===G.away ? G.home : G.away; team = `${short(wn.team)} win ${wn.R}-${ls.R}`; const nn = Math.max(G.away.line.length, G.home.line.length);
         body = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">${new Date(G.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${esc(G.loc||'')}</th>${Array.from({length:nn},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th><th>H</th></tr></thead><tbody>${[G.away,G.home].map(t=>
           `<tr><td class="lft">${esc(t.team)}</td>${Array.from({length:nn},(_,i)=>`<td>${t.line[i]!=null?t.line[i]:''}</td>`).join('')}<td><b>${t.R}</b></td><td>${t.H}</td></tr>`).join('')}</tbody></table></div>
           ${r.note ? `<p>${esc(r.note)}</p>` : ''}<p><a class="pname" href="#/g/${r.gid}">Full box score →</a></p>`; } else body = r.note ? `<p>${esc(r.note)}</p>` : ''; }
-    if(!/^(Sox Trophy|Game Of The Year|Manager of the Year)$/.test(a)){ const aw = a==='CY Young' ? 'CY Young' : a; again = times(title, won(n, aw)); }
+    if(!tie && !/^(Sox Trophy|Team of the Year|Game Of The Year|Manager of the Year)$/.test(a)){ const aw = a==='CY Young' ? 'CY Young' : a; again = times(title, won(n, aw)); }
     posts.push([slug,title,who,team,body,again]); });
   app.innerHTML = `<button class="back" id="back">← Home</button>
     <div class="phead"><h2>${Y} BWB Awards</h2></div>
