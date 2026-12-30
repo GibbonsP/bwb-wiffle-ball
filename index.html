@@ -8177,6 +8177,8 @@ function renderHistoricalTeam(d){
 
 /* ============================= GAMES / BOX SCORES ============================= */
 const GAMES = DB.games || {};
+/* first pitch times live on each club's schedule; copy them onto the games so same-day games sort as played */
+Object.values(TEAMS).forEach(t=>Object.values(t.seasons||{}).forEach(s=>(s.games||[]).forEach(g=>{ if(g.dt && GAMES[g.gid]) GAMES[g.gid].dt = g.dt; })));
 const gkey = g => (GAMES[g].dt || GAMES[g].date) + '|' + g;
 const GIDS = Object.keys(GAMES).sort((a,b)=>gkey(b).localeCompare(gkey(a)));
 let gYear=null, gField=null, gRound=null;
@@ -9362,7 +9364,7 @@ function renderAwardsYear(Y){
     return l.length ? `<p>First in the league in ${l.length>1 ? l.slice(0,-1).join(', ')+' and '+l[l.length-1] : l[0]}.</p>` : ''; };
   const record = (t, yr) => { const k = line(t, yr); return [['Record',`${k.w}-${k.l}`],['Runs scored',k.rs],['Runs allowed',k.ra],['Run diff',(k.rs>=k.ra?'+':'')+(k.rs-k.ra)]]; };
   const results = t => { let rw = 0, rl = 0;
-    const gs = GIDS.map(id=>({id, g:GAMES[id]})).filter(({g})=>g.phase==='Regular' && g.date.startsWith(String(Y)) && (g.away.team===t || g.home.team===t)).sort((a,b)=>a.g.date.localeCompare(b.g.date) || a.id-b.id);
+    const gs = GIDS.map(id=>({id, g:GAMES[id]})).filter(({g})=>g.phase==='Regular' && g.date.startsWith(String(Y)) && (g.away.team===t || g.home.team===t)).sort((a,b)=>(a.g.dt||a.g.date).localeCompare(b.g.dt||b.g.date) || a.id-b.id);
     return `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Date</th><th class="lft">Opponent</th><th>Result</th><th>Score</th><th>Record</th><th></th></tr></thead><tbody>${gs.map(({id,g})=>{
       const home = g.home.team===t, me = home ? g.home : g.away, op = home ? g.away : g.home, res = me.R>op.R ? 'W' : me.R<op.R ? 'L' : 'T';
       if(res==='W') rw++; else if(res==='L') rl++;
@@ -9444,7 +9446,7 @@ function renderAwards2026(){
   const kr = line(K);
   let rw = 0, rl = 0;
   const games = GIDS.map(id=>({id, g:GAMES[id]})).filter(({g})=>g.phase==='Regular' && g.date.startsWith(String(Y)) && (g.away.team===K || g.home.team===K))
-    .sort((a,b)=>a.g.date.localeCompare(b.g.date) || a.id-b.id);
+    .sort((a,b)=>(a.g.dt||a.g.date).localeCompare(b.g.dt||b.g.date) || a.id-b.id);
   const results = `<div class="tscroll"><table class="detail"><thead><tr><th class="lft">Date</th><th class="lft">Opponent</th><th>Result</th><th>Score</th><th>Record</th><th></th></tr></thead><tbody>${games.map(({id,g})=>{
     const home = g.home.team===K, me = home ? g.home : g.away, op = home ? g.away : g.home, res = me.R>op.R ? 'W' : me.R<op.R ? 'L' : 'T';
     if(res==='W') rw++; else if(res==='L') rl++;
