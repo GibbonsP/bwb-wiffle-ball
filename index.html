@@ -9197,7 +9197,7 @@ function renderAwards2026(){
       times('Sox Trophy', Object.keys(AWARDS).filter(y=>+y<=Y && AWARDS[y].some(r=>r.award==='Sox Trophy' && r.winner===K)).map(Number))],
     ['game-of-year','Game of the Year','Shock @ Panthers, Game 3','Panthers win 4-2', goty],
     ['comeback','Comeback Player of the Year',pl('Jake Meyler'),'Silver Lake Snapping Turtles', yoy+climb, times('Comeback Player of the Year', won('Jake Meyler','Comeback Player of the Year'))],
-    ['reliever','Reliever of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>${PG.SV} save.</p>`+pit('Parker Gibbons'), times('Reliever of the Year', won('Parker Gibbons','Reliever of the Year'))],
+    ['reliever','Reliever of the Year',pl('Parker Gibbons'),'Brookside Kraken', sub('In relief')+tiles((reliefFigures('Parker Gibbons', Y)||[]).map(([l,v,r])=>[l==='G'?'Games':l, v, r?ord(r):''])), times('Reliever of the Year', won('Parker Gibbons','Reliever of the Year'))],
     ['golden-hands','Golden Hands',pl('Victor Cottini'),'Shelton Shock', tiles([['G',V.G_fld],['Innings',V.INN,rankOf('Victor Cottini',x=>x.INN,'glv')],['Chances',V.TC,rankOf('Victor Cottini',x=>x.TC,'glv')],['PO',V.PO,rankOf('Victor Cottini',x=>x.PO,'glv')],
       ['A',V.A,rankOf('Victor Cottini',x=>x.A,'glv')],['DP',V.DP,rankOf('Victor Cottini',x=>x.DP,'glv')],['E',V.E],['FLD%',rate(fpct(V)),rankOf('Victor Cottini',fpct,'fld')]]), times('Golden Hands', won('Victor Cottini','Golden Hands'))],
     ['silver-slugger','Silver Slugger',pl('James Duffelmeyer'),'Shelton Shock', `<p>A ${rate(ops(D))} OPS, the best in the league.</p>`+hit('James Duffelmeyer'), times('Silver Slugger', won('James Duffelmeyer','Silver Slugger'))],
@@ -10183,8 +10183,37 @@ function awRank(n, y, id, f, pool, low){
   const me = all.find(x=>x.m===n); if(!me || (!low && me.v===0)) return 0;
   return 1 + all.filter(x=> low ? x.v<me.v : x.v>me.v).length;
 }
+/* every pitcher's regular-season work out of the bullpen in one year, from the box scores (2017 on): games
+   they did not start. Saves come off the season record, since only a reliever can earn one. */
+const _relief = {};
+function reliefYear(y){
+  if(_relief[y]) return _relief[y];
+  const acc = {};
+  GIDS.forEach(id=>{ const g = GAMES[id]; if(g.phase!=='Regular' || +g.date.slice(0,4)!==y) return;
+    [g.away, g.home].forEach(side=>(side.pit||[]).forEach(p=>{ if(!p.gs) (acc[p.n] = acc[p.n] || []).push(gamePitRow(p)); })); });
+  const out = {};
+  Object.keys(acc).forEach(n=>{ const d = sumRows(acc[n]), season = awReg(n, y); out[n] = {...d, G:acc[n].length, SV:season ? season.SV||0 : d.SV||0}; });
+  return (_relief[y] = out);
+}
+/* a reliever's six figures with league ranks; relief ERA only ranks pitchers with 3 or more relief innings.
+   Returns [label, value, rank] triples, or null when the box scores hold no relief work. */
+function reliefFigures(n, y){
+  const all = reliefYear(y), d = all[n]; if(!d) return null;
+  const rank = (f, low, min) => { const pool = Object.values(all).filter(x=>!min || x.IPouts>=min), v = +(+f(d)).toFixed(3);
+    if((min && d.IPouts<min) || !isFinite(v) || (!low && v===0)) return 0;
+    return 1 + pool.filter(x=>{ const o = +(+f(x)).toFixed(3); return low ? o<v : o>v; }).length; };
+  return [['G', d.G, rank(x=>x.G)], ['IP', ipStr(d.IPouts), rank(x=>x.IPouts)], ['W-L', `${d.W||0}-${d.L||0}`, rank(x=>x.W||0)],
+    ['SV', d.SV||0, rank(x=>x.SV||0)], ['ERA', two(era(d)), rank(era, true, 9)], ['K', d.pK||0, rank(x=>x.pK||0)]];
+}
+function awReliefStats(n, y){
+  const figs = reliefFigures(n, y); if(!figs) return '';
+  const ord = k => k + (k%100>10 && k%100<14 ? 'th' : ['th','st','nd','rd'][k%10] || 'th');
+  const line = list => `<div class="awstats">${list.map(([l,v,r])=>`<div${r===1?' class="first"':''}><b>${v}</b><span>${l}${r?` · ${ord(r)}`:''}</span></div>`).join('')}</div>`;
+  return line(figs.slice(0,3)) + line(figs.slice(3));
+}
 /* the three figures that matter for each award, or '' when there is nothing to show (the card keeps its note) */
 function awStats(award, n, y, want){
+  if(award==='Reliever of the Year') return awReliefStats(n, y);
   const d = awReg(n, y); if(!d) return '';
   const hitter = x=>(x.G_bat||0)>=9, arm = x=>(x.IPouts||0)>=36, any = x=>(x.PA||0)>0, anyArm = x=>(x.IPouts||0)>0, glove = x=>(x.TC||0)>0;
   const S = {
