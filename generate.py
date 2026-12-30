@@ -2648,6 +2648,7 @@ function gsDestinations(){
   add('2025 BWB Awards','Page','2025 award winners mvp cy young rookie graphics post','#/awards-2025');
   add('2024 BWB Awards','Page','2024 award winners mvp cy young rookie graphics post','#/awards-2024');
   add('2023 BWB Awards','Page','2023 award winners mvp cy young rookie graphics post','#/awards-2023');
+  add('2022 BWB Awards','Page','2022 award winners mvp cy young rookie graphics post','#/awards-2022');
   add('History','Page','story league history timeline','#/history');
   add('Players','Page','player directory stats batting pitching fielding','#/players');
   add('Teams','Page','franchises team directory','#/teams');
