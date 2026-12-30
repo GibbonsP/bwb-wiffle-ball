@@ -9246,7 +9246,9 @@ function renderAwardsYear(Y){
     else if(a==='Batting Title') body = `<p>Led the league with a ${rate(avg(s))} average: ${s.H} hits in ${s.AB} at-bats.</p>`+hit(n);
     else if(a==='Home Run King') body = `<p>${s.HR} home runs in ${s.G_bat} games.</p>`+hit(n);
     else if(a==='Silver Slugger') body = `<p>A ${rate(ops(s))} OPS${rankOf(n,ops,'bat')==='1st'?', the best in the league':''}.</p>`+hit(n);
-    else if(a==='Reliever of the Year') body = `<p>${ipStr(s.IPouts)} innings over ${s.G_pit||0} games${s.GS_pit?`, ${s.G_pit-s.GS_pit} out of the bullpen`:''}; ${s.SV||0} save${(s.SV||0)===1?'':'s'}.</p>`+pit(n);
+    else if(a==='Reliever of the Year'){ const rf = reliefFigures(n, Y);   /* relief appearances only: the games he did not start */
+      body = rf ? sub('In relief')+tiles(rf.map(([l,v,rk])=>[l==='G'?'Games':l, v, rk ? ord(rk) : (l==='ERA' ? '' : undefined)]))+(r.note ? `<p class="a26nq">${esc(r.note)}</p>` : '')
+        : `<p>${ipStr(s.IPouts)} innings over ${s.G_pit||0} games${s.GS_pit?`, ${s.G_pit-s.GS_pit} out of the bullpen`:''}; ${s.SV||0} save${(s.SV||0)===1?'':'s'}.</p>`+pit(n); }
     else if(a==='CY Young') body = firstIn(n,[['ERA',era,'pit',true],['strikeouts',x=>x.pK,'arm'],['wins',x=>x.W,'arm']])+pit(n);
     else if(a==='MVP') body = (s.PA ? sub('Hitting')+hit(n) : '')+(s.IPouts ? sub('Pitching')+pit(n) : '');
     else if(a==='Rookie of the Year') body = (s.PA ? sub('Hitting')+hit(n) : '')+(s.IPouts ? sub('Pitching')+pit(n) : '');
