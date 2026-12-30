@@ -2496,7 +2496,7 @@ svg.spark{display:block;width:100%;height:38px;margin-top:3px;overflow:visible}
 .pphoto-wrap:hover .pphoto-row,.pphoto-wrap:focus-within .pphoto-row,.pphoto-wrap.open .pphoto-row{opacity:1;visibility:visible;transform:translate(0,-50%)}
 .pph{position:relative;flex:none;width:clamp(96px,24vw,140px);height:clamp(96px,24vw,140px);border-radius:50%;box-shadow:0 2px 8px #0003}
 .pph img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid #fff;box-sizing:border-box;background:#e8ecf5}
-.pph b{position:absolute;right:50%;margin-right:-30px;bottom:9px;background:#14275a;color:#fff;font:700 .62rem/1 "Oswald","Arial Narrow",sans-serif;letter-spacing:.06em;padding:3px 7px;border-radius:999px}
+.pph b{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;background:#14275a;color:#fff;font:700 .78rem/1 "Oswald","Arial Narrow",sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:999px;border:1.5px solid #fff;box-shadow:0 1px 4px #0005}
 .pphoto-wrap:focus-visible{box-shadow:0 0 0 3px #d9a520}
 .namewrap{display:flex;flex-direction:column;gap:6px}
 .sitefoot{max-width:1180px;margin:44px auto 0;padding:22px 20px 34px;border-top:1px solid var(--line);
