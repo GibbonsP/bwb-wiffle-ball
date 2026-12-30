@@ -1247,7 +1247,8 @@ sup.seed.x{color:var(--clay)}
 .awlink{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:6px;transition:transform .12s}.awlink:hover{transform:scale(1.15)}
 .awcard.shared small .awlink{margin-right:-4px}.awcard.shared small .pname{font:inherit;color:inherit}
 .dvlogo{display:inline-block;width:30px;height:30px;object-fit:contain;background-size:contain;background-repeat:no-repeat;background-position:center}.dvlogo.wide{width:46px}
-.assquad h5 .dvbadge{background:#fff;border-radius:8px;padding:3px 5px;margin-right:10px}
+.assquad h5 .dvbadge{margin-right:10px}
+.assquad h5 .dvlogo{width:36px;height:34px;filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)}.assquad h5 .dvlogo.wide{width:50px}
 .awyear .assquad h5{align-items:center;justify-content:flex-start}.assquad h5 small{margin-left:auto}
 .awfaces.team .dvlogo{width:52px;height:52px}
 .awcard:has(>.awstats),.awcard:has(>.awnote){flex-wrap:wrap;align-content:flex-start}.awcard>.awnote{flex-basis:100%;margin:2px 0 0;font-size:.76rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
