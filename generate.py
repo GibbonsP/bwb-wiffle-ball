@@ -2597,6 +2597,7 @@ const DB = JSON.parse(document.getElementById('data').textContent);
 Object.values(DB.games||{}).forEach(g=>{ if(g.div) g.div = g.div.replace('BWB Playoffs','BWB Postseason'); });
 /* transparent padding around each team logo's artwork (px in the source file): path -> [w,h,left,top,right,bottom] */
 const LOGO_PAD = __LOGOPAD__;
+const AWARD_IMGS = __AWARDIMGS__;
 /* Dated player photos: P[name].photos = [{src, year, team}] holds a player's pictures in an earlier club's jersey.
    photoFor() gives the picture for a season (matching the club when one is named), else the current photo. */
 function photoFor(n, y, team){ const p = P[n]; if(!p) return '';
