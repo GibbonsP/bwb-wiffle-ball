@@ -8742,7 +8742,10 @@ function renderRecords(){
     if(!gp || !inEra(y)) return;
     clubSeasons.push({full:t.name, y, R, gp, stats:sumRows((season.roster||[]).map(x=>x.regular).filter(Boolean))});
   }));
-  const bySeason = (title, f, fmt, o={}) => tList(title, clubSeasons.filter(c=>c.gp>=(o.min||0) && (!o.has || c.stats[o.has]>0))
+  /* club seasons the league has ruled out of records (their all-time franchise totals still count) */
+  const NO_RECORDS = new Set(['Brentwood Bananas|2024']);
+  const qualifies = c => !NO_RECORDS.has(c.full+'|'+c.y);
+  const bySeason = (title, f, fmt, o={}) => tList(title, clubSeasons.filter(c=>qualifies(c) && c.gp>=(o.min||0) && (!o.has || c.stats[o.has]>0))
     .map(c=>({full:c.full, y:c.y, v:f(c), sub:`${c.y} · ${c.R.W}–${c.R.L}`})), fmt, o.low);
   const signed = v => (v>0?'+':'')+v;
   const teamSeasonHTML = [
@@ -8794,7 +8797,7 @@ function renderRecords(){
     bySeason('Fewest Errors per Game', c=>(c.stats.E||0)/c.gp, two, {min:9, has:'PO', low:true}),
     bySeason('Double Plays', c=>c.stats.DP||NaN, v=>v, {has:'PO'}),
   ].join('');
-  const byGame = (title, key) => tList(title, clubGames.filter(c=>c[key]>0).map(c=>({full:c.full, y:c.y, v:c[key], sub:c.sub})), v=>v);
+  const byGame = (title, key) => tList(title, clubGames.filter(c=>qualifies(c) && c[key]>0).map(c=>({full:c.full, y:c.y, v:c[key], sub:c.sub})), v=>v);
   const teamGameHTML = [byGame('Runs','R'), byGame('Hits','H'), byGame('Home Runs','HR'), byGame('Total Bases','TB'), byGame('RBI','RBI'), byGame('Doubles','2B'), byGame('Walks','BB'), byGame('Strikeouts (pitching)','K'), byGame('Winning Margin','margin')].join('');
   const clubTotals = Object.values(TEAMS).map(t=>{
     const mine = clubSeasons.filter(c=>c.full===t.name);
