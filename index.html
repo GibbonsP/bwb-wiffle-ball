@@ -2482,12 +2482,14 @@ svg.spark{display:block;width:100%;height:38px;margin-top:3px;overflow:visible}
 .barchart text{font-family:"IBM Plex Sans",sans-serif}
 .hero-row{display:flex;align-items:center;gap:2px}
 .pphoto-wrap{position:relative;display:inline-block;flex:none;width:clamp(96px,24vw,140px);height:clamp(96px,24vw,140px);border-radius:50%;cursor:pointer;outline:none}
-.pphoto-wrap .pphoto{position:absolute;inset:0;width:100%;height:100%}
-.pphoto-wrap .alt{opacity:0;transition:opacity .35s}.pphoto-wrap.flip .alt{opacity:1}
-.pphoto-tag{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:#14275a;color:#fff;font:700 .6rem "Oswald","Arial Narrow",sans-serif;letter-spacing:.08em;padding:3px 9px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
-.pphoto-wrap.flip .pphoto-tag{opacity:1}
+.pphoto-wrap .pphoto{width:100%;height:100%}
 .pphoto-more{position:absolute;right:-2px;bottom:2px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#d9a520;color:#14275a;font:700 .68rem/22px "Oswald","Arial Narrow",sans-serif;text-align:center;box-shadow:0 1px 4px #0004;transition:opacity .2s}
-.pphoto-wrap.flip .pphoto-more{opacity:0}
+.pphoto-wrap:hover .pphoto-more,.pphoto-wrap:focus-within .pphoto-more,.pphoto-wrap.open .pphoto-more{opacity:0}
+.pphoto-row{position:absolute;left:0;top:100%;padding-top:8px;display:flex;gap:10px;z-index:30;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .2s,transform .2s,visibility .2s}
+.pphoto-wrap:hover .pphoto-row,.pphoto-wrap:focus-within .pphoto-row,.pphoto-wrap.open .pphoto-row{opacity:1;visibility:visible;transform:none}
+.pph{position:relative;flex:none;width:clamp(64px,17vw,92px);height:clamp(64px,17vw,92px);border-radius:50%;box-shadow:0 2px 8px #0003}
+.pph img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid #fff;box-sizing:border-box;background:#e8ecf5}
+.pph b{position:absolute;right:-4px;bottom:-2px;background:#14275a;color:#fff;font:700 .62rem/1 "Oswald","Arial Narrow",sans-serif;letter-spacing:.06em;padding:3px 7px;border-radius:999px}
 .pphoto-wrap:focus-visible{box-shadow:0 0 0 3px #d9a520}
 .namewrap{display:flex;flex-direction:column;gap:6px}
 .sitefoot{max-width:1180px;margin:44px auto 0;padding:22px 20px 34px;border-top:1px solid var(--line);
@@ -2592,29 +2594,18 @@ const LOGO_PAD = {"img/data/5b51e8198f336751c77b.webp": [183, 183, 0, 13, 0, 13]
    photoFor() gives the picture for a season (matching the club when one is named), else the current photo. */
 function photoFor(n, y, team){ const p = P[n]; if(!p) return '';
   const h = (p.photos||[]).find(x=>+x.year===+y && (!team || !x.team || x.team===team)); return h ? h.src : p.photo; }
-/* profile picture that shows the earlier photos on hover (or tap): cycles through them, newest first */
+/* profile picture: hovering (or tapping) it opens a row of the player's earlier photos, each tagged with its year */
 function pphotoHTML(pl){
-  const prev = (pl.photos||[]).filter(x=>x.src && x.src!==pl.photo).sort((a,b)=>b.year-a.year);
   if(!pl.photo) return '';
+  const prev = (pl.photos||[]).filter(x=>x.src && x.src!==pl.photo).sort((a,b)=>b.year-a.year);
   if(!prev.length) return `<img loading="lazy" decoding="async" class="pphoto" src="${pl.photo}" alt="">`;
-  const tag = x => `${x.year}${x.team ? ' · '+x.team.replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood|Purchase|Downtown|Glenwood|Beaver Brook) /,'') : ''}`;
-  return `<span class="pphoto-wrap" tabindex="0" role="img" aria-label="Hover to see earlier photos" data-tags="${esc(JSON.stringify(prev.map(tag)))}" data-srcs="${esc(JSON.stringify(prev.map(x=>x.src)))}">
-    <img loading="lazy" decoding="async" class="pphoto cur" src="${pl.photo}" alt=""><img class="pphoto alt" decoding="async" alt="" aria-hidden="true"><span class="pphoto-tag"></span><span class="pphoto-more">${prev.length>1?'+'+prev.length:'↺'}</span></span>`;
+  return `<span class="pphoto-wrap" tabindex="0" aria-label="Earlier photos">
+    <img loading="lazy" decoding="async" class="pphoto" src="${pl.photo}" alt=""><span class="pphoto-more">${prev.length>1?'+'+prev.length:'↺'}</span>
+    <span class="pphoto-row">${prev.map(x=>`<span class="pph" title="${esc(x.team||'')}"><img loading="lazy" decoding="async" src="${x.src}" alt="${esc(x.year+(x.team?' '+x.team:''))}"><b>${x.year}</b></span>`).join('')}</span></span>`;
 }
-(function(){ const st = new WeakMap();
-  const show = (w, i) => { const s = JSON.parse(w.dataset.srcs), t = JSON.parse(w.dataset.tags); const a = w.querySelector('.alt');
-    a.src = s[i]; w.querySelector('.pphoto-tag').textContent = t[i]; w.classList.add('flip'); st.set(w, Object.assign(st.get(w)||{}, {i})); };
-  const start = w => { const s = JSON.parse(w.dataset.srcs); show(w, 0); clearInterval((st.get(w)||{}).t);
-    if(s.length>1) st.get(w).t = setInterval(()=>show(w, ((st.get(w).i||0)+1) % s.length), 1500); };
-  const stop = w => { const o = st.get(w); if(o){ clearInterval(o.t); o.i = 0; } w.classList.remove('flip'); };
-  document.addEventListener('mouseover', e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(w && !w.contains(e.relatedTarget)) start(w); });
-  document.addEventListener('mouseout',  e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(w && !w.contains(e.relatedTarget)) stop(w); });
-  document.addEventListener('focusin',  e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(w && !w.classList.contains('flip')) start(w); });
-  document.addEventListener('focusout', e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(w) stop(w); });
-  /* touch: a tap steps through the earlier photos, then back to the current one */
-  document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('.pphoto-wrap'); if(!w || !window.matchMedia('(hover:none)').matches) return;
-    const n = JSON.parse(w.dataset.srcs).length, o = st.get(w)||{}; if(!w.classList.contains('flip')) show(w, 0); else if((o.i||0)+1<n) show(w, o.i+1); else stop(w); });
-})();   /* which award graphics exist for each year, found at build time */
+document.addEventListener('click', e => { const w = e.target.closest && e.target.closest('.pphoto-wrap');
+  document.querySelectorAll('.pphoto-wrap.open').forEach(o => { if(o!==w) o.classList.remove('open'); });
+  if(w && window.matchMedia('(hover:none)').matches) w.classList.toggle('open'); });   /* which award graphics exist for each year, found at build time */
 if(DB.anniversaryLogo || DB.leagueLogo){
   document.getElementById('brandLogo').innerHTML = `<img src="${DB.anniversaryLogo || DB.leagueLogo}" alt="BWB Wiffleball">`;
 }
