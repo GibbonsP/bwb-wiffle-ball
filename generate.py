@@ -9166,7 +9166,11 @@ function a26Kit(Y){
   const line = (t, yr) => { let w=0,l=0,rs=0,ra=0; GIDS.forEach(id=>{ const g = GAMES[id]; if(g.phase!=='Regular' || !g.date.startsWith(String(yr||Y))) return;
       const me = g.away.team===t ? g.away : g.home.team===t ? g.home : null; if(!me) return; const op = me===g.away ? g.home : g.away;
       rs += me.R; ra += op.R; if(me.R>op.R) w++; else if(me.R<op.R) l++; }); return {w,l,rs,ra}; };
-  return {reg, pl, ord, enough, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line};
+  const post = n => P[n].seasons.find(s=>s.year===Y && s.type==='Playoffs' && !s.split);
+  /* postseason lines have no league rank: too few games for one to mean much */
+  const hitPost = s => tiles([['AVG',rate(avg(s))],['OBP',rate(obp(s))],['SLG',rate(slg(s))],['OPS',rate(ops(s))],['OPS+',plus(opsPlusFor(s,[{year:Y,pa:s.PA,post:true}]))],['H',s.H],['HR',s.HR],['RBI',s.RBI],['R',s.R]]);
+  const pitPost = s => tiles([['Wins (W-L)',`${s.W||0}-${s.L||0}`],['ERA',two(era(s))],['IP',ipStr(s.IPouts)],['K',s.pK||0],['WHIP',two(whip(s))],['ERA+',plus(eraPlusFor(s,[{year:Y,outs:s.IPouts,post:true}]))],['CG',s.CG||0],['SV',s.SV||0]]);
+  return {reg, pl, ord, enough, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line, post, hitPost, pitPost};
 }
 /* Yearly awards page built from the awards table (AWARDS[year]) and the season stats, in the same layout as the 2026 page.
    The graphic for each award lives at img/awards<year>/<slug>.webp; until it is added a placeholder holds its place. */
@@ -9182,14 +9186,10 @@ function renderAwardsYear(Y){
   const rows = (typeof AWARDS!=='undefined' && AWARDS[Y]) || [];
   if(!rows.length){ app.innerHTML = `<button class="back" id="back">← Home</button><div class="phead"><h2>${Y} BWB Awards</h2></div><p class="note">No awards recorded for ${Y}.</p>`;
     document.getElementById('back').addEventListener('click',()=>{ location.hash='#/'; }); return; }
-  const {reg, pl, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line} = a26Kit(Y);
+  const {reg, pl, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line, post, hitPost, pitPost} = a26Kit(Y);
   const short = t => esc((t||'').replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood) /,''));
   const sub = t => `<h4 class="a26sub">${t}</h4>`;
   const teamOf = n => (reg(n)||{}).team || '';
-  const post = n => P[n].seasons.find(s=>s.year===Y && s.type==='Playoffs' && !s.split);
-  /* postseason lines have no league rank: too few games for one to mean much */
-  const hitPost = s => tiles([['AVG',rate(avg(s))],['OBP',rate(obp(s))],['SLG',rate(slg(s))],['OPS',rate(ops(s))],['OPS+',plus(opsPlusFor(s,[{year:Y,pa:s.PA,post:true}]))],['H',s.H],['HR',s.HR],['RBI',s.RBI],['R',s.R]]);
-  const pitPost = s => tiles([['Wins (W-L)',`${s.W||0}-${s.L||0}`],['ERA',two(era(s))],['IP',ipStr(s.IPouts)],['K',s.pK||0],['WHIP',two(whip(s))],['ERA+',plus(eraPlusFor(s,[{year:Y,outs:s.IPouts,post:true}]))],['CG',s.CG||0],['SV',s.SV||0]]);
   /* "First in the league in ..." only for the categories the winner really led */
   const firstIn = (n, cats) => { const l = cats.filter(([,f,pool,low])=>/^(T-)?1st$/.test(rankOf(n,f,pool,low)||'')).map(c=>c[0]);
     return l.length ? `<p>First in the league in ${l.length>1 ? l.slice(0,-1).join(', ')+' and '+l[l.length-1] : l[0]}.</p>` : ''; };
@@ -9230,7 +9230,7 @@ function renderAwardsYear(Y){
     if(a==='Batting Title') body = `<p>Led the league with a ${rate(avg(s))} average: ${s.H} hits in ${s.AB} at-bats.</p>`+hit(n);
     else if(a==='Home Run King') body = `<p>${s.HR} home runs in ${s.G_bat} games.</p>`+hit(n);
     else if(a==='Silver Slugger') body = `<p>A ${rate(ops(s))} OPS${rankOf(n,ops,'bat')==='1st'?', the best in the league':''}.</p>`+hit(n);
-    else if(a==='Reliever of the Year') body = `<p>${s.SV||0} save${(s.SV||0)===1?'':'s'}.</p>`+pit(n);
+    else if(a==='Reliever of the Year') body = `<p>${ipStr(s.IPouts)} innings over ${s.G_pit||0} games${s.GS_pit?`, ${s.G_pit-s.GS_pit} out of the bullpen`:''}; ${s.SV||0} save${(s.SV||0)===1?'':'s'}.</p>`+pit(n);
     else if(a==='CY Young') body = firstIn(n,[['ERA',era,'pit',true],['strikeouts',x=>x.pK,'arm'],['wins',x=>x.W,'arm']])+pit(n);
     else if(a==='MVP') body = (s.PA ? sub('Hitting')+hit(n) : '')+(s.IPouts ? sub('Pitching')+pit(n) : '');
     else if(a==='Rookie of the Year') body = (s.PA ? sub('Hitting')+hit(n) : '')+(s.IPouts ? sub('Pitching')+pit(n) : '');
@@ -9263,7 +9263,7 @@ function renderAwardsYear(Y){
 function renderAwards2026(){
   setNav('awards');
   const Y = 2026, K = 'Brookside Kraken';
-  const {reg, pl, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line} = a26Kit(Y);
+  const {reg, pl, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line, post, hitPost, pitPost} = a26Kit(Y);
   const kr = line(K);
   let rw = 0, rl = 0;
   const games = GIDS.map(id=>({id, g:GAMES[id]})).filter(({g})=>g.phase==='Regular' && g.date.startsWith(String(Y)) && (g.away.team===K || g.home.team===K))
@@ -9311,6 +9311,7 @@ function renderAwards2026(){
     ['manager','Manager of the Year',pl('Parker Gibbons'),'Brookside Kraken', `<p>Led the Kraken to the best record in the league.</p>`+tiles([['Record',`${kr.w}-${kr.l}`],['Runs scored',kr.rs],['Runs allowed',kr.ra]])+additions, times('Manager of the Year', won('Parker Gibbons','Manager of the Year'))],
     ['rookie','Rookie of the Year',pl('Liam Rosengren'),'Brookside Kraken', sub('Hitting')+hit('Liam Rosengren')+sub('Pitching')+pit('Liam Rosengren')],
     ['cy-young','Cy Young',pl('Parker Gibbons'),'Brookside Kraken', `<p>First in the league in ERA, strikeouts and wins.</p>`+pit('Parker Gibbons'), times('Cy Young', won('Parker Gibbons','CY Young'))],
+    ['postseason-mvp','Postseason MVP',pl('Marco Angarano'),'Shelton Shock', `<p>Two postseason no-hitters, including the World Series clincher.</p>`+sub('Pitching')+pitPost(post('Marco Angarano'))+sub('Hitting')+hitPost(post('Marco Angarano')), times('Postseason MVP', won('Marco Angarano','Postseason MVP'))],
     ['mvp','Most Valuable Player',pl('James Duffelmeyer'),'Shelton Shock', sub('Hitting')+hit('James Duffelmeyer')+sub('Pitching')+pit('James Duffelmeyer'), times('MVP', won('James Duffelmeyer','MVP'))],
   ];
   app.innerHTML = `<button class="back" id="back">← Home</button>
@@ -9318,7 +9319,7 @@ function renderAwards2026(){
     ${posts.map(([img,title,who,team,body,again])=>`<article class="a26" id="a26-${img}">
       <img class="a26img" loading="lazy" decoding="async" width="1080" height="1080" src="img/awards2026/${img}.webp" alt="2026 ${esc(title)} graphic">
       <div class="a26body"><span class="herotag">${title}</span><h3>${who}</h3><p class="a26team">${team}</p>${again||''}${body}</div></article>`).join('')}
-    <p class="note">Stats are 2026 regular season. ERA is per 3 innings. <a class="pname" href="#/awards">All awards, every year →</a></p>`;
+    <p class="note">Stats are 2026 regular season (Postseason MVP: postseason). ERA is per 3 innings. <a class="pname" href="#/awards">All awards, every year →</a></p>`;
   wirePlayerLinks();
   app.querySelectorAll('.pname[data-t]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/t/'+encodeURIComponent(b.dataset.t); }));
   document.getElementById('back').addEventListener('click',()=>{ location.hash='#/'; });
