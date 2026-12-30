@@ -1218,6 +1218,10 @@ sup.seed.x{color:var(--clay)}
 .a26stats b{display:block;font:700 1.35rem "Oswald","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}.a26stats span{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .a26list{margin:12px 0;padding-left:18px}.a26list li{margin:0 0 6px}
 @media (max-width:720px){.a26{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}}
+.awfix{table-layout:fixed;width:100%;min-width:660px}.awfix th,.awfix td{white-space:normal;overflow-wrap:break-word;vertical-align:middle}
+.aw-year th:nth-child(1){width:23%}.aw-year th:nth-child(2){width:27%}.aw-year th:nth-child(3){width:21%}.aw-year th:nth-child(4){width:29%}
+.aw-four th:nth-child(1){width:12%}.aw-four th:nth-child(2){width:20%}.aw-four th:nth-child(3){width:36%}.aw-four th:nth-child(4){width:32%}
+.aw-three th:nth-child(1){width:12%}.aw-three th:nth-child(2){width:28%}.aw-three th:nth-child(3){width:60%}
 .newslink{margin:8px 2px 0;text-align:right;font-size:.85rem}
 .newsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:10px}
 .newscard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
@@ -10028,7 +10032,7 @@ function awardsSection(){
     if(r.award==='Game Of The Year' && r.gid) return `<button class="pname" data-g="${r.gid}">${esc(r.winner)}</button>`;
     return plink(r.winner);
   };
-  const tbl=(rows,y)=>`<div class="tscroll"><table class="detail"><thead><tr>
+  const tbl=(rows,y)=>`<div class="tscroll"><table class="detail awfix aw-year"><thead><tr>
     <th class="lft">Award</th><th class="lft">Winner</th><th class="lft">Team</th><th class="lft">Notes</th>
     </tr></thead><tbody>${rows.map(r=>`<tr>
       <td class="lft">${esc(r.award)}</td>
@@ -10055,14 +10059,14 @@ function nwlaAwardsSection(){
   const wiffyRows = (NWLA_AWARDS.wiffy||[]).slice().sort((a,b)=>b.year-a.year).map(w=>`<tr>
     <td class="lft">${w.year}</td><td class="lft">${esc(w.award)}</td>
     <td class="lft">${plink(w.name)}</td><td class="lft">${tnick(w.team, w.year)}</td></tr>`).join('');
-  const wiffyTbl = wiffyRows ? `<div class="tscroll"><table class="detail"><thead><tr>
+  const wiffyTbl = wiffyRows ? `<div class="tscroll"><table class="detail awfix aw-four"><thead><tr>
     <th class="lft">Year</th><th class="lft">Award</th><th class="lft">Winner</th><th class="lft">Team</th>
     </tr></thead><tbody>${wiffyRows}</tbody></table></div>` : '<p class="empty">None on record.</p>';
 
   const teamRows = (NWLA_AWARDS.teamAwards||[]).slice().sort((a,b)=>b.year-a.year).map(t=>`<tr>
     <td class="lft">${t.year}</td><td class="lft">${tnick(t.team, t.year)}</td>
     <td class="lft am">${esc(t.note||'')}</td></tr>`).join('');
-  const teamTbl = teamRows ? `<h4>Team Awards</h4><div class="tscroll"><table class="detail"><thead><tr>
+  const teamTbl = teamRows ? `<h4>Team Awards</h4><div class="tscroll"><table class="detail awfix aw-three"><thead><tr>
     <th class="lft">Year</th><th class="lft">Team</th><th class="lft">Notes</th>
     </tr></thead><tbody>${teamRows}</tbody></table></div>` : '';
 
@@ -10078,7 +10082,7 @@ function nwlaAwardsSection(){
       (data[y][tier]||[]).map(e=>`<tr><td class="lft">${y}</td><td class="lft">${NWLA_TIER_LABEL[tier]}</td>
         <td class="lft">${plink(e.name)}</td><td class="lft">${tnick(e.team,+y)}</td></tr>`)
     )).join('');
-    return `<h4>${esc(title)}</h4><div class="tscroll"><table class="detail"><thead><tr>
+    return `<h4>${esc(title)}</h4><div class="tscroll"><table class="detail awfix aw-four"><thead><tr>
       <th class="lft">Year</th><th class="lft">Tier</th><th class="lft">Player</th><th class="lft">Team</th>
       </tr></thead><tbody>${rows}</tbody></table></div>`;
   };
