@@ -1250,7 +1250,7 @@ sup.seed.x{color:var(--clay)}
 .awstats span{display:block;font-size:.62rem;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
 .awstats div.first{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}.awstats div.first span{color:var(--gold)}
 .awlist{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0000000f;margin-bottom:12px}
-.awrow{--tp:#3a4a78;display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:6px 14px;padding:8px 14px;border-left:4px solid var(--tp);border-bottom:1px solid var(--line)}.awrow:last-child{border-bottom:0}
+.awrow{--tp:#3a4a78;display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:6px 14px;padding:8px 14px 8px 18px;border-bottom:1px solid var(--line);background:var(--edge,linear-gradient(var(--tp),var(--tp))) left/4px 100% no-repeat}.awrow:last-child{border-bottom:0}
 .awlist.byaward .awrow{grid-template-columns:110px minmax(0,1fr) minmax(0,1.3fr)}
 .awper{display:flex;align-items:center;gap:10px;min-width:0;padding:2px 0}.awper>div{min-width:0}
 .awper .lphoto,.awteamface{flex:none;width:36px;height:36px;border-radius:50%}.awper .lphoto{object-fit:cover;object-position:top;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;background:var(--line);box-shadow:0 0 0 2px var(--tp)}
@@ -1260,7 +1260,7 @@ sup.seed.x{color:var(--clay)}
 .awrow .awstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .awrow .awstats div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;justify-content:flex-start;text-align:left;border:0;padding:0;background:none}
 .awrow .awstats b{font-size:1.05rem}.awrow .awstats div.first b{color:var(--gold)}
-@media (max-width:720px){.awrow,.awlist.byaward .awrow{grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 12px}.awdata:empty{display:none}}
+@media (max-width:720px){.awrow,.awlist.byaward .awrow{grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 12px 9px 16px}.awdata:empty{display:none}}
 .awsort{margin:4px 0 0}.chips.awpills.byaward{flex-wrap:nowrap;overflow-x:auto}.chips.awpills.byaward button{flex:none}
 .awgrid.tight{grid-auto-rows:minmax(128px,1fr)}
 .assquads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -10057,6 +10057,13 @@ function awTint(fulls, year){
   const a = fulls[0] && colorsFor(fulls[0], year), b = fulls[1] && colorsFor(fulls[1], year);
   return a ? ` style="--tp:${a.p};--ts:${b?b.p:a.s}"` : '';
 }
+/* the colour strip down a row's left edge: one equal band per club, in winner order */
+function awEdge(fulls, year){
+  const cs = fulls.map(f=>f && (colorsFor(f, year)||{}).p).filter(Boolean);
+  if(!cs.length) return '';
+  const bands = cs.map((c,i)=>`${c} ${(100*i/cs.length).toFixed(2)}% ${(100*(i+1)/cs.length).toFixed(2)}%`).join(',');
+  return ` style="--tp:${cs[0]};--edge:linear-gradient(180deg,${bands})"`;
+}
 const awCard = ({label, faces, win, team, note, tint}) => `<article class="awcard"${tint||''}>
     ${faces}<div class="awbody"><span class="awname">${esc(label)}</span>
     <div class="awwin">${win}</div>${team?`<div class="awteam">${team}</div>`:''}${note?`<p>${note}</p>`:''}</div></article>`;
@@ -10069,7 +10076,7 @@ function awShared({label, names, year, teamRaw, note}){
   const teams = names.map(clubOf);
   const parts = (note||'').split(/\)\s*\/\s*\(/).map(x=>x.replace(/^\(|\)$/g,'').trim());
   const own = names.length>1 && parts.length===names.length;
-  const rows = names.map((n,i)=>`<li>${llHead(n)}<div><div class="awwin">${P[n]?`<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`:esc(n)}</div>
+  const rows = names.map((n,i)=>`<li${awTint(teams[i]?[teams[i]]:[], year)}>${llHead(n)}<div><div class="awwin">${P[n]?`<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`:esc(n)}</div>
     <small>${teams[i]?`${awLogo(teams[i],year,'tlogo-mini')}${histTeamLink(teams[i],year)}`:''}${own?`<span>${esc(parts[i])}</span>`:''}</small></div></li>`).join('');
   return `<article class="awcard shared"${awTint([...new Set(teams.filter(Boolean))], year)}><div class="awbody"><span class="awname">${esc(label)}</span>
     <ul${names.length>3?' class="quad"':''}>${rows}</ul>${note && !own ? `<p>${esc(note)}</p>` : ''}</div></article>`;
@@ -10223,12 +10230,12 @@ function awardsSection(){
       return t ? [t] : []; };
     const parts = (r.note||'').split(/\)\s*\/\s*\(/).map(x=>x.replace(/^\(|\)$/g,'').trim()), own = shared && parts.length===names.length;
     const teamHTML = list => list.map(f=>`${awLogo(f,y,'tlogo-mini')}${histTeamLink(f,y)}`).join(' / ');
-    const person = (face, win, team, extra) => `<div class="awper">${face}<div><div class="awwin">${win}</div>${team||extra?`<small>${team}${extra?`<span>${esc(extra)}</span>`:''}</small>`:''}</div></div>`;
+    const person = (face, win, team, extra, tint) => `<div class="awper"${tint||''}>${face}<div><div class="awwin">${win}</div>${team||extra?`<small>${team}${extra?`<span>${esc(extra)}</span>`:''}</small>`:''}</div></div>`;
     const who = names.length
-      ? names.map((n,i)=>person(llHead(n), P[n]?`<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`:esc(n), teamHTML(clubOf(n,i)), own?parts[i]:'')).join('')
+      ? names.map((n,i)=>person(llHead(n), P[n]?`<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`:esc(n), teamHTML(clubOf(n,i)), own?parts[i]:'', awTint(clubOf(n,i),y))).join('')
       : person(`<span class="awteamface">${listed.slice(0,2).map(f=>awLogo(f,y,'awlogo')).join('') || TROPHY}</span>`, winnerHTML(r), tnick(r.team,y), '');
     const data = (names.length===1 ? awStats(r.award, names[0], y) : '') || (r.note && !own ? `<p>${esc(r.note)}</p>` : '');
-    return `<div class="awrow"${awTint(listed,y)}><span class="awname">${esc(label)}</span><div class="awwho">${who}</div><div class="awdata">${data}</div></div>`;
+    return `<div class="awrow"${awEdge(shared ? names.map((n,i)=>clubOf(n,i)[0]) : listed, y)}><span class="awname">${esc(label)}</span><div class="awwho">${who}</div><div class="awdata">${data}</div></div>`;
   };
   const cards = (rows,y) => `<div class="awlist">${rows.map(r=>row(r,y)).join('')}</div>`;
   const blocks=yrs.map(y=>{
