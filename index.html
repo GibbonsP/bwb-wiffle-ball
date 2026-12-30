@@ -6972,8 +6972,8 @@ function renderDivision(canonical){
     });
   });
   const asgRoster = Object.values(asgStatRows).map(a=>({name:a.name, asg: sumRows(a.rows)}));
-  const asgBatHTML = rosterBatting(asgRoster, 'asg');
-  const asgPitHTML = rosterPitching(asgRoster, 'asg');
+  const asgBatHTML = rosterBatting(asgRoster, 'asg', undefined, undefined, true);
+  const asgPitHTML = rosterPitching(asgRoster, 'asg', undefined, undefined, true);
   const asgStatsHTML = (asgBatHTML||asgPitHTML) ? `<h3 class="hsub">All-Star Game Stats</h3>
     <p class="pmeta">Combined lines from every recorded All-Star Game box score for this division, 2017 on
     (box scores don't reach back to 2013–2016).</p>
