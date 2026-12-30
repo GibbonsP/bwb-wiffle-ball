@@ -1229,6 +1229,30 @@ sup.seed.x{color:var(--clay)}
 .aw-year th:nth-child(1){width:23%}.aw-year th:nth-child(2){width:27%}.aw-year th:nth-child(3){width:21%}.aw-year th:nth-child(4){width:29%}
 .aw-four th:nth-child(1){width:12%}.aw-four th:nth-child(2){width:20%}.aw-four th:nth-child(3){width:36%}.aw-four th:nth-child(4){width:32%}
 .aw-three th:nth-child(1){width:12%}.aw-three th:nth-child(2){width:28%}.aw-three th:nth-child(3){width:60%}
+.awhero{margin:6px 0 22px;padding:20px;border-radius:16px;color:#fff;border:2px solid #d9a520;background:radial-gradient(circle at 85% 0,#f2c23038,transparent 45%),linear-gradient(135deg,#0b1a3f,#132a63 60%,#0b1a3f)}
+.awhero-t{display:flex;gap:14px;align-items:center}.awhero-t>span{font-size:3rem;line-height:1;color:#f2c230;filter:drop-shadow(0 0 12px #f2c23099)}
+.awhero-t b{display:block;font:700 clamp(1.8rem,6vw,2.6rem)/1 "Oswald","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.03em}.awhero-t small{color:#c9d4f5;letter-spacing:.12em;text-transform:uppercase;font-size:.72rem}
+.awhero h5{margin:18px 0 8px;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:#f2c230}
+.awhero ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.awhero li{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:12px 6px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff22}
+.awhero li.first{background:#f2c23026;border-color:#f2c230}.awhero li em{position:absolute;left:8px;top:6px;font:700 1rem "Oswald",sans-serif;font-style:normal;color:#f2c230}
+.awhero li .lphoto{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #fff6;display:flex;align-items:center;justify-content:center;background:#24407e}
+.awhero li .pname{color:#fff;font-size:.82rem;line-height:1.2}.awhero li b{font:700 1.7rem/1 "Oswald",sans-serif;color:#f2c230}.awhero li small{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:#c9d4f5}
+.awhead{display:flex;align-items:center;gap:10px}.awyear h4.awhead{font-size:2rem;margin:26px 0 12px}.awhead span{color:#d9a520;font-size:1.5rem;line-height:1}.awhead i{flex:1;height:3px;border-radius:2px;background:linear-gradient(90deg,#d9a520,transparent)}
+.awbig,.awgrid{display:grid;gap:12px;margin-bottom:12px}.awbig{grid-template-columns:repeat(3,minmax(0,1fr))}.awgrid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.awcard{--tp:#3a4a78;--ts:#d9a520;position:relative;display:flex;gap:12px;align-items:flex-start;min-width:0;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--tp);box-shadow:0 2px 8px #0000000f;transition:transform .15s,box-shadow .15s}
+.awcard:hover{transform:translateY(-3px);box-shadow:0 10px 22px #0000002b}
+.awbody{min-width:0;flex:1}.awname{display:block;font-size:.66rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.awwin{font:700 1.08rem/1.25 "Oswald","Arial Narrow",sans-serif;margin:2px 0}.awwin .pname{font:inherit;text-align:left}.awteam{font-size:.8rem}.awbody p{margin:6px 0 0;font-size:.76rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}.awwin,.awteam{overflow-wrap:anywhere}
+.awfaces{flex:none;display:flex;flex-direction:column;gap:4px}
+.awfaces .lphoto{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:top;background:var(--tp);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--tp)}
+.awfaces.n2 .lphoto,.awfaces.n3 .lphoto{width:40px;height:40px}.awfaces.n2,.awfaces.n3{gap:8px}
+.awfaces.team{width:58px;align-items:center;justify-content:center;font-size:2.2rem;color:#d9a520}.awfaces.team .awlogo{width:52px;height:52px;object-fit:contain;background-size:contain;background-repeat:no-repeat;background-position:center;display:inline-block}
+.awcard.big{flex-direction:column;align-items:center;text-align:center;padding:18px 12px 14px;border:0;color:#fff;background:linear-gradient(165deg,var(--tp),#0b1026 85%);box-shadow:inset 0 0 0 2px #f2c23088,0 4px 14px #0003}
+.awcard.big .awbody{width:100%}.awcard.big .awwin{font-size:1.45rem}.awcard.big .awwin .pname{color:#fff;text-align:center}.awcard.big .awname{color:#f2c230;font-size:.74rem}
+.awcard.big .awteam,.awcard.big .awteam .pname{color:#e6ebfa}.awcard.big p{color:#cdd6f0}
+.awcard.big .awfaces{flex-direction:row;justify-content:center}.awcard.big .awfaces .lphoto{width:104px;height:104px;box-shadow:0 0 0 3px #f2c230,0 6px 16px #0006}.awcard.big .awfaces.n2 .lphoto,.awcard.big .awfaces.n3 .lphoto{width:72px;height:72px}
+@media (max-width:720px){.awbig{grid-template-columns:minmax(0,1fr)}.awgrid{grid-template-columns:minmax(0,1fr)}.awhero{padding:14px}.awhero ol{grid-template-columns:repeat(2,minmax(0,1fr))}.awhero li.first{grid-column:1/-1}}
 .newslink{margin:8px 2px 0;text-align:right;font-size:.85rem}
 .newsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:10px}
 .newscard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
@@ -10078,30 +10102,44 @@ function seriesAwardsSection(){
 
 function awardsSection(){
   const yrs=Object.keys(AWARDS).map(Number).filter(y=>!HIDDEN_AWARD_YEARS.has(y)).sort((a,b)=>b-a);
-  const winnerCell = r => {
-    if(r.award==='Team of the Year') return esc(r.winner);
+  const BIG = ['MVP','CY Young','Rookie of the Year'];
+  const TEAMWIDE = ['Team of the Year','Game Of The Year','Sox Trophy'];
+  const LABEL = {'CY Young':'Cy Young', 'Game Of The Year':'Game of the Year'};
+  const key = x => { const n = x.replace(/\s*\(c\)\s*/ig,'').trim(); return P[n] ? n : P[n.replace(/\./g,'')] ? n.replace(/\./g,'') : n; };
+  const people = r => TEAMWIDE.includes(r.award) ? [] : (r.winner||'').split(/[/,]/).map(x=>x.trim()).filter(Boolean).map(key);
+  const clubs = (r,y) => (r.team||'').split(/[/,]/).map(p=>p.trim()).filter(Boolean).map(p=>NICK2FULL[AWARD_TEAM_ALIAS[p]||p]).filter(Boolean);
+  const tint = (r,y) => { const c = clubs(r,y), a = c[0] && colorsFor(c[0],y), b = c[1] && colorsFor(c[1],y);
+    return a ? ` style="--tp:${a.p};--ts:${b?b.p:a.s}"` : ''; };
+  const winnerHTML = r => {
     if(r.award==='Game Of The Year' && r.gid) return `<button class="pname" data-g="${r.gid}">${esc(r.winner)}</button>`;
+    if(TEAMWIDE.includes(r.award)) return esc(r.winner);
     return plink(r.winner);
   };
-  const tbl=(rows,y)=>`<div class="tscroll"><table class="detail awfix aw-year"><thead><tr>
-    <th class="lft">Award</th><th class="lft">Winner</th><th class="lft">Team</th><th class="lft">Notes</th>
-    </tr></thead><tbody>${rows.map(r=>`<tr>
-      <td class="lft">${esc(r.award)}</td>
-      <td class="lft">${winnerCell(r)}</td>
-      <td class="lft">${tnick(r.team, y)}</td>
-      <td class="lft am">${esc(r.note||'')}</td></tr>`).join('')}</tbody></table></div>`;
+  const faces = (r,y) => {
+    const who = people(r).filter(n=>P[n]);
+    if(who.length) return `<div class="awfaces n${Math.min(3,who.length)}">${who.slice(0,3).map(llHead).join('')}</div>`;
+    const logos = clubs(r,y).slice(0,2).map(f=>logoIcon(teamLogoForYear(f,y), '', 'awlogo')).join('');
+    return `<div class="awfaces team">${logos || TROPHY}</div>`;
+  };
+  const card = (r,y,big) => `<article class="awcard${big?' big':''}"${tint(r,y)}>
+      ${faces(r,y)}<div class="awbody"><span class="awname">${esc(LABEL[r.award]||r.award)}</span>
+      <div class="awwin">${winnerHTML(r)}</div><div class="awteam">${tnick(r.team, y)}</div>
+      ${r.note?`<p>${esc(r.note)}</p>`:''}</div></article>`;
+  const cards = (rows,y) => {
+    const big = BIG.map(a=>rows.find(r=>r.award===a)).filter(Boolean), rest = rows.filter(r=>!big.includes(r));
+    return `${big.length?`<div class="awbig">${big.map(r=>card(r,y,true)).join('')}</div>`:''}<div class="awgrid">${rest.map(r=>card(r,y)).join('')}</div>`;
+  };
   const blocks=yrs.map(y=>{
-    const list=(HIDDEN_AWARD_YEARS.has(y)?[]:(AWARDS[y]||[])), divs=[...new Set(list.map(r=>r.div).filter(Boolean))];
-    let inner;
-    if(divs.length){
-      inner=divs.map(dv=>`<h5>${dv} Division</h5>${tbl(list.filter(r=>r.div===dv), y)}`).join('');
-    } else {
-      inner=tbl(list, y);
-    }
-    return `<div class="awyear" id="aw-${y}"><h4>${y}</h4>${inner}</div>`;
+    const list=(AWARDS[y]||[]), divs=[...new Set(list.map(r=>r.div).filter(Boolean))];
+    const inner = divs.length ? divs.map(dv=>`<h5>${dv} Division</h5>${cards(list.filter(r=>r.div===dv), y)}`).join('') : cards(list, y);
+    return `<div class="awyear" id="aw-${y}"><h4 class="awhead"><span>${TROPHY}</span>${y}<i></i></h4>${inner}</div>`;
   }).join('');
-  const pills = yearPillsHTML(yrs);
-  return `<h3 class="hsub" id="h-awards">Annual Awards</h3>${pills}
+  /* the most decorated players: every annual award on record */
+  const top = NAMES.map(n=>({n, v:((P[n].honors||{}).awards||[]).filter(a=>!HIDDEN_AWARD_YEARS.has(a.year)).length}))
+    .filter(x=>x.v).sort((a,b)=>b.v-a.v || a.n.localeCompare(b.n)).slice(0,5);
+  const hero = `<div class="awhero"><div class="awhero-t"><span>${TROPHY}</span><div><b>Trophy Case</b><small>Annual awards · ${yrs[yrs.length-1]}–${yrs[0]}</small></div></div>
+      <h5>Most decorated</h5><ol>${top.map((x,i)=>`<li${i?'':' class="first"'}><em>${i+1}</em>${llHead(x.n)}<button class="pname" data-p="${esc(x.n)}">${esc(x.n)}</button><b>${x.v}</b><small>awards</small></li>`).join('')}</ol></div>`;
+  return `${hero}<h3 class="hsub" id="h-awards">Annual Awards</h3>${yearPillsHTML(yrs)}
     <p class="lead">League awards by year, ${yrs[yrs.length-1]}–${yrs[0]}. 2016 and earlier (plus 2017)
     were voted by division.</p>${blocks}`;
 }
