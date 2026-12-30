@@ -3463,14 +3463,14 @@ function renderHome(){
     const w = svBarW(items, low);
     return `<div class="llist"><h4>${t}</h4><ol style="--vw:${Math.max(2,...items.map(it=>String(fmt(it.v)).length))}">${items.map(it=>{
       const logo = logoIcon(it.logo2 || it.logo, '');
-      return `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${llHead(it.n)}${logo}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
+      return `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${llHead(it.n, it.y)}${logo}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
         it.tm?`<span class="lt">${it.tm}</span>`:''}</span><b>${fmt(it.v)}</b></li>`;
     }).join('')}</ol></div>`;
   };
   const rank = (arr, dir) => arr.filter(x=>isFinite(x.v)).sort((a,b)=>dir*(b.v-a.v)).slice(0,7);
   const withTeam = (items, year, isCareer) => items.map(it=>{
     const ti = teamOfPlayer(it, year, isCareer);
-    return {...it, tm:ti.label, logo:ti.logo, logo2:ti.logo2};
+    return {...it, y:isCareer?null:year, tm:ti.label, logo:ti.logo, logo2:ti.logo2};
   });
 
   // ---- career (regular season) ----
@@ -6468,6 +6468,7 @@ function renderWeek(year, wk){
   }).join('');
   const playedIds = gids.filter(id=>!isForfeitGame(GAMES[id])), ffCount = gids.length - playedIds.length;
   const {roster, weekOpsPlus, weekEraPlus, seasonOps, seasonEraPlus, lgEraWk, lgEraSeason} = weekCompute(year, wk);
+  roster.year = year;
   const chips = `<div class="chips">${[1,2,3,4,5].map(w=>`<a class="wkchip" href="#/week/${year}/${w}" aria-current="${w===wk}">Week ${w}</a>`).join('')}</div>`;
   app.innerHTML = `
     <button class="back" id="back">← Games</button>
@@ -6629,6 +6630,7 @@ function renderSeries(year, roundKey){
   const pitWeights = [{year, outs:1, post:!regIds}];
   const statsFor = (teamFull, label) => {
     const roster = seriesRoster(teamFull);
+    roster.year = year;
     return rosterBatting(roster, 'series', label, weights, true) + rosterPitching(roster, 'series', label, pitWeights, true);
   };
 
@@ -7178,9 +7180,16 @@ function svBarW(items, low){
 /* Leaders-page headshots: turned on while the Leaders page renders
    (route() turns it off again for every other page that shares llist) */
 let llistPhotos = false;
-const llHead = n => {
-  const pl = P[n];
-  return pl && pl.photo ? `<img loading="lazy" decoding="async" class="lphoto" src="${pl.photo}" alt="">`
+/* the headshot for a given season: that year's dated photo (the named club's first) when there is one,
+   else the newest. No year (career and all-time views) always means the newest. */
+let llistYear = null;
+function headSrc(n, y, team){ const p = P[n]; if(!p) return '';
+  if(!(+y>1900)) return p.photo||'';
+  if(team){ const s = photoFor(n, +y, team); if(s && s!==p.photo) return s; }
+  return photoFor(n, +y)||''; }
+const llHead = (n, y, team) => {
+  const src = headSrc(n, y, team);
+  return src ? `<img loading="lazy" decoding="async" class="lphoto" src="${src}" alt="">`
     : `<span class="lphoto lphoto-blank">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
 };
 const llist = (t, items, fmt, low) => {
@@ -7192,7 +7201,7 @@ const llist = (t, items, fmt, low) => {
   const logos = it => logoIcon(it.logo2 || it.logo, '');
   const vw = Math.max(2, ...items.map(it=>String(fmt(it.v)).replace(/<[^>]*>/g,'').length));
   return `<div class="llist"><h4>${t}</h4><ol style="--vw:${vw}">${items.map(it=>
-  `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${llistPhotos?llHead(it.n):''}${logos(it)}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
+  `<li style="--w:${w(it.v).toFixed(1)}%;--wf:${(w(it.v)/100).toFixed(3)}">${llistPhotos?llHead(it.n, it.y||llistYear):''}${logos(it)}<span class="ln"><button class="pname" data-p="${esc(it.n)}">${esc(it.n)}</button>${
     it.tm?`<span class="lt">${it.tmh||it.tm}</span>`:''}</span><b>${fmt(it.v)}</b></li>`).join('')}</ol></div>`;
 };
 
@@ -7203,6 +7212,7 @@ function renderLeaders(){
   const isCareer = leadYear==='career';
   if(!isCareer && !yrs.includes(leadYear)) leadYear = yrs[yrs.length-1];
   llistPhotos = true;
+  llistYear = isCareer ? null : leadYear;
   const isPost = leadPhase==='post';
   const chips = `<div class="chips">
     <button data-ly="career" aria-pressed="${isCareer}">Career</button>
@@ -7297,7 +7307,7 @@ function renderLeaders(){
       return `<th class="${on?'sorted':''} ${t==='r'?'mono':''} ${t==='s'?'lft':''}" data-k="${k}">${label}${on?`<span class="ar">${leadSortDir<0?'▼':'▲'}</span>`:''}</th>`;
     }).join('');
     const body = rows.map(r=>'<tr>'+cols.map(([k,label,t],i)=>{
-      if(i===0) return `<td class="lft"><span class="plcell">${llistPhotos?llHead(r.name):''}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button></span></td>`;
+      if(i===0) return `<td class="lft"><span class="plcell">${llistPhotos?llHead(r.name, leadYear):''}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button></span></td>`;
       return `<td class="${t==='r'?'mono':''} ${t==='s'?'lft tm':''}"${t==='s'?` title="${esc(r.teamLabel||'')}"`:''}>${fullCell(r,k,t)}</td>`;
     }).join('')+'</tr>').join('');
     return `<div class="tscroll"><table class="dir ldfull" style="min-width:${minW}px">
@@ -7464,7 +7474,7 @@ function rosterBatting(roster, ph, label, weights, photos, crownName, seasonOps,
   if(!rows.length) return '';
   rows.sort((a,b)=>b.PA-a.PA);
   const cols=[
-    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button>${crownName && d.name===crownName ? POTW_CROWN : ''}</span>`},
+    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name, roster.year):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button>${crownName && d.name===crownName ? POTW_CROWN : ''}</span>`},
     {l:'G',f:d=>d.G_bat},{l:'PA',f:d=>d.PA},{l:'AB',f:d=>d.AB},{l:'R',f:d=>d.R},{l:'H',f:d=>d.H},
     {l:'2B',f:d=>d['2B']},{l:'3B',f:d=>d['3B']},{l:'HR',f:d=>d.HR},{l:'RBI',f:d=>d.RBI},
     {l:'BB',f:d=>d.BB},{l:'K',f:d=>d.K},
@@ -7495,7 +7505,7 @@ function rosterPitching(roster, ph, label, weights, photos, crownName, leaders, 
   if(!rows.length) return '';
   rows.sort((a,b)=>b.IPouts-a.IPouts || b.ER-a.ER);
   const cols=[
-    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button>${crownName && d.name===crownName ? POTW_CROWN : ''}</span>`},
+    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name, roster.year):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button>${crownName && d.name===crownName ? POTW_CROWN : ''}</span>`},
     {l:'G',f:d=>d.G_pit},{l:'GS',f:d=>(d.est||d.noGS)?'—':d.GS_pit},{l:'IP',m:1,f:d=>ipStr(d.IPouts)},{l:'W',f:d=>d.W},{l:'L',f:d=>d.L},
     {l:'SV',f:d=>d.SV},{l:'CG',f:d=>d.CG},{l:'H',f:d=>d.pH},{l:'R',f:d=>d.pR},{l:'ER',f:d=>d.ER},
     {l:'BB',f:d=>d.pBB},{l:'K',f:d=>d.pK},
@@ -7523,7 +7533,7 @@ function rosterFielding(roster, ph, label, photos){
   if(!rows.length) return '';
   rows.sort((a,b)=>b.INN-a.INN || b.TC-a.TC);
   const cols=[
-    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button></span>`},
+    {l:'Player',lft:1,f:d=>`<span class="plcell">${photos?llHead(d.name, roster.year):''}<button class="pname" data-p="${esc(d.name)}">${esc(d.name)}</button></span>`},
     {l:'G',f:fldG},{l:'INN',m:1,f:d=>d.INN},{l:'TC',f:d=>d.TC},{l:'PO',f:d=>d.PO},{l:'A',f:d=>d.A},
     {l:'E',f:d=>d.E},{l:'DP',f:d=>d.DP},{l:'FLD%',m:1,f:d=>rate(fld(d))}];
   return statTable('Fielding'+(label?' · '+label:''), cols, rows, sumRows(rows), 'Team', '', true);
@@ -7544,6 +7554,7 @@ function teamOneYear(t, y){
   const s = t.seasons[y] || {roster:[], games:[], record:{}};
   const phKey = teamPhase==='post' ? 'playoffs' : 'regular';
   const roster = s.roster.filter(e=>e[phKey]);
+  roster.year = y;
   const recCards = ['Regular','Playoffs'].map(ph=>{
     const r=(s.record||{})[ph]; if(!r) return '';
     const diff=r.RF-r.RA;
@@ -8290,7 +8301,7 @@ function milestoneHtml(){
     const top = Math.max(...ev.map(e=>e.T));
     return `<div class="llist"><h4>${esc(st.label)}</h4><ol class="msol">${ev.map(e=>{
       const logo = teamLogoForYear(e.team, e.y);
-      return `<li style="--w:0%">${llHead(e.n)}${logoIcon(logo,'')}<span class="ln"><button class="pname" data-p="${esc(e.n)}">${esc(e.n)}</button><span class="lt">${fmt(e.date)} · <button class="pname" data-g="${e.gid}">Box score</button></span></span><b>${e.T.toLocaleString()}</b></li>`;
+      return `<li style="--w:0%">${llHead(e.n, e.y)}${logoIcon(logo,'')}<span class="ln"><button class="pname" data-p="${esc(e.n)}">${esc(e.n)}</button><span class="lt">${fmt(e.date)} · <button class="pname" data-g="${e.gid}">Box score</button></span></span><b>${e.T.toLocaleString()}</b></li>`;
     }).join('')}</ol></div>`;
   }).join('');
   const soonFor = kind => STATS.filter(st=>st.kind===kind).map(st=>{
@@ -8323,6 +8334,7 @@ function milestoneHtml(){
 function renderRecords(){
   setNav('records');
   llistPhotos = true;   // headshots on every player row, same as the Leaders page
+  llistYear = null;
   const lastYr = DB.seasonRange[1];
   const inEra = y => recordsEra==='all' ? true : recordsEra==='early' ? (y<=2021) : y>=2022;
   const eraLabel = recordsEra==='early' ? `${DB.seasonRange[0]}–2021` : recordsEra==='modern' ? `2022–${lastYr}` : RANGE;
@@ -8358,7 +8370,7 @@ function renderRecords(){
     else if(o.min==='o') a = a.filter(x=>x.s.IPouts>=minO);
     else if(o.min==='fldg') a = a.filter(x=>x.s.INN>=20);
     const dir = o.dir||1;
-    const items = a.map(x=>{ const lg=sLogo(x); return {n:x.n, v:f(x.s), tm:ySub(x), logo:lg.logo, logo2:lg.logo2}; })
+    const items = a.map(x=>{ const lg=sLogo(x); return {n:x.n, y:x.y, v:f(x.s), tm:ySub(x), logo:lg.logo, logo2:lg.logo2}; })
       .filter(x=>isFinite(x.v) && (o.zero||x.v!==0)).sort((p,q)=>dir*(q.v-p.v)).slice(0,10);
     return items.length ? llist(title, items, fmt, dir<0) : '';
   };
@@ -8421,7 +8433,7 @@ function renderRecords(){
   };
   const gLogo = x => (x.team && TEAMS[x.team]) ? teamLogoForYear(x.team, x.y) : null;
   const catG = (pool, title, f, fmt) => {
-    const items = pool.map(x=>({n:x.n, v:f(x.s), tm:gSub(x), logo:gLogo(x)})).filter(x=>isFinite(x.v) && x.v>0)
+    const items = pool.map(x=>({n:x.n, y:x.y, v:f(x.s), tm:gSub(x), logo:gLogo(x)})).filter(x=>isFinite(x.v) && x.v>0)
       .sort((p,q)=>q.v-p.v).slice(0,10);
     return items.length ? llist(title, items, fmt) : '';
   };
@@ -8467,7 +8479,7 @@ function renderRecords(){
     else if(o.min==='o') a = a.filter(x=>x.s.IPouts>=poMinO);
     else if(o.min==='fldg') a = a.filter(x=>x.s.G_fld>=poMinG);
     const dir = o.dir||1;
-    const items = a.map(x=>({n:x.n, v:f(x.s), tm:poSub(x), logo:poLogo(x)}))
+    const items = a.map(x=>({n:x.n, y:x.y, v:f(x.s), tm:poSub(x), logo:poLogo(x)}))
       .filter(x=>isFinite(x.v) && (o.zero||x.v!==0)).sort((p,q)=>dir*(q.v-p.v)).slice(0,10);
     return items.length ? llist(title, items, fmt, dir<0) : '';
   };
@@ -8645,7 +8657,7 @@ function renderRecords(){
   const streakList = (title, streaks, fmt) => {
     const items = streaks.slice(0,10).map(x=>{
       const team = x.g[x.side].team, yr = +x.end.slice(0,4);
-      return {n:x.n, v:x.v, tm:`${x.start===x.end?x.start:`${x.start} – ${x.end}`}${x.ongoing?' · ongoing':''} · ${esc(histNick(team,yr))}`,
+      return {n:x.n, y:yr, v:x.v, tm:`${x.start===x.end?x.start:`${x.start} – ${x.end}`}${x.ongoing?' · ongoing':''} · ${esc(histNick(team,yr))}`,
         logo: teamLogoForYear(team, yr)};
     });
     return items.length ? llist(title, items, fmt||(v=>v)) : '';
@@ -8711,7 +8723,7 @@ function renderRecords(){
     const y = +x.date.slice(0,4);
     return `<tr>
     <td class="lft">${x.gid?`<button class="pname" data-g="${x.gid}">${esc(x.dateDisplay)}</button>`:esc(x.dateDisplay)}${x.postseason?' <span class="gtag">Post</span>':''}</td>
-    <td class="lft"><span class="plcell">${llHead(x.pitcher)}<button class="pname" data-p="${esc(x.pitcher)}">${esc(x.pitcher)}</button></span></td>
+    <td class="lft"><span class="plcell">${llHead(x.pitcher, y, x.team)}<button class="pname" data-p="${esc(x.pitcher)}">${esc(x.pitcher)}</button></span></td>
     <td class="lft">${nhTeamCell(x.team, y)}</td>
     <td class="lft">${nhTeamCell(x.opp, y)}</td>
     <td class="mono">${ipStr(x.ip)}</td><td>${x.k}</td><td>${x.bb}</td>
@@ -9233,7 +9245,7 @@ function renderExhibition(id){
       <tbody>${rows.map(r=>`<tr>${cell(r)}<td>${r.G}</td><td>${r.GS}</td><td>${r.W}</td><td>${r.L}</td><td>${r.SV}</td><td>${ipStr(r.IPouts)}</td><td>${r.pH}</td><td>${r.pR}</td><td>${r.ER}</td><td>${r.pBB}</td><td>${r.pK}</td><td>${two(era(r))}</td><td>${two(whip(r))}</td><td>${(v=>isFinite(v)?v:'\u2014')(eraPlusFor(r,[{year:+ev.year, outs:r.IPouts, post:false}]))}</td></tr>`).join('')}</tbody></table></div>`;
   };
   /* ---- tournament leaders: top three in each category with headshots ---- */
-  const head = (n, cls) => { const ph = P[n] && P[n].photo;
+  const head = (n, cls) => { const ph = headSrc(n, ev.year);
     return ph ? `<img class="exhs ${cls}" src="${esc(ph)}" alt="" loading="lazy" decoding="async">` : `<span class="exhs ${cls} none">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`; };
   const batAll = Object.values(agg.bat).map(r=>({...r, PA:r.AB+r.BB+r.HBP}));
   const pitAll = Object.values(agg.pit);
@@ -9635,8 +9647,9 @@ function renderFields(){
 
 /* small headshot beside a name in the box score: kept to 22px and drawn quietly so the numbers stay the focus;
    a player with no photo gets an empty circle so the names still line up */
-const bxName = (n, after) => { const pl = P[n];
-  return `<span class="bxpl">${pl && pl.photo ? `<img class="bxph" src="${pl.photo}" alt="" loading="lazy" decoding="async">` : '<span class="bxph bxph-blank"></span>'}<button class="pname" data-p="${esc(n)}">${esc(n)}</button>${after||''}</span>`; };
+let bxYear = null;
+const bxName = (n, after, y) => { const face = headSrc(n, y||bxYear);
+  return `<span class="bxpl">${face ? `<img class="bxph" src="${face}" alt="" loading="lazy" decoding="async">` : '<span class="bxph bxph-blank"></span>'}<button class="pname" data-p="${esc(n)}">${esc(n)}</button>${after||''}</span>`; };
 const BOX_BAT=[
   {l:'Batting',lft:1,f:d=>d.n?bxName(d.n):''},
   {l:'AB',f:d=>d.ab},{l:'R',f:d=>d.r},{l:'H',f:d=>d.h},{l:'RBI',f:d=>d.rbi},{l:'BB',f:d=>d.bb},{l:'K',f:d=>d.k},
@@ -9825,6 +9838,7 @@ function boxScore(gid){
   if(!g){ location.hash='#/games'; return; }
   setNav('games');
   const yr = +g.date.slice(0,4);
+  bxYear = yr;
   const a=g.away.R, hh=g.home.R;
   if(g.noBox){
     const mt = team => `<span class="muteam">${logoIcon(teamLogoForYear(team, yr), '', 'llogo-lg')}${histTeamLink(team, yr)}</span>`;
@@ -10332,7 +10346,7 @@ function awKey(raw){
   return P[n] ? n : P[n.replace(/\./g,'')] ? n.replace(/\./g,'') : ({'Trevor Fraioli':'Trevor Meyler'})[n] || n;
 }
 const awPeople = raw => (raw||'').split(/[/,]/).map(x=>x.trim()).filter(Boolean).map(awKey);
-const awFaces = names => `<div class="awfaces n${Math.min(3,names.length)}">${names.slice(0,3).map(llHead).join('')}</div>`;
+const awFaces = (names, year) => `<div class="awfaces n${Math.min(3,names.length)}">${names.slice(0,3).map(n=>llHead(n, year)).join('')}</div>`;
 function awTint(fulls, year){
   const a = fulls[0] && colorsFor(fulls[0], year), b = fulls[1] && colorsFor(fulls[1], year);
   return a ? ` style="--tp:${a.p};--ts:${b?b.p:a.s}"` : '';
@@ -10356,7 +10370,7 @@ function awShared({label, names, year, teamRaw, note}){
   const teams = names.map(clubOf);
   const parts = (note||'').split(/\)\s*\/\s*\(/).map(x=>x.replace(/^\(|\)$/g,'').trim());
   const own = names.length>1 && parts.length===names.length;
-  const rows = names.map((n,i)=>`<li${awTint(teams[i]?[teams[i]]:[], year)}>${llHead(n)}<div><div class="awwin">${P[n]?`<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`:esc(n)}</div>
+  const rows = names.map((n,i)=>`<li${awTint(teams[i]?[teams[i]]:[], year)}>${llHead(n, year)}<div><div class="awwin">${P[n]?`<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`:esc(n)}</div>
     <small>${teams[i]?`${awLogo(teams[i],year,'tlogo-mini')}${histTeamLink(teams[i],year)}`:''}${own?`<span>${esc(parts[i])}</span>`:''}</small></div></li>`).join('');
   return `<article class="awcard shared"${awTint([...new Set(teams.filter(Boolean))], year)}><div class="awbody"><span class="awname">${esc(label)}</span>
     <ul${names.length>3?' class="quad"':''}>${rows}</ul>${note && !own ? `<p>${esc(note)}</p>` : ''}</div></article>`;
@@ -10382,12 +10396,12 @@ function asgSection(){
   const honoree = (label, raw, y) => { if(!raw || raw==='N/A') return '';
     const who = awPeople(raw); if(who.length>1) return awShared({label, names:who, year:y});
     const teams = [...new Set(who.flatMap(n=>asgTeamsFor(n,y).slice(0,1)))];
-    return awCard({label, faces:awFaces(who), win:plink(raw), team:teams.map(f=>`${awLogo(f,y,'tlogo-mini')}${histTeamLink(f,y)}`).join(' / '), tint:awTint(teams,y)});
+    return awCard({label, faces:awFaces(who, y), win:plink(raw), team:teams.map(f=>`${awLogo(f,y,'tlogo-mini')}${histTeamLink(f,y)}`).join(' / '), tint:awTint(teams,y)});
   };
   const blocks=yrs.map(y=>{
     const a=ASG[y], gid=boxFor(y);
     const row = p => { const n = awKey(p), cap = /\(c\)/i.test(p), disp = p.replace(/\s*\(c\)\s*/ig,'').trim();
-      return `<li>${llHead(n)}<span class="asn">${P[n]?`<button class="pname" data-p="${esc(n)}">${esc(disp)}</button>`:esc(disp)}${cap?' <span class="cap">C</span>':''}</span>${teamLogos(n,y)}</li>`; };
+      return `<li>${llHead(n, y)}<span class="asn">${P[n]?`<button class="pname" data-p="${esc(n)}">${esc(disp)}</button>`:esc(disp)}${cap?' <span class="cap">C</span>':''}</span>${teamLogos(n,y)}</li>`; };
     const squad = (q,i) => `<section class="assquad s${i}"><h5>${awDivLogo(q.name)}<span>${esc(q.name)}</span><small>${q.players.length||''}</small></h5><ol>${q.players.map(row).join('')||'<li class="mut">No roster on record</li>'}</ol></section>`;
     const box = gid ? `<button class="pname" data-g="${gid}">${GAMES[gid].noBox?'Final score':'Box score'} →</button>` : '';
     const won = a.squads.find(q=>(a.winner||'').startsWith(q.name));
@@ -10434,7 +10448,7 @@ function seriesAwardsSection(){
       return `<li><span class="wkvs">${club(a,y)}<i>vs</i>${club(b,y)}</span><div class="wkwho">${plink(x.player)||'—'}
         ${stats?`<small>${stats}</small>`:''}</div>${key?`<a class="wkgo" href="#/series/${y}/${key}" aria-label="Series stats and box scores">→</a>`:''}</li>`; }).join('');
     return `<article class="wkcard"${awTint(teams,y)}><h5>Week ${wk}</h5>
-      <div class="wkstar">${star.length ? awFaces(star) : `<div class="awfaces team">${TROPHY}</div>`}
+      <div class="wkstar">${star.length ? awFaces(star, y) : `<div class="awfaces team">${TROPHY}</div>`}
         <div><span class="awname">Player of the Week</span><div class="awwin">${w.potw?plink(w.potw):'—'}</div>
         <div class="awteam">${teams[0]?`${awLogo(teams[0],y,'tlogo-mini')}${histTeamLink(teams[0],y)}`:''}</div></div></div>
       <p class="wkline">${line(weekly)}</p>
@@ -10532,7 +10546,7 @@ function awardsSection(){
   };
   const faces = (r,y) => {
     const who = people(r).filter(n=>P[n]);
-    if(who.length) return `<div class="awfaces n${Math.min(3,who.length)}">${who.slice(0,3).map(llHead).join('')}</div>`;
+    if(who.length) return `<div class="awfaces n${Math.min(3,who.length)}">${who.slice(0,3).map(n=>llHead(n, y)).join('')}</div>`;
     const logos = clubs(r,y).slice(0,2).map(f=>awLogo(f,y,'awlogo')).join('');
     return `<div class="awfaces team">${logos || TROPHY}</div>`;
   };
@@ -10546,7 +10560,7 @@ function awardsSection(){
     const teamHTML = list => list.map(f=>`${awLogo(f,y,'tlogo-mini')}${histTeamLink(f,y)}`).join(' / ');
     const person = (face, win, team, extra, tint) => `<div class="awper"${tint||''}>${face}<div><div class="awwin">${win}</div>${team||extra?`<small>${team}${extra?`<span>${esc(extra)}</span>`:''}</small>`:''}</div></div>`;
     const who = names.length
-      ? names.map((n,i)=>person(llHead(n), P[n]?`<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`:esc(n), teamHTML(clubOf(n,i)), own?parts[i]:'', awTint(clubOf(n,i),y))).join('')
+      ? names.map((n,i)=>person(llHead(n, y), P[n]?`<button class="pname" data-p="${esc(n)}">${esc(n)}</button>`:esc(n), teamHTML(clubOf(n,i)), own?parts[i]:'', awTint(clubOf(n,i),y))).join('')
       : person(`<span class="awteamface">${listed.slice(0,2).map(f=>awLogo(f,y,'awlogo')).join('') || TROPHY}</span>`, winnerHTML(r), tnick(r.team,y), '');
     const data = (names.length===1 ? awStats(r.award, names[0], y) : '') || (r.note && !own ? `<p>${esc(r.note)}</p>` : '');
     return `<div class="awrow"${awEdge(shared ? names.map((n,i)=>clubOf(n,i)[0]) : listed, y)}><span class="awname">${esc(label)}</span><div class="awwho">${who}</div><div class="awdata">${data}</div></div>`;
@@ -10585,7 +10599,7 @@ function nwlaAwardsSection(){
      the award is for (all of them for a rookie) */
   const person = (label, name, team, y, kind) => { const n = awKey(name), f = fulls(team);
     const data = (kind ? [kind] : ['bat','pit','fld']).map(k=>awStats('', n, y, k)).join('');
-    return row(label, `<div class="awper">${llHead(n)}<div><div class="awwin">${plink(name)}</div>
+    return row(label, `<div class="awper">${llHead(n, y)}<div><div class="awwin">${plink(name)}</div>
       <small>${f.map(t=>`${awLogo(t,y,'tlogo-mini')}${histTeamLink(t,y)}`).join(' / ')}</small></div></div>`, data, f, y); };
   const section = (title, rows) => rows ? `<h5>${title}</h5><div class="awlist byaward">${rows}</div>` : '';
   const blocks = yrs.map(y=>`<div class="awyear" id="aw-${y}">${awHead(y)}
@@ -10847,6 +10861,7 @@ function renderTeamRecords(name){
   const t = TEAMS[name];
   if(!t){ location.hash='#/t/'+encodeURIComponent(name); return; }
   llistPhotos = true;
+  llistYear = null;
   setTeamVars(name, null);
   const logoFor = y => teamLogoForYear(name, y);
   const curLogo = logoFor(t.lastYear);
@@ -10872,7 +10887,7 @@ function renderTeamRecords(name){
     if(o.minG) a = a.filter(x=>x.s.G_bat>=o.minG);
     if(o.minO) a = a.filter(x=>x.s.IPouts>=o.minO);
     const dir = o.dir||1;
-    const items = a.map(x=>({n:x.n, v:f(x.s, x), tm:sub(x), logo:logoFor(x.y || x.yrs[x.yrs.length-1])}))
+    const items = a.map(x=>({n:x.n, y:x.y, v:f(x.s, x), tm:sub(x), logo:logoFor(x.y || x.yrs[x.yrs.length-1])}))
       .filter(x=>isFinite(x.v) && (o.zero||x.v!==0)).sort((p,q)=>dir*(q.v-p.v)).slice(0,10);
     return items.length ? llist(title, items, fmt, dir<0) : '';
   };
@@ -10923,7 +10938,7 @@ function renderTeamRecords(name){
   const gameSets = () => {
     const {bats, pits} = gamePools();
     const L = (pool, title, f, fmt) => {
-      const items = pool.map(x=>({n:x.n, v:f(x.s), logo:logoFor(x.y),
+      const items = pool.map(x=>({n:x.n, y:x.y, v:f(x.s), logo:logoFor(x.y),
         tm:`${x.date}${x.po?' · playoffs':''} · vs ${esc(histNick(x.opp, x.y))}`,
         tmh:`<button class="pname" data-g="${x.gid}">${esc(x.date)}</button>${x.po?' · playoffs':''} · vs ${esc(histNick(x.opp, x.y))}`}))
         .filter(x=>x.v>0).sort((p,q)=>q.v-p.v).slice(0,10);
@@ -10993,7 +11008,7 @@ function renderTeamRecords(name){
     const dir = o.dir||1;
     const best = pool.filter(x=>(!o.minPA||x.s.PA>=o.minPA) && (!o.minO||x.s.IPouts>=o.minO))
       .map(x=>({x, v:f(x.s)})).filter(a=>isFinite(a.v) && (o.zero||a.v!==0)).sort((p,q)=>dir*(q.v-p.v))[0];
-    return best ? {n:best.x.n, label, shown:fmt(best.v), sub:sub(best.x)} : null;
+    return best ? {n:best.x.n, y:best.x.y, label, shown:fmt(best.v), sub:sub(best.x)} : null;
   };
   /* one card per headline record; the same player can appear on several */
   const marquee = () => {
@@ -11011,8 +11026,8 @@ function renderTeamRecords(name){
     return cardRow(marks, career?'Franchise':'Season');
   };
   const cardRow = (marks, kind) => marks.length ? `<div class="trmq">${marks.map(c=>{
-    const pl = P[c.n];
-    return `<div class="trcard">${pl&&pl.photo?`<img loading="lazy" decoding="async" class="trface" src="${pl.photo}" alt="">`:`<span class="trface trblank">${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}
+    const face = headSrc(c.n, c.y, name);
+    return `<div class="trcard">${face?`<img loading="lazy" decoding="async" class="trface" src="${face}" alt="">`:`<span class="trface trblank">${esc(c.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`}
       <span class="trlab">${kind} ${c.label} record</span>
       <b class="trnum">${c.shown}</b>
       <button class="pname" data-p="${esc(c.n)}">${esc(c.n)}</button>
@@ -11026,7 +11041,7 @@ function renderTeamRecords(name){
       pool.forEach(x=>{ const v=f(x.s); if(v>best){ best=v; hits=[x]; } else if(v===best && v>0) hits.push(x); });
       if(!hits.length) return null;
       const x = hits.slice().sort((a,b)=>a.date.localeCompare(b.date))[0], more = hits.length-1;
-      return {n:x.n, label, shown:fmt(best), sub:`<button class="pname" data-g="${x.gid}">${esc(x.date)}</button> vs ${esc(histNick(x.opp, x.y))}${more?`<br>tied ${more} more time${more>1?'s':''}`:''}`};
+      return {n:x.n, y:x.y, label, shown:fmt(best), sub:`<button class="pname" data-g="${x.gid}">${esc(x.date)}</button> vs ${esc(histNick(x.opp, x.y))}${more?`<br>tied ${more} more time${more>1?'s':''}`:''}`};
     };
     return cardRow([
       mark(bats, 'HR', s=>s.hr, v=>v), mark(bats, 'Hits', s=>s.h, v=>v), mark(bats, 'RBI', s=>s.rbi, v=>v),
@@ -11351,15 +11366,15 @@ function bvBox(name, batRows, pitRows, side){
    so they land on the top row. `extra` is for rostered players who
    didn't record any stats (didn't play), so they'd otherwise be
    invisible here — added with no stats to derive from anyway. */
-function bvRosterGrid(bat, pit, extra){
+function bvRosterGrid(bat, pit, extra, yr){
   const names = [...new Set([...bat.map(r=>r.name), ...pit.map(r=>r.name), ...(extra||[])])];
   const ld = LEADERSHIP['Brookside Beavers'];
   const leaders = ld ? [ld.captain, ...(ld.coCaptains||[]).map(c=>c.name)] : [];
   const ordered = [...leaders.filter(n=>names.includes(n)), ...names.filter(n=>!leaders.includes(n))];
   const cards = ordered.map(name=>{
-    const pl = P[name];
-    const photo = pl && pl.photo
-      ? `<img loading="lazy" decoding="async" class="officephoto" src="${pl.photo}" alt="">`
+    const face = headSrc(name, yr);
+    const photo = face
+      ? `<img loading="lazy" decoding="async" class="officephoto" src="${face}" alt="">`
       : `<span class="officephoto officephoto-blank"></span>`;
     return `<div class="officecard">
       ${photo}
@@ -11424,15 +11439,15 @@ const BV_PIT_KEYS = ['G','GS','IPouts','pH','pR','ER','pBB','pK','W','L','SV'];
 /* shared by both the all-tournament overview and each tournament's own page —
    no OPS+ here — the Beavers' NWLA tournament games have no BWB league-year
    context to normalize against, so every row would just show '—' */
-const bvBatCols = () => [
-  {l:'Player',lft:1,f:d=>`<span class="plcell">${llHead(d.name)}${bvName(d.name)}</span>`},
+const bvBatCols = yr => [
+  {l:'Player',lft:1,f:d=>`<span class="plcell">${llHead(d.name, yr)}${bvName(d.name)}</span>`},
   {l:'G',f:d=>d.G},{l:'PA',f:d=>d.PA},{l:'AB',f:d=>d.AB},{l:'R',f:d=>d.R},{l:'H',f:d=>d.H},
   {l:'2B',f:d=>d['2B']},{l:'3B',f:d=>d['3B']},{l:'HR',f:d=>d.HR},{l:'RBI',f:d=>d.RBI},
   {l:'BB',f:d=>d.BB},{l:'K',f:d=>d.K},
   {l:'AVG',m:1,f:d=>rate(avg(d))},{l:'OBP',m:1,f:d=>rate(obp(d))},
   {l:'SLG',m:1,f:d=>rate(slg(d))},{l:'OPS',m:1,f:d=>rate(ops(d))}];
-const bvPitCols = () => [
-  {l:'Player',lft:1,f:d=>`<span class="plcell">${llHead(d.name)}${bvName(d.name)}</span>`},
+const bvPitCols = yr => [
+  {l:'Player',lft:1,f:d=>`<span class="plcell">${llHead(d.name, yr)}${bvName(d.name)}</span>`},
   {l:'G',f:d=>d.G},{l:'GS',f:d=>d.GS},{l:'IP',m:1,f:d=>ipStr(d.IPouts)},{l:'W',f:d=>d.W},{l:'L',f:d=>d.L},
   {l:'SV',f:d=>d.SV},{l:'H',f:d=>d.pH},{l:'R',f:d=>d.pR},{l:'ER',f:d=>d.ER},
   {l:'BB',f:d=>d.pBB},{l:'K',f:d=>d.pK},
@@ -11547,11 +11562,11 @@ function renderBeaverTournament(dateKey){
     ${overview}
     ${t.photo?`<img loading="lazy" decoding="async" class="champphoto" src="${t.photo}" alt="Brookside Beavers — ${esc(bvTournamentLabel(t))}"${t.photoW?` style="aspect-ratio:${t.photoW}/${t.photoH}"`:''}>`:''}
     <h3 class="hsub">Roster</h3>
-    ${bvRosterGrid(bat, pit, t.extraRoster)}
+    ${bvRosterGrid(bat, pit, t.extraRoster, (t.meta.date||'').slice(0,4))}
     <h3 class="hsub">Batting</h3>
-    ${statTable('', bvBatCols(), bat, {...bTot, name:'Total'}, 'Total', '', true)}
+    ${statTable('', bvBatCols((t.meta.date||'').slice(0,4)), bat, {...bTot, name:'Total'}, 'Total', '', true)}
     <h3 class="hsub">Pitching</h3>
-    ${statTable('', bvPitCols(), pit, {...pTot, name:'Total'}, 'Total', '', true)}
+    ${statTable('', bvPitCols((t.meta.date||'').slice(0,4)), pit, {...pTot, name:'Total'}, 'Total', '', true)}
     ${phases.map(p=>`<h3 class="hsub">${esc(p.name)}</h3><div class="game-cards">${p.gs.map(bvGameCard).join('')}</div>`).join('')}
     <p class="note">Click a game for its full two-sided box score. Games run 3–5 innings, so team
       <b>ERA</b> and <b>K/3</b> above are per 3 IP; every run is charged as earned.</p>`;
@@ -12249,7 +12264,7 @@ function statpadRowHTML(puzzle, ri){
     const tier = statpadTier(pct, isBest);
     rowStyle = ` style="--tier:${tier.color}"`;
     tierClass = ' tiered';
-    bodyHTML = `<div class="spval">${P[ans.name]&&P[ans.name].photo?`<img class="spphoto" src="${P[ans.name].photo}" alt="">`:''}<button class="pname" data-p="${esc(ans.name)}">${esc(ans.name)}</button>
+    bodyHTML = `<div class="spval">${headSrc(ans.name, ans.year)?`<img class="spphoto" src="${headSrc(ans.name, ans.year)}" alt="">`:''}<button class="pname" data-p="${esc(ans.name)}">${esc(ans.name)}</button>
       <span class="spyear">${ans.year}</span><b class="spscore" style="color:${tier.color}">${ans.value} ${esc(meta.label)}</b></div>
       <div class="sptierrow"><span class="sptier" style="color:${tier.color}">${tier.name}</span>${pct!=null?
         `<span class="sppct">${ORDINAL_TH(pct)} percentile of every valid answer</span>`:''}</div>
@@ -12698,14 +12713,14 @@ function b0LineSummary(line){
   if(line.IPouts>0) parts.push(`${wl(line)}, ${two(era(line))} ERA · ${line.pK} K`);
   return parts.join(' — ');
 }
-function b0PlayerRow(pick, alreadyPicked){
+function b0PlayerRow(pick, alreadyPicked, year){
   const isPitcher = pick.line.IPouts>0;
   const statsHTML = b0ShowStats ? `<span class="b0stats">${b0LineSummary(pick.line)}</span>` : '';
   const actionHTML = alreadyPicked
     ? '<span class="pmeta">Already on your team</span>'
     : `<button type="button" class="b0draft" data-name="${esc(pick.name)}">Draft</button>`;
   return `<li class="b0row${alreadyPicked?' taken':''}">
-    ${P[pick.name]&&P[pick.name].photo?`<img loading="lazy" class="b0mini" src="${P[pick.name].photo}" alt="">`:'<span class="b0mini"></span>'}
+    ${headSrc(pick.name, year)?`<img loading="lazy" class="b0mini" src="${headSrc(pick.name, year)}" alt="">`:'<span class="b0mini"></span>'}
     <button class="pname" data-p="${esc(pick.name)}">${esc(pick.name)}</button>
     ${isPitcher&&b0ShowStats?'<span class="gtag">P</span>':''}
     ${statsHTML}${actionHTML}</li>`;
@@ -12730,7 +12745,7 @@ function b0RosterHTML(puzzle){
     if(!p) return `<div class="b0slot${i===puzzle.picks.length?' next':''}"><i>${i+1}</i><span>${i===puzzle.picks.length?'On the clock':'Open'}</span></div>`;
     const logo = teamLogoForYear(p.team, p.year);
     return `<div class="b0slot full">${puzzle.pitchers.includes(p.name)?'<em>P</em>':''}
-      ${P[p.name].photo?`<img class="b0face" src="${P[p.name].photo}" alt="">`:`<i>${esc(p.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>`}
+      ${headSrc(p.name, p.year, p.team)?`<img class="b0face" src="${headSrc(p.name, p.year, p.team)}" alt="">`:`<i>${esc(p.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</i>`}
       <button class="pname" data-p="${esc(p.name)}">${esc(p.name)}</button>
       <span>${logo?logoIcon(logo,''):''}${p.year} ${esc(histNick(p.team, p.year))}</span>
       ${!puzzle.locked && i===puzzle.picks.length-1 ? '<button type="button" class="b0remove" id="b0Undo">Undo</button>' : ''}</div>`;
@@ -12773,7 +12788,7 @@ function renderB0(){
   } else if(!draftDone && round){
     const yrs = TEAMS[round.team].years||[];
     const logo = teamLogoForYear(round.team, round.year<=yrs[yrs.length-1] ? round.year : yrs[yrs.length-1]);
-    const poolHTML = round.roster.map(p=>b0PlayerRow(p, pickedNames.has(p.name))).join('');
+    const poolHTML = round.roster.map(p=>b0PlayerRow(p, pickedNames.has(p.name), round.year)).join('');
     bodyHTML = `<div class="b0team">${logo?`<img loading="lazy" decoding="async" class="b0logo" src="${logo}" alt="">`:''}
         <div><h3 class="hsub" style="margin:0">${esc(TEAMS[round.team].nick||round.team)} · ${round.year}
           ${round.isPitcherRound?'<span class="b0pround">Pitcher Round</span>':''}</h3>
@@ -12986,7 +13001,7 @@ function svpRankTable(year, mode){
     ${metrics.map(([lab],i)=>`<th class="sortcol" data-svps="${i}">${lab}${arrow(i)}</th>`).join('')}</tr>`;
   const body = rows.map(r=>{
     const d = r.e.row;
-    return `<tr><td class="lft"><span class="plcell">${llHead(r.e.name)}<button class="pname" data-p="${esc(r.e.name)}">${esc(r.e.name)}</button></span></td>
+    return `<tr><td class="lft"><span class="plcell">${llHead(r.e.name, r.e.row.year)}<button class="pname" data-p="${esc(r.e.name)}">${esc(r.e.name)}</button></span></td>
       <td class="lft svptm">${svpTeamCell(d)}</td>
       ${mode==='bat' ? `<td>${d.G_bat}</td><td>${d.PA}</td>` : `<td>${d.G_pit}</td><td class="mono">${ipStr(d.IPouts)}</td>`}
       ${r.cells.map(c=>`<td class="svpc">${svpPill(c.p)}<span class="svpv">${c.txt}</span></td>`).join('')}</tr>`;
@@ -13173,10 +13188,10 @@ function svpCompsTable(mode, year){
   const head = r=>{ const v = hm[1](r); return isFinite(v)?hm[2](v):'—'; };
   const body = rows.map(e=>{
     const comps = svpCompsFor(e, list, 3).map(({o,sim})=>{
-      return `<td class="svpcc"><span class="plcell">${llHead(o.name)}<button class="pname" data-p="${esc(o.name)}">${esc(o.name)}</button></span> <span class="azm">’${String(o.year).slice(2)}</span>
+      return `<td class="svpcc"><span class="plcell">${llHead(o.name, o.year)}<button class="pname" data-p="${esc(o.name)}">${esc(o.name)}</button></span> <span class="azm">’${String(o.year).slice(2)}</span>
         <span class="svpv">${sim.toFixed(0)}% match</span></td>`;
     }).join('');
-    return `<tr><td class="lft"><span class="plcell">${llHead(e.name)}<button class="pname" data-p="${esc(e.name)}">${esc(e.name)}</button></span></td>
+    return `<tr><td class="lft"><span class="plcell">${llHead(e.name, year)}<button class="pname" data-p="${esc(e.name)}">${esc(e.name)}</button></span></td>
       <td class="lft svptm">${svpTeamCell(e.row)}</td><td class="mono">${head(e.row)}</td>
       ${comps}</tr>`;
   }).join('');
@@ -13439,7 +13454,7 @@ function svpSearchResults(){
     ${cols.map(c=>`<th class="sortcol" data-srs="${esc(c.lab)}">${esc(c.lab)}${arrow(c.lab)}</th>`).join('')}</tr>`;
   const body = shown.map(r=>{
     const d = r.row;
-    return `<tr><td class="lft"><span class="plcell">${llHead(r.name)}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button></span></td><td class="lft">${r.year}</td>
+    return `<tr><td class="lft"><span class="plcell">${llHead(r.name, r.year)}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button></span></td><td class="lft">${r.year}</td>
       <td class="lft svptm">${svpTeamCell(d)}</td>
       ${mode==='bat' ? `<td>${d.G_bat}</td><td>${d.PA}</td>` : `<td>${d.G_pit}</td><td class="mono">${ipStr(d.IPouts)}</td>`}
       ${cols.map(c=>{ const v = c.fn(d); return `<td class="mono">${isFinite(v)?c.fmt(v):'—'}</td>`; }).join('')}</tr>`;
@@ -14345,7 +14360,7 @@ function renderSavantPizza(){
   else {
     const rows = metrics.map((m,i)=>`<tr><td class="lft">${esc(m[0])}</td><td>${svpPill(A.pcts[i].p)}</td><td class="mono">${A.pcts[i].txt}</td>
       ${B?`<td>${svpPill(B.pcts[i].p)}</td><td class="mono">${B.pcts[i].txt}</td>`:''}</tr>`).join('');
-    body = `<div class="pz-legend"><span><i class="sw a"></i>${llHead(A.name)}<b>${esc(A.name)}</b> ${A.year}${A.qual?'':' (est., unqualified)'}</span>${B?`<span><i class="sw b"></i>${llHead(B.name)}<b>${esc(B.name)}</b> ${B.year}${B.qual?'':' (est., unqualified)'}</span>`:''}</div>
+    body = `<div class="pz-legend"><span><i class="sw a"></i>${llHead(A.name, A.year)}<b>${esc(A.name)}</b> ${A.year}${A.qual?'':' (est., unqualified)'}</span>${B?`<span><i class="sw b"></i>${llHead(B.name, B.year)}<b>${esc(B.name)}</b> ${B.year}${B.qual?'':' (est., unqualified)'}</span>`:''}</div>
       ${svpPizzaSVG(metrics, A, B)}
       <div class="tscroll"><table class="detail svptable"><thead><tr><th class="lft">Stat</th><th colspan="2">${esc(A.name)} ${A.year}</th>${B?`<th colspan="2">${esc(B.name)} ${B.year}</th>`:''}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }
@@ -14684,7 +14699,7 @@ function svpRankPanelInner(){
   const body = rows.map((r,i)=>{
     const d = r.e.row;
     return `<tr><td class="svrknum">${i+1}</td>
-      <td class="lft"><span class="plcell">${llHead(r.e.name)}<button class="pname" data-p="${esc(r.e.name)}">${esc(r.e.name)}</button></span></td>
+      <td class="lft"><span class="plcell">${llHead(r.e.name, r.e.row.year)}<button class="pname" data-p="${esc(r.e.name)}">${esc(r.e.name)}</button></span></td>
       <td class="lft svptm">${svpTeamCell(d)}</td>
       ${mode==='bat' ? `<td class="svrkx">${d.G_bat}</td><td class="svrkx">${d.PA}</td>` : `<td class="svrkx">${d.G_pit}</td><td class="mono svrkx">${ipStr(d.IPouts)}</td>`}
       <td class="svpc">${svpPill(svPct(field, r.v, m.low))}<span class="svpv">${m.fmt(r.v)}</span></td></tr>`;
@@ -15097,7 +15112,7 @@ function renderSavantGains(){
     const row = x => { const a = x.rows[0], b = x.rows[x.rows.length-1], t = sumRows(x.rows.map(g=>g.row)), ya = a.date.slice(0,4), yb = b.date.slice(0,4);
       const dates = a.date===b.date ? fd(a.date,1) : ya===yb ? `${fd(a.date)} – ${fd(b.date,1)}` : `${fd(a.date,1)} – ${fd(b.date,1)}`;
       const line = cdef.kind==='bat' ? `${t.H}-for-${t.AB} (${rate(avg(t))}) · ${t.HR} HR · ${t.RBI} RBI` : `${ipStr(t.IPouts)} IP · ${t.ER} ER · ${t.pK} K · ${t.pBB} BB`;
-      return `<tr><td class="lft" data-v="${esc(nameLast(x.n))}">${bxName(x.n)}</td><td data-v="${x.len}"><button class="glg glg3" data-rk="${GLR.push(x)-1}" aria-expanded="false" title="Show the games in this streak"><span class="glg-n glrun">${x.len}</span></button></td><td class="lft" data-v="${a.date}">${dates}</td><td data-v="${x.active?1:0}">${x.active?`<span class="gltag ${svpGL.actW?'glup':'gldn'}">● Active</span>`:''}</td><td class="lft mono">${line}</td></tr>`; };
+      return `<tr><td class="lft" data-v="${esc(nameLast(x.n))}">${bxName(x.n, '', x.rows[x.rows.length-1].date.slice(0,4))}</td><td data-v="${x.len}"><button class="glg glg3" data-rk="${GLR.push(x)-1}" aria-expanded="false" title="Show the games in this streak"><span class="glg-n glrun">${x.len}</span></button></td><td class="lft" data-v="${a.date}">${dates}</td><td data-v="${x.active?1:0}">${x.active?`<span class="gltag ${svpGL.actW?'glup':'gldn'}">● Active</span>`:''}</td><td class="lft mono">${line}</td></tr>`; };
     const head = `<tr><th class="lft">Player</th><th title="Games in a row">Games</th><th class="lft">Dates</th><th title="Still going after the player's latest game">Status</th><th class="lft">During the streak</th></tr>`;
     const tbl = rs => `<div class="tscroll"><table class="detail sortable glt glfix"><colgroup><col style="width:26%"><col style="width:9%"><col style="width:23%"><col style="width:11%"><col style="width:31%"></colgroup><thead>${head}</thead><tbody>${rs.map(row).join('') || empty(5)}</tbody></table></div>`;
     const byLen = (p, q) => q.len-p.len || q.rows[q.rows.length-1].date.localeCompare(p.rows[p.rows.length-1].date);
@@ -15106,7 +15121,7 @@ function renderSavantGains(){
     const row2 = (x, dn) => { const a = x.rows[0], b = x.rows[x.rows.length-1], t = sumRows(x.rows.map(g=>g.row)), ya = a.date.slice(0,4), yb = b.date.slice(0,4);
       const sd = d => glDate(d)+" ’"+d.slice(2,4), dates = a.date===b.date ? sd(a.date) : `${sd(a.date)} – ${sd(b.date)}`;
       const line = cdef.kind==='bat' ? `${t.H}-for-${t.AB}` : `${ipStr(t.IPouts)} IP · ${t.pK} K`;
-      return `<tr><td class="lft" data-v="${esc(nameLast(x.n))}">${bxName(x.n)}</td><td data-v="${x.len}"><button class="glg glg3" data-rk="${GLR.push(x)-1}" aria-expanded="false" title="Show the games in this streak"><span class="glg-n glrun">${x.len}</span></button>${x.active?` <span class="${dn?'gldn':'glup'}" title="Still going">●</span>`:''}</td><td class="lft" data-v="${a.date}">${dates}</td><td class="lft mono">${line}</td></tr>`; };
+      return `<tr><td class="lft" data-v="${esc(nameLast(x.n))}">${bxName(x.n, '', x.rows[x.rows.length-1].date.slice(0,4))}</td><td data-v="${x.len}"><button class="glg glg3" data-rk="${GLR.push(x)-1}" aria-expanded="false" title="Show the games in this streak"><span class="glg-n glrun">${x.len}</span></button>${x.active?` <span class="${dn?'gldn':'glup'}" title="Still going">●</span>`:''}</td><td class="lft" data-v="${a.date}">${dates}</td><td class="lft mono">${line}</td></tr>`; };
     const head2 = `<tr><th class="lft">Player</th><th title="Games in a row">Games</th><th class="lft">Dates</th><th class="lft">Totals</th></tr>`;
     const tbl2 = (rs, dn) => `<div class="tscroll"><table class="detail sortable glt glfix2"><thead>${head2}</thead><tbody>${rs.map(x=>row2(x,dn)).join('') || empty(4)}</tbody></table></div>`;
     const cnt = (all, shown) => `${all.length} found${all.length>shown.length?', top '+shown.length+' shown':''}`;
@@ -15596,7 +15611,7 @@ function renderSavantGS(){
     const f2 = v => gsNum(Math.round(v*100)/100).replace(/(\.[0-9])$/,'$10');
     body = `${typeChips}<div class="tscroll"><table class="detail svptable svgs"><thead><tr><th>#</th><th class="lft">Player</th><th class="lft svptm gsx">Team</th>${bySeason?'<th>Season</th>':''}<th>G</th>
       ${asTotal ? '<th class="gsx" title="Average per game">Avg</th><th class="gsx">Best game</th><th>Total</th>' : '<th class="gsx">Total</th><th class="gsx">Best game</th><th title="Average Game Score per game, with small samples eased toward average">Average</th>'}</tr></thead><tbody>
-      ${list.map((r,i)=>`<tr><td class="mono">${i+1}</td><td class="lft"><span class="plcell">${llHead(r.n)}<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></span></td>
+      ${list.map((r,i)=>`<tr><td class="mono">${i+1}</td><td class="lft"><span class="plcell">${llHead(r.n, r.y || (r.rows.every(x=>x.y===r.ty) ? r.ty : null))}<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></span></td>
         <td class="lft svptm gsx"><span class="tmcell">${logoIcon(teamLogoForYear(r.team, r.ty), '', 'llogo')}<button class="pname" data-t="${esc(r.team)}">${esc(histNick(r.team, r.ty))}</button></span></td>
         ${bySeason?`<td class="mono">${r.y}</td>`:''}<td class="mono">${r.g}</td>
         ${asTotal ? `<td class="mono gsx">${f2(r.raw)}</td><td class="mono gsx">${gsNum(val(r.best))}</td><td class="mono b">${gsNum(Math.round(r.tot*10)/10)}${gsPlus}</td>`
@@ -15607,7 +15622,7 @@ function renderSavantGS(){
     const top = inPhase.filter(yearOk).sort((a,b)=>b[key]-a[key] || b.v-a.v).slice(0,25);
     body = `${typeChips}
       <div class="tscroll"><table class="detail svptable svgs"><thead><tr><th>#</th><th class="lft">Player</th><th class="lft svptm gsx">Team</th><th class="lft gsx">Game</th><th class="gsx">Hit</th><th class="gsx">Pit</th><th class="gsx">Fld</th><th>Game Score</th></tr></thead><tbody>
-      ${top.map((r,i)=>`<tr><td class="mono">${i+1}</td><td class="lft"><span class="plcell">${llHead(r.n)}<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></span></td>
+      ${top.map((r,i)=>`<tr><td class="mono">${i+1}</td><td class="lft"><span class="plcell">${llHead(r.n, r.y)}<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></span></td>
         <td class="lft svptm gsx">${teamCell(r)}</td><td class="lft gsx" data-v="${r.date.replace(/-/g,'')}">${gameCell(r)}</td><td class="mono gsx">${gsSigned(r.hit)}</td><td class="mono gsx">${gsSigned(r.pit)}</td><td class="mono gsx">${gsSigned(r.fld)}</td><td class="mono b">${gsNum(r.v)}${gsPlus}</td></tr>${gsDetRow(r)}`).join('')}
       </tbody></table></div>`;
   } else {
@@ -15720,7 +15735,7 @@ function renderSavantWAR(){
     list = list.filter(r=>svpWAR.type==='total' || (svpWAR.type==='hit' ? r.pa : r.outs)).sort((a,b)=>b[key]-a[key]).slice(0,50);
     const span = o => { const lo = Math.min(...o.ys), hi = Math.max(...o.ys); return lo===hi ? String(lo) : lo+'–'+hi; };
     body = `${typeChips}<div class="tscroll"><table class="detail svptable svgs"><thead><tr><th>#</th><th class="lft">Player</th><th class="lft svptm gsx">Team</th><th>${svpWAR.view==='career'?'Seasons':'Season'}</th>${cellHdr}<th title="Wins above replacement">WAR</th></tr></thead><tbody>
-      ${list.map((r,i)=>`<tr><td class="mono">${i+1}</td><td class="lft"><span class="plcell">${llHead(r.n)}<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></span></td>
+      ${list.map((r,i)=>`<tr><td class="mono">${i+1}</td><td class="lft"><span class="plcell">${llHead(r.n, r.y)}<button class="pname" data-p="${esc(r.n)}">${esc(r.n)}</button></span></td>
         <td class="lft svptm gsx">${svpTeamCell(Object.assign({}, r.row, {teamPartial:false}))}</td><td class="mono" data-v="${r.y||Math.max(...r.ys)}">${svpWAR.view==='career'?span(r):r.y}${r.est?'<span class="pt" title="2016 has no box scores: parts of the line are estimated">*</span>':''}</td>
         <td class="mono gsx">${warSigned(r.hit)}</td><td class="mono gsx">${warSigned(r.pit)}</td><td class="mono gsx">${r.fld?warSigned(r.fld):'—'}</td><td class="mono b" data-v="${r.war.toFixed(3)}">${warNum(r.war)}</td></tr>`).join('')}
       </tbody></table></div>`;
@@ -16029,7 +16044,7 @@ const reCtl = (label, html) => `<div class="rectl"><span class="rectl-l">${label
 const rePanel = (season, rest) => `<div class="repanel">${season||''}${rest&&rest.length ? `<div class="rerow">${rest.join('')}</div>` : ''}</div>`;
 const reYearOk = y => y==='all' || (/^e\d+$/.test(String(y)) && !!SVP_ERAS[+String(y).slice(1)]) || SVP_FULL_YEARS.includes(+y);
 const reTable = (head, rows, extra) => `<div class="tscroll reTall"><table class="detail svptable svgs retab ${extra||''}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
-const rePlayerCell = n => `<td class="lft"><span class="plcell">${llHead(n)}<button class="pname" data-p="${esc(n)}">${esc(n)}</button></span></td>`;
+const rePlayerCell = (n, y) => `<td class="lft"><span class="plcell">${llHead(n, y)}<button class="pname" data-p="${esc(n)}">${esc(n)}</button></span></td>`;
 /* ---- the Graph tab: every hitter or pitcher as a dot, value on the vertical axis ---- */
 const RE_GX = {
   hit:{K:['Strikeout rate','%',true], BB:['Walk rate','%'], HR:['Home run rate','%'], OUT:['Out rate','%',true], PA:['Plate appearances','']},
@@ -16217,7 +16232,7 @@ function renderSavantRE(){
     }
     const list = best ? rows.filter(r=>r.saved>=0).sort((a,b)=>b.saved-a.saved) : rows.filter(r=>r.saved<0).sort((a,b)=>a.saved-b.saved);
     const eraTxt = r => isFinite(era(r.row)) ? two(era(r.row)) : '—';
-    const tr = list.map((r,i)=>`<tr><td class="mono gsx">${i+1}</td>${rePlayerCell(r.name)}<td class="mono">${career ? r.n : r.y}</td><td class="mono">${ipStr(r.row.IPouts)}</td><td class="mono">${r.bf}</td><td class="mono">${eraTxt(r)}</td>
+    const tr = list.map((r,i)=>`<tr><td class="mono gsx">${i+1}</td>${rePlayerCell(r.name, career ? null : r.y)}<td class="mono">${career ? r.n : r.y}</td><td class="mono">${ipStr(r.row.IPouts)}</td><td class="mono">${r.bf}</td><td class="mono">${eraTxt(r)}</td>
       <td class="mono rec" style="${reDiffHeat(r.saved,career?40:15)}">${reSigned(r.saved,1)}</td><td class="mono">${reSigned(r.act,1)}</td></tr>`).join('');
     body = `<h3 class="hsub">${best?'Best · stopped run expectancy':'Worst · failed to stop run expectancy'} <span class="smeta">· ${list.length} ${career?'pitchers':'pitcher seasons'} · ${span}</span></h3>
       ${reTable(`<th class="gsx">#</th><th class="lft">Pitcher</th><th>${career?'Seasons':'Season'}</th><th>IP</th><th>BF</th><th>ERA</th><th>Modeled runs saved</th><th>Runs saved vs league</th>`, tr)}
@@ -16233,7 +16248,7 @@ function renderSavantRE(){
     const rr = rows.length>2 ? (()=>{ const mx = rows.reduce((a,r)=>a+r.runs,0)/rows.length, my = rows.reduce((a,r)=>a+r.wr,0)/rows.length;
       let sxy=0,sxx=0,syy=0; rows.forEach(r=>{ sxy+=(r.runs-mx)*(r.wr-my); sxx+=(r.runs-mx)**2; syy+=(r.wr-my)**2; }); return sxy/Math.sqrt(sxx*syy); })() : NaN;
     const list = best ? rows.filter(r=>r.runs>=0).sort((a,b)=>b.runs-a.runs) : rows.filter(r=>r.runs<0).sort((a,b)=>a.runs-b.runs);
-    const tr = list.map((r,i)=>`<tr><td class="mono gsx">${i+1}</td>${rePlayerCell(r.name)}<td class="mono">${career ? r.n : r.y}</td><td class="mono">${r.pa}</td>
+    const tr = list.map((r,i)=>`<tr><td class="mono gsx">${i+1}</td>${rePlayerCell(r.name, career ? null : r.y)}<td class="mono">${career ? r.n : r.y}</td><td class="mono">${r.pa}</td>
       <td class="mono rec" style="${reDiffHeat(r.runs,career?60:8)}">${reSigned(r.runs,1)}</td><td class="mono">${reSigned(r.wr,1)}</td><td class="mono">${reSigned(r.runs/r.pa*100,1)}</td><td class="mono">${reSigned(r.wr/r.pa*100,1)}</td></tr>`).join('');
     body = `<h3 class="hsub">${best?'Best · above an average hitter':'Worst · below an average hitter'} <span class="smeta">· ${list.length} ${career?'hitters':'hitter seasons'} · ${span}</span></h3>
       ${reTable(`<th class="gsx">#</th><th class="lft">Player</th><th>${career?'Seasons':'Season'}</th><th>PA</th><th>Modeled runs</th><th>wRAA</th><th>Modeled /100 PA</th><th>wRAA /100 PA</th>`, tr)}
@@ -16365,7 +16380,7 @@ function renderSavantClutch(){
     const arr = list.filter(o=>o.a.t.H.n>0 && (bestCl ? o.a.clutch>=0 : o.a.clutch<0)).sort((a,b)=>bestCl ? b.a.clutch-a.a.clutch : a.a.clutch-b.a.clutch);
     const none = list.filter(o=>!o.a.t.H.n).length;
     const hd = (k,lab) => `<th>${lab}</th>`;
-    const tr = arr.map((o,i)=>`<tr><td class="mono gsx">${i+1}</td>${rePlayerCell(o.name)}
+    const tr = arr.map((o,i)=>`<tr><td class="mono gsx">${i+1}</td>${rePlayerCell(o.name, career ? null : o.y)}
         <td class="mono">${career ? o.seasons.size : o.y}</td><td class="mono">${o.a.n}</td><td class="mono">${o.a.t.H.n}</td>
         <td class="mono" data-v="${(o.a.t.H.v/o.a.t.H.n*100).toFixed(2)}">${rate(o.a.t.H)}</td><td class="mono" data-v="${o.a.t.M.n ? (o.a.t.M.v/o.a.t.M.n*100).toFixed(2) : ''}">${rate(o.a.t.M)}</td><td class="mono" data-v="${o.a.t.L.n ? (o.a.t.L.v/o.a.t.L.n*100).toFixed(2) : ''}">${rate(o.a.t.L)}</td>
         <td class="mono rec" style="${reDiffHeat(o.a.clutch, career?12:5)}">${reSigned(o.a.clutch,1)}</td></tr>`).join('');
@@ -16706,7 +16721,7 @@ function renderSavantWeeks(){
     const shown = rows.slice(0, S.show);
     const head = `<tr><th class="lft">#</th><th class="lft">Player</th><th class="lft">Team</th><th class="lft${S.sk==='Week'?' sorted':''}" data-wsk="Week">Week${S.sk==='Week'?`<span class="ar">${S.sd<0?'▼':'▲'}</span>`:''}</th>${cols.map(c=>`<th data-wsk="${esc(c.l)}"${c.l===S.sk?' class="sorted"':''}${c.tip?` title="${esc(c.tip)}"`:''}>${esc(c.l)}${c.l===S.sk?`<span class="ar">${S.sd<0?'▼':'▲'}</span>`:''}</th>`).join('')}</tr>`;
     const body = shown.map((r,i)=>`<tr class="${r.potw?'wkpotw':''}${S.sel===r.name+'|'+r.ord?' wkSel':''}" data-rk="${esc(r.name)}|${r.ord}"><td class="lft mono">${i+1}</td>
-      <td class="lft"><span class="plcell">${llHead(r.name)}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button>${r.potw?POTW_CROWN:''}</span></td>
+      <td class="lft"><span class="plcell">${llHead(r.name, r.year)}<button class="pname" data-p="${esc(r.name)}">${esc(r.name)}</button>${r.potw?POTW_CROWN:''}</span></td>
       <td class="lft"><span class="tmcell">${logoIcon(teamLogoForYear(r.team, r.year), '', 'llogo')}<span>${esc(histNick(r.team, r.year))}</span></span></td>
       <td class="lft"><a class="gtgl" href="#/week/${r.year}/${r.wk}">W${r.wk} ${r.year}</a></td>
       ${cols.map(c=>`<td${c.l===S.sk?' class="wksort"':''}>${esc(String(c.f(r)))}</td>`).join('')}</tr>`).join('');
@@ -17890,6 +17905,7 @@ function route(){
   const h = raw.replace(/#h-[\w-]+$/,'');   // ignore in-page anchor
   ['--tc','--tp','--ts'].forEach(v=>app.style.removeProperty(v)); app.classList.remove('tc-black');  // clear franchise tint
   llistPhotos = false;
+  llistYear = null; bxYear = null;
   dispatch(h);
   if(gsPendingJump){ const f = gsPendingJump; gsPendingJump = null; f(); }
   centerChips();
