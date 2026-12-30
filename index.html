@@ -8746,11 +8746,28 @@ function renderRecords(){
     bySeason('Runs Scored', c=>c.R.RF, v=>v),
     bySeason('Runs per Game', c=>c.R.RF/c.gp, two, {min:9}),
     bySeason('Fewest Runs Allowed per Game', c=>c.R.RA/c.gp, two, {min:9, low:true}),
-    bySeason('Home Runs', c=>c.stats.HR, v=>v, {has:'PA'}),
+  ].join('');
+  const teamBatHTML = [
     bySeason('Batting Average', c=>avg(c.stats), rate, {min:9, has:'PA'}),
+    bySeason('On-Base %', c=>obp(c.stats), rate, {min:9, has:'PA'}),
+    bySeason('Slugging %', c=>slg(c.stats), rate, {min:9, has:'PA'}),
     bySeason('OPS', c=>ops(c.stats), rate, {min:9, has:'PA'}),
+    bySeason('Home Runs', c=>c.stats.HR, v=>v, {has:'PA'}),
+    bySeason('Home Runs per Game', c=>c.stats.HR/c.gp, two, {min:9, has:'PA'}),
+    bySeason('Hits', c=>c.stats.H, v=>v, {has:'PA'}),
+    bySeason('Doubles', c=>c.stats['2B'], v=>v, {has:'PA'}),
+    bySeason('Total Bases', c=>c.stats.TB, v=>v, {has:'PA'}),
+    bySeason('RBI', c=>c.stats.RBI, v=>v, {has:'PA'}),
+    bySeason('Walks', c=>c.stats.BB, v=>v, {has:'PA'}),
+  ].join('');
+  const teamPitHTML = [
     bySeason('ERA', c=>era(c.stats), two, {min:9, has:'IPouts', low:true}),
-    bySeason('Strikeouts (pitching)', c=>c.stats.pK, v=>v, {has:'IPouts'}),
+    bySeason('WHIP', c=>whip(c.stats), two, {min:9, has:'IPouts', low:true}),
+    bySeason('Opponent AVG', c=>oppAvg(c.stats), rate, {min:9, has:'IPouts', low:true}),
+    bySeason('Strikeouts', c=>c.stats.pK, v=>v, {has:'IPouts'}),
+    bySeason('Strikeouts per Game', c=>c.stats.pK/c.gp, two, {min:9, has:'IPouts'}),
+    bySeason('Complete Games', c=>c.stats.CG||NaN, v=>v, {has:'IPouts'}),
+    bySeason('Saves', c=>c.stats.SV||NaN, v=>v, {has:'IPouts'}),
   ].join('');
   /* one line per club per box-scored game (forfeits have no stats and are left out) */
   const clubGames = [];
@@ -8760,17 +8777,28 @@ function renderRecords(){
       if(!TEAMS[me.team]) return;
       const date = new Date(g.date+'T12:00:00').toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'});
       clubGames.push({full:me.team, y, R:me.R, margin:me.R-op.R,
-        H:(me.bat||[]).reduce((a,b)=>a+(b.h||0),0), HR:(me.bat||[]).reduce((a,b)=>a+(b.hr||0),0), K:(me.pit||[]).reduce((a,p)=>a+(p.k||0),0),
+        ...sumRows((me.bat||[]).map(gameBatRow)), phase:g.phase, shutout:op.R===0, K:(me.pit||[]).reduce((a,p)=>a+(p.k||0),0),
         sub:`<button class="pname" data-g="${id}">${esc(date)}</button> ${at} ${esc(histNick(op.team, y))}, ${me.R}–${op.R}`});
     });
   });
+  const shutouts = c => clubGames.filter(g=>g.full===c.full && g.phase==='Regular' && g.shutout && (!c.gp || g.y===c.y)).length;
+  const teamShutHTML = bySeason('Shutouts', c=>shutouts(c)||NaN, v=>v);
+  const teamFldHTML = [
+    bySeason('Fielding %', c=>fld(c.stats), rate, {min:9, has:'PO'}),
+    bySeason('Fewest Errors per Game', c=>(c.stats.E||0)/c.gp, two, {min:9, has:'PO', low:true}),
+    bySeason('Double Plays', c=>c.stats.DP||NaN, v=>v, {has:'PO'}),
+  ].join('');
   const byGame = (title, key) => tList(title, clubGames.filter(c=>c[key]>0).map(c=>({full:c.full, y:c.y, v:c[key], sub:c.sub})), v=>v);
-  const teamGameHTML = [byGame('Runs','R'), byGame('Hits','H'), byGame('Home Runs','HR'), byGame('Strikeouts (pitching)','K'), byGame('Winning Margin','margin')].join('');
+  const teamGameHTML = [byGame('Runs','R'), byGame('Hits','H'), byGame('Home Runs','HR'), byGame('Total Bases','TB'), byGame('RBI','RBI'), byGame('Doubles','2B'), byGame('Walks','BB'), byGame('Strikeouts (pitching)','K'), byGame('Winning Margin','margin')].join('');
   const clubTotals = Object.values(TEAMS).map(t=>{
     const mine = clubSeasons.filter(c=>c.full===t.name);
     if(!mine.length) return null;
     const sum = f => mine.reduce((a,c)=>a+f(c),0), yrs = mine.map(c=>c.y);
-    return {full:t.name, y:Math.max(...yrs), W:sum(c=>c.R.W), L:sum(c=>c.R.L), RF:sum(c=>c.R.RF), HR:sum(c=>c.stats.HR||0), n:mine.length,
+    return {full:t.name, y:Math.max(...yrs), W:sum(c=>c.R.W), L:sum(c=>c.R.L), RF:sum(c=>c.R.RF), RD:sum(c=>c.R.RF-c.R.RA), HR:sum(c=>c.stats.HR||0), n:mine.length,
+      H:sum(c=>c.stats.H||0), RBI:sum(c=>c.stats.RBI||0), K:sum(c=>c.stats.pK||0),
+      SHO:clubGames.filter(g=>g.full===t.name && g.phase==='Regular' && g.shutout).length,
+      PW:t.years.filter(inEra).reduce((a,y)=>a+((((t.seasons[y]||{}).record||{}).Playoffs||{}).W||0),0),
+      PA:t.years.filter(y=>inEra(y) && ((t.seasons[y]||{}).record||{}).Playoffs).length,
       titles:CHAMPS.filter(c=>c.tm===t.name && inEra(c.y)).length,
       sub:`${Math.min(...yrs)}–${Math.max(...yrs)}`};
   }).filter(Boolean);
@@ -8780,9 +8808,16 @@ function renderRecords(){
     allTime('Wins', c=>c.W, v=>v),
     allTime('Winning %', c=>c.W/((c.W+c.L)||1), rate, {min:30}),
     allTime('Championships', c=>c.titles, v=>v),
-    allTime('Runs Scored', c=>c.RF, v=>v),
-    allTime('Home Runs', c=>c.HR, v=>v),
+    allTime('Postseason Appearances', c=>c.PA, v=>v),
+    allTime('Postseason Wins', c=>c.PW, v=>v),
     allTime('Seasons', c=>c.n, v=>v),
+    allTime('Run Differential', c=>c.RD, signed),
+    allTime('Runs Scored', c=>c.RF, v=>v),
+    allTime('Hits', c=>c.H, v=>v),
+    allTime('Home Runs', c=>c.HR, v=>v),
+    allTime('RBI', c=>c.RBI, v=>v),
+    allTime('Strikeouts (pitching)', c=>c.K, v=>v),
+    allTime('Shutouts', c=>c.SHO, v=>v),
   ].join('');
 
   const tabs = [
@@ -8802,8 +8837,12 @@ function renderRecords(){
     </div>`],
     ['team', 'Team', 'Team Records', `<div class="phase">
       <p class="pmeta">Club records, ${eraLabel}. Season and all-time marks are regular season; rate stats need 9+ games
-      (30+ for all-time winning %). Single-game marks come from box scores, 2017 on, regular season and postseason.</p>
+      (30+ for all-time winning %). Single-game marks come from box scores, 2017 on, regular season and postseason.
+      Shutouts are regular season, also from box scores; fielding starts in 2022.</p>
       <h4 class="hsub">Single Season</h4><div class="llgrid">${teamSeasonHTML}</div>
+      <h4 class="hsub">Single Season · Batting</h4><div class="llgrid">${teamBatHTML}</div>
+      <h4 class="hsub">Single Season · Pitching</h4><div class="llgrid">${teamPitHTML}${teamShutHTML}</div>
+      <h4 class="hsub">Single Season · Fielding</h4><div class="llgrid">${teamFldHTML}</div>
       <h4 class="hsub">Single Game</h4><div class="llgrid">${teamGameHTML}</div>
       <h4 class="hsub">All-Time Franchise</h4><div class="llgrid">${teamAllHTML}</div>
     </div>`],
