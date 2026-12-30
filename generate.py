@@ -2600,7 +2600,9 @@ const LOGO_PAD = __LOGOPAD__;
 /* Dated player photos: P[name].photos = [{src, year, team}] holds a player's pictures in an earlier club's jersey.
    photoFor() gives the picture for a season (matching the club when one is named), else the current photo. */
 function photoFor(n, y, team){ const p = P[n]; if(!p) return '';
-  const h = (p.photos||[]).find(x=>+x.year===+y && (!team || !x.team || x.team===team)); return h ? h.src : p.photo; }
+  const ok = x => (!team || !x.team || x.team===team), ph = p.photos||[];
+  /* an exact-year photo wins; a photo can also stand in for other seasons via x.also (e.g. a 2023 jersey photo used for the 2024 title) */
+  const h = ph.find(x=>+x.year===+y && ok(x)) || ph.find(x=>(x.also||[]).map(Number).includes(+y) && ok(x)); return h ? h.src : p.photo; }
 /* profile picture: hovering (or tapping) it opens a row of the player's earlier photos, each tagged with its year */
 function pphotoHTML(pl){
   if(!pl.photo) return '';
