@@ -10192,7 +10192,7 @@ function awStats(award, n, y, want){
     inn:['INN',x=>x.INN,x=>x.INN||0,glove]};
   const bat = ['avg','hr','ops'], pit = ['w','era','k'];
   const mostlyArm = (d.IPouts||0) > (d.PA||0);
-  const keys = want ? {bat, pit, fld:d.TC?['po','a','e']:null}[want] : {'MVP':bat, 'CY Young':pit, 'Reliever of the Year':['sv','era','k'], 'Batting Title':['avg','h','ops'], 'Home Run King':['hr','rbi','ops'],
+  const keys = want ? {bat, pit, fld:d.TC?['po','a','inn']:null}[want] : {'MVP':bat, 'CY Young':pit, 'Reliever of the Year':['sv','era','k'], 'Batting Title':['avg','h','ops'], 'Home Run King':['hr','rbi','ops'],
     'Silver Slugger':bat, 'Golden Hands':d.TC?['po','a','inn']:null, 'Rookie of the Year':mostlyArm?pit:bat, 'Comeback Player of the Year':mostlyArm?pit:bat}[award];
   if(!keys || (keys===pit || keys[0]==='sv' ? !d.IPouts : keys[0]==='po' ? false : !d.PA)) return '';
   const ord = k => k + (k%100>10 && k%100<14 ? 'th' : ['th','st','nd','rd'][k%10] || 'th');
