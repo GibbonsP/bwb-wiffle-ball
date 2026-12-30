@@ -9198,7 +9198,7 @@ function renderAwardsYear(Y){
   const rows = (typeof AWARDS!=='undefined' && AWARDS[Y]) || [];
   if(!rows.length){ app.innerHTML = `<button class="back" id="back">← Home</button><div class="phead"><h2>${Y} BWB Awards</h2></div><p class="note">No awards recorded for ${Y}.</p>`;
     document.getElementById('back').addEventListener('click',()=>{ location.hash='#/'; }); return; }
-  const {reg, pl, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line, post, hitPost, pitPost} = a26Kit(Y);
+  const {reg, pl, ord, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line, post, hitPost, pitPost} = a26Kit(Y);
   const short = t => esc((t||'').replace(/^(Brookside|Shelton|Silver Lake|Harris|Brentwood) /,''));
   const sub = t => `<h4 class="a26sub">${t}</h4>`;
   const teamOf = n => (reg(n)||{}).team || '';
@@ -9275,7 +9275,7 @@ function renderAwardsYear(Y){
 function renderAwards2026(){
   setNav('awards');
   const Y = 2026, K = 'Brookside Kraken';
-  const {reg, pl, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line, post, hitPost, pitPost} = a26Kit(Y);
+  const {reg, pl, ord, rankOf, tiles, iso, opsP, eraP, plus, hit, pit, fpct, times, won, line, post, hitPost, pitPost} = a26Kit(Y);
   const kr = line(K);
   let rw = 0, rl = 0;
   const games = GIDS.map(id=>({id, g:GAMES[id]})).filter(({g})=>g.phase==='Regular' && g.date.startsWith(String(Y)) && (g.away.team===K || g.home.team===K))
