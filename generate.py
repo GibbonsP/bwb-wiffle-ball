@@ -2649,6 +2649,7 @@ function gsDestinations(){
   add('2024 BWB Awards','Page','2024 award winners mvp cy young rookie graphics post','#/awards-2024');
   add('2023 BWB Awards','Page','2023 award winners mvp cy young rookie graphics post','#/awards-2023');
   add('2022 BWB Awards','Page','2022 award winners mvp cy young rookie graphics post','#/awards-2022');
+  add('2021 BWB Awards','Page','2021 award winners mvp cy young rookie graphics post','#/awards-2021');
   add('History','Page','story league history timeline','#/history');
   add('Players','Page','player directory stats batting pitching fielding','#/players');
   add('Teams','Page','franchises team directory','#/teams');
@@ -9255,9 +9256,10 @@ function renderAwardsYear(Y){
     else if(a==='CY Young') body = firstIn(n,[['ERA',era,'pit',true],['strikeouts',x=>x.pK,'arm'],['wins',x=>x.W,'arm']])+pit(n);
     else if(a==='MVP') body = (s.PA ? sub('Hitting')+hit(n) : '')+(s.IPouts ? sub('Pitching')+pit(n) : '');
     else if(a==='Rookie of the Year') body = (s.PA ? sub('Hitting')+hit(n) : '')+(s.IPouts ? sub('Pitching')+pit(n) : '');
+    else if(a==='Golden Hands' && !(s.G_fld>0)) body = r.note ? `<p>${esc(r.note)}</p>` : '';   /* seasons before fielding was tracked have no numbers to show */
     else if(a==='Golden Hands') body = tiles([['G',s.G_fld],['Innings',s.INN,rankOf(n,x=>x.INN,'glv')],['Chances',s.TC,rankOf(n,x=>x.TC,'glv')],['PO',s.PO,rankOf(n,x=>x.PO,'glv')],
       ['A',s.A,rankOf(n,x=>x.A,'glv')],['DP',s.DP,rankOf(n,x=>x.DP,'glv')],['E',s.E],['FLD%',rate(fpct(s)),rankOf(n,fpct,'fld')]]);
-    else if(a==='Comeback Player of the Year') body = comeback(n);
+    else if(a==='Comeback Player of the Year') body = comeback(n) || (r.note ? `<p>${esc(r.note)}</p>` : '')+(s.PA ? sub('Hitting')+hit(n) : '')+(s.IPouts ? sub('Pitching')+pit(n) : '');   /* no prior-year line to compare: show the season and the note */
     else if(a==='Postseason MVP'){ const ps = post(n); body = ps ? (ps.PA ? sub('Hitting')+hitPost(ps,n) : '')+(ps.IPouts ? sub('Pitching')+pitPost(ps,n) : '') : ''; }
     else if(a==='Manager of the Year'){ const t = teamOf(n), prev = line(t, Y-1);
       body = (r.note ? `<p>${esc(r.note)}</p>` : '')+tiles(record(t,Y))+(prev.w+prev.l ? `<p class="note">${Y-1}: ${prev.w}-${prev.l}</p>` : '')+additions(t); }
