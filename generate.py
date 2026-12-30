@@ -1258,17 +1258,18 @@ sup.seed.x{color:var(--clay)}
 .awstats span{display:block;font-size:.62rem;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
 .awstats div.first{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}.awstats div.first span{color:var(--gold)}
 .awlist{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0000000f;margin-bottom:12px}
-.awrow{--tp:#3a4a78;display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:6px 14px;padding:8px 14px 8px 18px;border-bottom:1px solid var(--line);background:var(--edge,linear-gradient(var(--tp),var(--tp))) left/4px 100% no-repeat}.awrow:last-child{border-bottom:0}
-.awlist.byaward .awrow{grid-template-columns:110px minmax(0,1fr) minmax(0,1.3fr)}
+.awrow{--tp:#3a4a78;display:grid;grid-template-columns:150px 210px minmax(0,1fr);align-items:center;gap:6px 14px;padding:8px 14px 8px 18px;border-bottom:1px solid var(--line);background:var(--edge,linear-gradient(var(--tp),var(--tp))) left/4px 100% no-repeat}.awrow:last-child{border-bottom:0}
+.awlist.byaward .awrow{grid-template-columns:90px 210px minmax(0,1fr)}
+@media (min-width:721px) and (max-width:900px){.awrow .awstats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .awper{display:flex;align-items:center;gap:10px;min-width:0;padding:2px 0}.awper>div{min-width:0}
 .awper .lphoto,.awteamface{flex:none;width:36px;height:36px;border-radius:50%}.awper .lphoto{object-fit:cover;object-position:top;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;background:var(--line);box-shadow:0 0 0 2px var(--tp)}
 .awteamface{display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#d9a520}.awteamface .awlogo{width:30px;height:30px;object-fit:contain;background-size:contain;background-repeat:no-repeat;background-position:center;display:inline-block}.awteamface:has(>:nth-child(2)) .awlogo{width:18px;height:18px}
 .awper .awwin{margin:0;font-size:1rem;line-height:1.2}.awper small{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:.74rem;line-height:1.3;color:var(--muted)}.awper small .pname{font:inherit;color:inherit}
 .awdata{min-width:0}.awrow .awstats+.awstats{margin-top:4px}.awdata p{margin:0;font-size:.78rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
-.awrow .awstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.awrow .awstats div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;justify-content:flex-start;text-align:left;border:0;padding:0;background:none}
-.awrow .awstats b{font-size:1.05rem}.awrow .awstats div.first b{color:var(--gold)}
-@media (max-width:720px){.awrow,.awlist.byaward .awrow{grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 12px 9px 16px}.awdata:empty{display:none}}
+.awrow .awstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.awrow .awstats div{text-align:center;border:0;padding:0;background:none}
+.awrow .awstats b{font-size:1.05rem}.awrow .awstats span{font-size:.6rem;letter-spacing:.02em;white-space:nowrap}.awrow .awstats div.first b{color:var(--gold)}
+@media (max-width:720px){.awrow .awstats{grid-template-columns:repeat(3,minmax(0,1fr))}.awrow,.awlist.byaward .awrow{grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 12px 9px 16px}.awdata:empty{display:none}}
 .awsort{margin:4px 0 0}.chips.awpills.byaward{flex-wrap:nowrap;overflow-x:auto}.chips.awpills.byaward button{flex:none}
 .awgrid.tight{grid-auto-rows:minmax(128px,1fr)}
 .assquads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -10329,7 +10330,7 @@ function awReliefStats(n, y){
   const figs = reliefFigures(n, y); if(!figs) return '';
   const ord = k => k + (k%100>10 && k%100<14 ? 'th' : ['th','st','nd','rd'][k%10] || 'th');
   const line = list => `<div class="awstats">${list.map(([l,v,r])=>`<div${r===1?' class="first"':''}><b>${v}</b><span>${l}${r?` · ${ord(r)}`:''}</span></div>`).join('')}</div>`;
-  return line(figs.slice(0,3)) + line(figs.slice(3));
+  return line(figs);
 }
 /* the three figures that matter for each award, or '' when there is nothing to show (the card keeps its note) */
 function awStats(award, n, y, want){
@@ -10340,12 +10341,15 @@ function awStats(award, n, y, want){
     avg:['AVG',avg,x=>rate(avg(x)),hitter], ops:['OPS',ops,x=>rate(ops(x)),hitter], h:['H',x=>x.H,x=>x.H||0,any], hr:['HR',x=>x.HR,x=>x.HR||0,any], rbi:['RBI',x=>x.RBI,x=>x.RBI||0,any],
     w:['W-L',x=>x.W,x=>`${x.W||0}-${x.L||0}`,anyArm], era:['ERA',era,x=>two(era(x)),arm,true], k:['K',x=>x.pK,x=>x.pK||0,anyArm], sv:['SV',x=>x.SV,x=>x.SV||0,anyArm],
     po:['PO',x=>x.PO,x=>x.PO||0,glove], a:['A',x=>x.A,x=>x.A||0,glove], e:['E',x=>x.E,x=>x.E||0,glove,true],
-    inn:['INN',x=>x.INN,x=>x.INN||0,glove]};
-  const bat = ['avg','hr','ops'], pit = ['w','era','k'];
+    inn:['INN',x=>x.INN,x=>x.INN||0,glove],
+    obp:['OBP',obp,x=>rate(obp(x)),hitter], slg:['SLG',slg,x=>rate(slg(x)),hitter], iso:['ISO',x=>slg(x)-avg(x),x=>rate(slg(x)-avg(x)),hitter], r:['R',x=>x.R,x=>x.R||0,any],
+    ip:['IP',x=>x.IPouts,x=>ipStr(x.IPouts),anyArm], whip:['WHIP',whip,x=>two(whip(x)),arm,true], cg:['CG',x=>x.CG,x=>x.CG||0,anyArm],
+    g:['G',x=>x.G_fld,x=>x.G_fld||0,glove], dp:['DP',x=>x.DP,x=>x.DP||0,glove], fp:['FLD%',x=>x.TC?(x.PO+x.A)/x.TC:NaN,x=>x.TC?rate((x.PO+x.A)/x.TC):'—',x=>glove(x)&&(x.G_fld||0)>=9]};
+  const bat = ['avg','obp','slg','hr','rbi','ops'], pit = ['w','era','ip','k','whip','cg'], fld = ['g','inn','po','a','dp','fp'];
   const mostlyArm = (d.IPouts||0) > (d.PA||0);
-  const keys = want ? {bat, pit, fld:d.TC?['po','a','inn']:null}[want] : {'MVP':bat, 'CY Young':pit, 'Reliever of the Year':['sv','era','k'], 'Batting Title':['avg','h','ops'], 'Home Run King':['hr','rbi','ops'],
-    'Silver Slugger':bat, 'Golden Hands':d.TC?['po','a','inn']:null, 'Rookie of the Year':mostlyArm?pit:bat, 'Comeback Player of the Year':mostlyArm?pit:bat}[award];
-  if(!keys || (keys===pit || keys[0]==='sv' ? !d.IPouts : keys[0]==='po' ? false : !d.PA)) return '';
+  const keys = want ? {bat, pit, fld:d.TC?fld:null}[want] : {'MVP':bat, 'CY Young':pit, 'Batting Title':['avg','h','obp','slg','r','ops'], 'Home Run King':['hr','rbi','r','slg','iso','ops'],
+    'Silver Slugger':bat, 'Golden Hands':d.TC?fld:null, 'Rookie of the Year':mostlyArm?pit:bat, 'Comeback Player of the Year':mostlyArm?pit:bat}[award];
+  if(!keys || (keys===pit ? !d.IPouts : keys===fld ? false : !d.PA)) return '';
   const ord = k => k + (k%100>10 && k%100<14 ? 'th' : ['th','st','nd','rd'][k%10] || 'th');
   return `<div class="awstats">${keys.map(key=>{ const [label,f,show,pool,low] = S[key];
     const r = key==='e' ? 0 : awRank(n, y, key, f, pool, low);
