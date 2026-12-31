@@ -199,17 +199,20 @@ function load(){try{const g=JSON.parse(localStorage.getItem(KEY)); if(g){ for(co
 const woba=r=>.7*r.bb+.9*r.b1+1.2*r.b2+1.6*r.b3+2*r.hr, pwoba=r=>.7*r.bb+.95*r.h+2*r.hr;
 const LGW=woba(DATA.lg), LGPW=pwoba(DATA.plg);
 const sc=z=>Math.round(clamp(65+13*z,25,99));
+/* a below-average arm reads as below average */
+const armLow=z=>z<0?z*1.4:z;
 const rat={
   /* below-average hitting reads as below average: the low end is stretched, and no homers on record means no power */
   con:p=>{ const z=(DATA.lg.k-p.b.k)/.08*.6+((p.b.b1+p.b.b2+p.b.hr)-.232)/.06*.4; return sc(z<0?z*1.4:z); },
   pow:p=>{ const z=(p.b.hr-DATA.lg.hr)/.04, v=sc(z<0?z*1.5:z); return p.nohr?Math.min(35,v):v; }, eye:p=>sc((p.b.bb-DATA.lg.bb)/.07),
-  stf:p=>sc((p.p.k-DATA.plg.k)/.09), ctl:p=>sc((DATA.plg.bb-p.p.bb)/.07),
+  stf:p=>{ const z=(p.p.k-DATA.plg.k)/.09; return sc(p.po?z:armLow(z)); }, ctl:p=>{ const z=(DATA.plg.bb-p.p.bb)/.07; return sc(p.po?z:armLow(z)); },
   sta:p=>sc((p.st-5.2)/1.6), fld:p=>sc((p.f-.92)/.035),
-  bat:p=>sc((woba(p.b)-LGW)/.09), pit:p=>sc((LGPW-pwoba(p.p))/.075)
+  bat:p=>sc((woba(p.b)-LGW)/.09), pit:p=>{ const z=(LGPW-pwoba(p.p))/.075; return sc(p.po?z:armLow(z)); }
 };
 /* overall out of 100: the stronger side counts most; missed games never count against it */
-rat.ovr=p=>{const a=rat.bat(p), b=rat.pit(p.po?{...p,p:p.po}:p), old=65+1.45*(Math.max(a,b)*.58+Math.min(a,b)*.34+rat.fld(p)*.08-65);
-  return Math.round(clamp(70+(old-60)*1.35,40,99));};
+rat.ovr=p=>{const a=rat.bat(p), b=p.po?sc((LGPW-pwoba(p.po))/.075):rat.pit(p), old=65+1.45*(Math.max(p.po&&a>65?0:Math.max(a,b)*.58+Math.min(a,b)*.34+rat.fld(p)*.08, 63+(a>65?(a-65)*.25:a-65)+(rat.fld(p)-65)*.08)-65);
+  /* past 90 takes a top arm, not just a top bat */
+  return Math.min(Math.round(clamp(70+(old-60)*1.35,40,99)), p.po?99:Math.min(Math.max(90,b+29),a+34));};
 const P=n=>G.players[n];
 const ovr=n=>rat.ovr(P(n));
 /* everyone may throw 6 innings a series (no limit in extras). Stamina decides how much of that they stay sharp for */
@@ -1954,7 +1957,7 @@ function playerActions(n){
 }
 
 const onColor=h=>{const n=parseInt(h.slice(1),16); return (.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))>150?'#111':'#fff';};
-const MENU=[['Home',[['home','Home']]],['Team',[['roster','Roster'],['dyn','Dynamics'],['pitching','Pitching staff'],['lineup','Lineups']]],['Strategy',[['style','Playstyle']]],['Front office',[['trade','Trade'],['free','Free agents'],['inbox','Inbox']]],
+const MENU=[['Home',[['home','Home']]],['Team',[['roster','Roster'],['lineup','Lineups'],['pitching','Pitching staff'],['dyn','Dynamics']]],['Strategy',[['style','Playstyle']]],['Front office',[['trade','Trade'],['free','Free agents'],['inbox','Inbox']]],
   ['League',[['standings','Standings'],['scoreboard','Scoreboard'],['leaders','League leaders'],['awards','Awards'],['teamstats','Team stats'],['news','News']]],
   ['Info',[['schedule','Schedule'],['history','History'],['teams','All teams'],['players','Players']]]];
 const ordinal=n=>n+(['th','st','nd','rd'][n%10>3||(n%100>10&&n%100<14)?0:n%10]);
@@ -2414,15 +2417,18 @@ const screens={
     const r=G.teams[G.me], c=G.cfg[G.me];
     const meter=(l,v)=>`<div class="m">${l}<i><b style="width:${v}%"></b></i><span>${v}</span></div>`;
     const btn=(a,n,label,off,on)=>`<button data-a="${a}" data-p="${esc(n)}" ${off?'disabled':''} class="${on?'on':''}">${label}</button>`;
+    const views=`<div class="row" style="margin:0 0 10px">${[['cards','Cards'],['rows','Compact rows']].map(([k,l])=>`<button data-a="rview" data-p="${k}" class="${(G.rview||'cards')===k?'on':''}">${l}</button>`).join('')}</div>`;
+    const num=(p,k)=>{ const v=rat[k](p); return !p.arm&&['stf','ctl','sta'].includes(k)?`<span class="r" style="color:${v<40?'#f87171':'#facc15'}">${v}</span>`:chip(v); };
+    const rows=()=>`<div class="card rrows" style="overflow-x:auto"><style>.rrows td{padding-left:4px;padding-right:4px;white-space:nowrap}.rrows td:first-child,.rrows td:first-child *{max-width:none;overflow:visible;text-overflow:clip}.rrows table{width:max-content;min-width:100%;table-layout:auto}</style>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Stam','Field','Comm','Salary','Mood','Role',''],[...r].sort(by(ovr)).map(n=>{const p=P(n), no=G.talks<1||G.talked[n];return tr([`<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:max-content">${who(n)}${role(n)?`<small class="mute">${role(n)}</small>`:''}</span>`,chip(rat.ovr(p)),...['con','pow','eye','stf','ctl','sta','fld'].map(k=>num(p,k)),commit(n),money(cost(p)),mood(n),`<select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''}>${l}</option>`).join('')}</select>`,`<span style="white-space:nowrap">${btn('talkmenu',n,'Talk…',no)} ${btn('raise',n,'Raise',payroll(G.me)+2>CAP)} ${btn('shopone',n,'Shop',!tradeOpen())} ${btn('rel',n,'Release',!signOpen()||r.length<=MIN)}</span>`])}))}</div>`;
     return `<div class="card"><h2>Roster · payroll ${money(payroll(G.me))} · floor ${money(FLOOR)} · cap ${money(CAP)} · ${G.talks} talks left this series</h2><div class="mute">Ratings are out of 100 (65 is league average). ${payroll(G.me)<FLOOR?`<b>You are under the floor. Sign players or give raises before next season.</b> `:''}<details style="display:inline"><summary style="display:inline;cursor:pointer">How this works</summary> Commitment comes from games played in past seasons; morale and your relationship nudge it, and it decides how often someone misses a series. A raise adds $2K and lifts mood; underpaid players sour. Salaries reset each offseason toward market value. One talk per player each series. A good relationship keeps players happy and patient. A captain softens bad stretches.</details></div></div>
-    <div class="players">${[...r].sort(by(ovr)).map(n=>{const p=P(n), x=G.stats[n], no=G.talks<1||G.talked[n];return `<div class="pc"><div class="top">${face(p)}<div class="nm">${pl(n)}<small>${role(n)?`<b>${role(n)}</b> · `:''}${money(cost(p))} (market ${money(market(p))}) · ${mood(n)}</small></div><div class="ovr">${rat.ovr(p)}<small>OVR</small></div></div>
+    ${views}`+(G.rview==='rows'?rows():`<div class="players">${[...r].sort(by(ovr)).map(n=>{const p=P(n), x=G.stats[n], no=G.talks<1||G.talked[n];return `<div class="pc"><div class="top">${face(p)}<div class="nm">${pl(n)}<small>${role(n)?`<b>${role(n)}</b> · `:''}${money(cost(p))} (market ${money(market(p))}) · ${mood(n)}</small></div><div class="ovr">${rat.ovr(p)}<small>OVR</small></div></div>
       <div class="meters"><div>${tags(n)}${traitTags(n)}</div><div class="why"><span class="mute">${esc(p.why||'')}</span> · <b>Wants:</b> ${ROLES[idealRole(n)][0].toLowerCase()} · <i style="all:unset;font-style:italic">${esc(mind(n))}</i></div><div class="mg">${[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Stam','sta'],['Field','fld']].map(([l,k])=>meter(l,rat[k](p))).join('')}
       <div class="m">Comm<i><b style="width:${commit(n)}%"></b></i><span>${commit(n)}</span></div>
       <div class="m yo" style="grid-column:span 2">You<i><b style="width:${rel(n)}%;background:#d9a441"></b></i><span>${relWord(rel(n))}</span></div></div>
       <small class="mute">${x&&x.pa?`${avg(x.h,x.ab)} AVG · ${x.hr} HR · ${x.rbi} RBI`:'No at-bats yet'}${x&&x.outs?` · ${era(x).toFixed(2)} ERA`:''}${G.promise[n]?' · you promised playing time':''}</small></div>
       <div class="acts"><label class="mute" style="flex:1">Role <select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''}>${l}</option>`).join('')}</select></label>${btn('talkmenu',n,'Talk…',no)}</div>
       <div class="acts">${btn('chat',n,'Chat',no)}${btn('praise',n,'Praise',no)}${btn('challenge',n,'Challenge',no)}${btn('promise',n,'Promise',no)}</div>
-      <div class="acts">${btn('raise',n,'Raise',payroll(G.me)+2>CAP)}${btn('shopone',n,'Shop',!tradeOpen())}${btn('cap',n,'Captain',false,c.cap===n)}${btn('co',n,'Co-cap',false,c.co===n)}${btn('rel',n,'Release',!signOpen()||r.length<=MIN)}</div></div>`}).join('')}</div>`;
+      <div class="acts">${btn('raise',n,'Raise',payroll(G.me)+2>CAP)}${btn('shopone',n,'Shop',!tradeOpen())}${btn('cap',n,'Captain',false,c.cap===n)}${btn('co',n,'Co-cap',false,c.co===n)}${btn('rel',n,'Release',!signOpen()||r.length<=MIN)}</div></div>`}).join('')}</div>`);
   },
   trade(){
     if(!tradeOpen()) return `<div class="card">${G.po||G.champ?'Rosters are frozen until the playoffs end.':`The trade deadline passed when week ${DEADLINE/3+1} began. Trading reopens in the offseason.`}</div>`;
@@ -2679,6 +2685,7 @@ document.addEventListener('click',e=>{
   if(a==='spec'||a==='simspec'){ const x=slateGames().find(x=>gkey(x)===p); if(!x||[x.a,x.h].includes(G.me)) return; return a==='spec'?startSpec(x):simSpec(x); }
   if(a==='sbstep'){ const d=[...new Set((G.boxes||[]).map(b=>b.wk))], k=d.indexOf(d.includes(sbDay)?sbDay:d.at(-1))+ +b.dataset.d; sbDay=d[Math.max(0,Math.min(d.length-1,k))]; return render(); }
   if(a==='offscope'){ offScope=p; return render(); }
+  if(a==='rview'){ G.rview=p; save(); return render(); }
   if(a==='nk'){ newsKind=p; return render(); }
   if(a==='mqx'){ G.mq=(G.mq||[]).filter(m=>String(m.id)!==p); save(); return render(); }
   if(a==='annview'){ const an=G.ann.shift(); if(an.to) tab=an.to; save(); return render(); }
