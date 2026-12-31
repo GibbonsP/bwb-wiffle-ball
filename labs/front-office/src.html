@@ -113,6 +113,8 @@ tr.me td{background:color-mix(in srgb,var(--tm) 30%,var(--card))}tr.me td:first-
 .faces{display:flex;justify-content:center}.faces .h{margin:0 -5px;border:2px solid #fff6}
 #askok{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#000a;padding:16px}#askok>div{background:var(--card,#1d222b);color:#fff;border-radius:12px;padding:20px 22px;max-width:360px;width:100%;box-shadow:0 10px 40px #000}#askok p{margin:0 0 16px;font:700 18px var(--disp)}#askok div div{display:flex;gap:10px;justify-content:flex-end}
 #askok~*{}.pausemsg{margin:6px 0;padding:8px 12px;border-radius:8px;background:#ffcc3322;border:1px solid #ffcc33;font-weight:700}.ap{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+#pitchlog{margin:8px auto;max-width:560px;text-align:center}.pl-h{font-size:13px;opacity:.8}.pl-c{font:800 34px var(--disp)}.pl-l{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pl-l span{background:#ffffff14;border-radius:6px;padding:3px 8px;font-size:13px}.pl-l span.fin{background:var(--tm,#c33);color:#fff;font-weight:700}.pl-l i{font-style:normal;opacity:.6;margin-right:5px}
+details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>summary{cursor:pointer;padding:4px 0}
 /* player cards */
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px}
 .pc{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px #1018280f,0 4px 16px #10182808;display:flex;flex-direction:column}
@@ -387,6 +389,8 @@ function record(g,post){
   const [a,h]=g.sides, win=a.r>h.r?a:h, lose=win===a?h:a;
   g.sides.forEach(s=>{ for(const n in s.pbox) G.sOuts[n]=(G.sOuts[n]||0)+s.pbox[n].outs;
     if(s.t===G.me){ G.games++; for(const n in s.box) if(s.box[n].pa) G.batted[n]=(G.batted[n]||0)+1; G.started[s.used[0]]=(G.started[s.used[0]]||0)+1; } });
+  { const sr=post&&G.po.series.find(q=>q.slice(0,2).includes(win.t)&&q.slice(0,2).includes(lose.t));
+    (G.boxes=G.boxes||[]).push({wk:post?`${G.po.round}${sr?', game '+(sr[2]+sr[3]+1):''}`:`Week ${(G.day/3|0)+1} · Game ${G.day%3+1}`,sides:g.sides.map(q=>({t:q.t,r:q.r,h:q.h,e:q.e,line:q.line,box:q.box,pbox:q.pbox})),log:g.log,win:g.win,lose:g.lose,save:g.save}); }
   G.sw[win.t]=(G.sw[win.t]||0)+1;
   if(!post){ G.rec[win.t].w++; G.rec[lose.t].l++; G.h2h[win.t+'|'+lose.t]=(G.h2h[win.t+'|'+lose.t]||0)+1;
     g.sides.forEach((s,i)=>{G.rec[s.t].rf+=s.r; G.rec[s.t].ra+=g.sides[1-i].r;});
@@ -442,7 +446,7 @@ function runSim(it){ let x=it.next(); while(!x.done) x=it.next(); return x.value
 /* ================= league calendar (rulebook: five 3-game series, best-of-3 playoffs) ================= */
 function roundRobin(ts){const a=[...ts], out=[]; for(let r=0;r<a.length-1;r++){const day=[]; for(let i=0;i<a.length/2;i++){const x=a[i],y=a[a.length-1-i]; day.push(r%2?[x,y]:[y,x]);} out.push(day); a.splice(1,0,a.pop());} return out;}
 function startSeason(){
-  G.asg=null; G.awards=null;
+  G.asg=null; G.awards=null; G.boxes=[];
   const ts=Object.keys(G.teams); fillRosters(); ts.filter(t=>t!==G.me).forEach(trimRoster); ts.filter(t=>t!==G.me).forEach(meetFloor);
   G.sched=[]; roundRobin([...ts].sort(()=>rnd()-.5)).forEach(series=>{ for(let k=0;k<3;k++) G.sched.push(series.map(([a,h])=>k===1?[h,a]:[a,h])); });
   const may=new Date(G.year,4,1); may.setDate(1+(6-may.getDay()+7)%7);   // first Saturday in May
@@ -927,14 +931,51 @@ function liveDo(mode){
   else while(!live.cur.done){ live.cur=live.it.next(); if(mode.half&&!live.cur.done&&live.cur.value.g.inn+':'+live.cur.value.g.half!==mark) break; }
   render();
 }
-async function playOne(call){
-  if(busy||!live||live.cur.done) return; busy=true; if(!watching) skipAnim=false;
-  const game=live; game.cur=game.it.next(call);
-  const g=game.cur.done?game.cur.value:game.cur.value.g;
-  await animatePlay(g.ev,speed);
-  busy=false; if(live===game) render();
+/* ---- pitch by pitch: the at-bat is settled, then shown one pitch at a time ---- */
+let pitchMode=false, pitchView=null, pitchGo=null, revealAll=false;
+try{ pitchMode=localStorage.getItem('fo_pitch')==='1'; }catch(e){}
+function pitchSeq(ev){
+  const r=ev.res, pick=a=>a[rnd()*a.length|0], pre=[];
+  const nb=r==='bb'||r==='ibb'?3:rnd()*4|0, ns=r==='k'?2:rnd()*3|0;
+  for(let i=0;i<nb;i++) pre.push(r==='ibb'?'Intentional ball':'Ball');
+  for(let i=0;i<ns;i++) pre.push(pick(['Called strike','Swinging strike','Foul ball']));
+  for(let i=pre.length-1;i>0;i--){ const j=rnd()*(i+1)|0; [pre[i],pre[j]]=[pre[j],pre[i]]; }
+  let extra=rnd()<.45?1+(rnd()*2|0):0; while(extra--) pre.push('Foul ball');   /* long at-bats: fouls once there are two strikes */
+  let b=0,s=0; const seq=[];
+  /* fouls only add a strike while there are fewer than two */
+  pre.forEach(t=>{ if(t==='Ball'||t==='Intentional ball') b++; else if(t!=='Foul ball'||s<2) s++; seq.push({t,b,s}); });
+  const last=r==='bb'||r==='ibb'?(r==='ibb'?'Intentional ball four':'Ball four'):r==='k'?pick(['Strike three swinging','Strike three looking']):'In play';
+  if(r==='bb'||r==='ibb') b++; else if(r==='k') s=3;
+  seq.push({t:last,b,s,fin:true});
+  return seq;
 }
-let autoPause=true, pauseMsg='', lastStop=0;
+function pitchHTML(){
+  if(!pitchView) return '';
+  const l=pitchView.list, c=l[l.length-1]||{b:0,s:0};
+  return `<div id="pitchlog" class="pitchlog"><div class="pl-h">${esc(pitchView.bn)} vs ${esc(pitchView.pn)}</div><div class="pl-c">${c.b}-${c.s}</div><div class="pl-l">${l.map((p,i)=>`<span class="${p.fin?'fin':''}"><i>${i+1}</i>${esc(p.t)}</span>`).join('')||'<span class="mute">Waiting for the first pitch.</span>'}</div></div>`;
+}
+const drawPitch=()=>{ const e=document.getElementById('pitchlog'); if(e) e.outerHTML=pitchHTML(); };
+async function showPitches(seq,mode){
+  for(let i=0;i<seq.length;i++){
+    if(i&&mode!=='none'&&!revealAll){
+      if(watching) await nap(700/speed);
+      if(!watching&&!revealAll) await new Promise(r=>{ pitchGo=r; });
+      pitchGo=null; skipAnim=watching?skipAnim:false;
+    }
+    pitchView.list.push(seq[i]); drawPitch();
+  }
+  if(mode!=='none'&&!revealAll) await nap(watching?450/speed:250);
+}
+async function playOne(call,mode){
+  if(busy||!live||live.cur.done) return; busy=true; if(!watching) skipAnim=false; revealAll=false;
+  const game=live, v0=game.cur.value; pitchView={bn:v0.bn,pn:v0.pn,list:[]};
+  game.cur=game.it.next(call);
+  const g=game.cur.done?game.cur.value:game.cur.value.g;
+  await showPitches(pitchSeq(g.ev),call&&call.ibb?'none':(mode||'none'));
+  await animatePlay(g.ev,speed);
+  busy=false; revealAll=false; if(live===game) render();
+}
+let loopOn=false, autoPause=true, pauseMsg='', lastStop=0;
 try{ autoPause=localStorage.getItem('fo_autopause')!=='0'; }catch(e){}
 /* the next at-bat is a big one: late, close, and a swing could end it or put runners in scoring position */
 function bigSpot(){
@@ -946,17 +987,18 @@ function bigSpot(){
   if(g.half===0&&Math.abs(diff)<=1+n&&(g.b[1]||g.b[2]||(!n&&!g.outs))) return `${tag}: close game, ${g.outs?on+', '+g.outs+' out':'top of the inning'}. Game paused.`;
   return '';
 }
-function pause(){ watching=false; skipAnim=true; lastStop=performance.now(); wake&&wake(); }
+function pause(){ watching=false; skipAnim=!pitchMode||!busy; lastStop=performance.now(); wake&&wake(); }
 async function watch(){
   if(watching) return pause();
-  watching=true; skipAnim=false; pauseMsg=''; render();
+  if(busy&&loopOn){ watching=true; skipAnim=false; pitchGo&&pitchGo(); return; }   /* paused mid at-bat: pick it back up */
+  watching=true; skipAnim=false; pauseMsg=''; loopOn=true; render();
   while(watching&&live&&!live.cur.done){
-    await playOne();
+    await playOne(undefined,pitchMode?'p':'none');
     if(!watching||!live||live.cur.done) break;
     if(autoPause){ const why=bigSpot(); if(why){ pauseMsg=why; break; } }
     await nap(250/speed);
   }
-  watching=false; skipAnim=false; if(live) render();
+  watching=false; skipAnim=false; loopOn=false; if(live) render();
 }
 function endLive(){ watching=false; busy=false; const g=live.cur.value; live=null; step(g); tab='home'; save(); render(); }
 
@@ -969,12 +1011,19 @@ const wl=t=>`${G.rec[t].w}-${G.rec[t].l}`;
 const standTables=()=>`<h2>Standings</h2>`+table(['Team','W','L','RF','RA'],standings().map((t,i)=>{const r=G.rec[t];return tr([tname(t)+(i===3?' <span class="tag">Playoff line</span>':''),r.w,r.l,r.rf,r.ra],t===G.me?'me':'')}));
 const line=(sides)=>{const n=Math.max(3,...sides.map(s=>s.line.length)); return table(['',...Array.from({length:n},(_,i)=>i+1),'R','H','E'],sides.map(s=>tr([tname(s.t),...Array.from({length:n},(_,i)=>s.line[i]??'—'),`<b>${s.r}</b>`,s.h,s.e],s.t===G.me?'me':'')));};
 const plays=(log,rev)=>{const l=rev?[...log].reverse():log; return `<div class="plays">${l.map(p=>`<div class="${p.c}">${esc(p.t)}</div>`).join('')}</div>`;};
-function boxScore(){
-  const L=G.last; if(!L) return '';
-  return `<div class="card"><h2>Your last game${L.post?' · '+L.post:''}</h2>${line(L.sides)}
-  ${L.sides.filter(s=>s.t===G.me).map(s=>table(['Batter','AB','R','H','HR','RBI','BB','K'],Object.entries(s.box).map(([n,x])=>tr([pl(n),x.ab,x.r,x.h,x.hr,x.rbi,x.bb,x.k])))+table(['Pitcher','IP','H','R','BB','K'],Object.entries(s.pbox).map(([n,x])=>tr([pl(n),ip(x.outs),x.ha,x.r,x.pbb,x.pk])))).join('')}
-  <details><summary>Play by play</summary>${plays(L.log)}</details></div>`;
+function boxHTML(b){
+  const bt=['Batter','AB','R','H','HR','RBI','BB','K'], pt=['Pitcher','IP','H','R','BB','K'];
+  return `${line(b.sides)}${b.sides.map(q=>`<h3>${esc(nick(q.t))}</h3>`+table(bt,Object.entries(q.box).filter(([n,x])=>x.pa).map(([n,x])=>tr([pl(n),x.ab,x.r,x.h,x.hr,x.rbi,x.bb,x.k])))+table(pt,Object.entries(q.pbox).map(([n,x])=>tr([pl(n),ip(x.outs),x.ha,x.r,x.pbb,x.pk])))).join('')}
+  ${b.win?`<p class="mute">W: ${pl(b.win)} · L: ${pl(b.lose)}${b.save?' · SV: '+pl(b.save):''}</p>`:''}<details><summary>Play by play</summary>${plays(b.log)}</details>`;
 }
+let boxFilter='all';
+function boxList(limit){
+  let l=[...(G.boxes||[])].reverse(); if(boxFilter!=='all') l=l.filter(b=>b.sides.some(q=>q.t===boxFilter));
+  const n=l.length; if(limit) l=l.slice(0,limit);
+  return (l.map(b=>{ const [a,h]=b.sides, mine=b.sides.some(q=>q.t===G.me);
+    return `<details class="bx"><summary><b>${esc(b.wk)}</b> · ${esc(nick(a.t))} ${a.r}, ${esc(nick(h.t))} ${h.r}${mine?' <span class="tag">Yours</span>':''}</summary>${boxHTML(b)}</details>`; }).join('')||'<p class="mute">No games played yet.</p>')+(limit&&n>limit?`<p><button data-a="tab" data-p="schedule">All ${n} box scores ›</button></p>`:'');
+}
+const boxCard=limit=>`<section class="card"><h2>Box scores${limit?'':` · ${G.year}`}${limit?`<button class="more" data-a="tab" data-p="schedule">All ›</button>`:''}</h2>${limit?'':`<div class="row"><select data-a="boxteam" aria-label="Show games for">${['all',...Object.keys(G.teams)].map(t=>`<option value="${esc(t)}" ${boxFilter===t?'selected':''}>${t==='all'?'All teams':esc(t)}</option>`).join('')}</select></div>`}${boxList(limit)}</section>`;
 let viewing=null, from='home', scouting=null;
 /* a short stat line: kind is 'bat' or 'pit' */
 function quick(n,kind){
@@ -1223,7 +1272,7 @@ const screens={
     return `${limit}<div class="dash">${nextPanel()}${matchupPanel()}${missing?`<div class="w12">${missing}</div>`:''}${offers?`<div class="w12">${offers}</div>`:''}
       ${around}${news}${panel('Standings',standTables().replace('<h2>Standings</h2>',''),['teamstats','Team stats'],4)}${leadersPanel()}
       ${lineupPanel()}${moralePanel()}<div class="w4 stack">${panel('Front office',`<p>Payroll <b>${money(payroll(G.me))}</b> of ${money(CAP)}<br><span class="mute">Floor ${money(FLOOR)} · ${money(CAP-payroll(G.me))} of room</span></p><p>Roster ${G.teams[G.me].length} of ${MAX} · Stars ${starsIn(G.teams[G.me])} of ${STAR_MAX}<br>${G.history.filter(h=>h.won).length} titles</p><p class="row"><button data-a="tab" data-p="trade">Trade</button><button data-a="tab" data-p="free">Free agents</button><button data-a="tab" data-p="style">Strategy</button></p>`,null,12)}${panel('Captains',`<div class="li">${face(P(G.cfg[G.me].cap))}<span class="nm">${pl(G.cfg[G.me].cap)}<small>Captain</small></span></div><div class="li">${face(P(G.cfg[G.me].co))}<span class="nm">${pl(G.cfg[G.me].co)}<small>Co-captain</small></span></div>`,['roster','Change'],12)}</div>
-      ${scoutPanel()}${boxScore()?`<div class="w12">${boxScore()}</div>`:''}</div>`;
+      ${scoutPanel()}<div class="w12">${boxCard(8)}</div></div>`;
   },
   live(){
     if(!live) return screens.home();
@@ -1233,13 +1282,14 @@ const screens={
     return `<div class="board slim" ${colors(a.t,h.t)}><div class="score">${side(a.t,'away')}<b>${a.r}</b><div class="mid">${done?'Final':`${g.half?'Bottom':'Top'} ${g.inn}<strong>${g.outs} out</strong>`}</div><b>${h.r}</b>${side(h.t,'home')}</div></div>
       <div class="card stage">${field(done?null:v)}
       ${done?'':`<p>At bat: <b>${esc(v.bn)}</b> · Pitching: <b>${esc(v.pn)}</b> (${ip(pb.outs)} IP, ${pb.r} R, ${ip((G.sOuts[v.pn]||0)+pb.outs)} of 6.0 this series${pb.outs>P(v.pn).st?', tiring':''})</p>`}
+      ${pitchHTML()}
       ${pauseMsg&&!watching?`<p class="pausemsg" role="status">⏸ ${esc(pauseMsg)}</p>`:''}
       <p class="last" aria-live="polite">${esc(g.log.filter(p=>p.c!=='hd').at(-1)?.t||'Play ball.')}</p>
-      <div class="row" style="justify-content:center">${done?'<button class="pri" data-a="endlive">Back to the clubhouse</button>':`<button class="pri" data-a="watch">${watching?'❚❚ Pause':'▶ Watch'}</button><button data-a="one" ${watching?'disabled':''}>Next batter</button>
+      <div class="row" style="justify-content:center">${done?'<button class="pri" data-a="endlive">Back to the clubhouse</button>':`<button class="pri" data-a="watch">${watching?'❚❚ Pause':'▶ Watch'}</button>${pitchMode?`<button data-a="pitch" ${watching?'disabled':''}>Next pitch</button>`:''}<button data-a="one" ${watching?'disabled':''}>Next batter</button>
       <select data-a="speed" aria-label="Animation speed">${[1,2,4].map(x=>`<option value="${x}" ${speed===x?'selected':''}>${x}× speed</option>`).join('')}</select>
-      <label class="ap"><input type="checkbox" data-a="autopause" ${autoPause?'checked':''}> Auto-pause in big spots</label><button data-a="half">Skip half inning</button><button data-a="all">Finish game</button>
+      <label class="ap"><input type="checkbox" data-a="pitchmode" ${pitchMode?'checked':''}> Pitch by pitch</label><label class="ap"><input type="checkbox" data-a="autopause" ${autoPause?'checked':''}> Auto-pause in big spots</label><button data-a="half">Skip half inning</button><button data-a="all">Finish game</button>
       ${mineD?`<button data-a="ibb">Intentional walk</button>${bench.length?`<select data-a="change" aria-label="Change pitcher"><option value="">Change pitcher…</option>${bench.map(n=>`<option value="${esc(n)}">${esc(n)} (${rat.pit(P(n))})</option>`).join('')}</select>`:''}`:''}`}</div></div>
-      <div class="cols"><div class="card"><h2>Line score</h2>${line(g.sides)}</div><div class="card"><h2>Play by play</h2>${plays(g.log,true)}</div></div>`;
+      <div class="cols"><div class="card"><h2>Line score</h2>${line(g.sides)}</div><div class="card"><h2>Play by play</h2>${plays(g.log,true)}</div></div>${done?`<div class="card"><h2>Final box score</h2>${boxHTML({sides:g.sides,log:g.log,win:g.win,lose:g.lose,save:g.save})}</div>`:''}`;
   },
   lineup(){
     cleanSheet(G.me); const c=G.cfg[G.me], r=G.teams[G.me];
@@ -1316,7 +1366,7 @@ const screens={
       <div class="row" style="margin-top:10px"><button class="pri" data-a="offer" ${tries>=3?'disabled':''}>Make offer</button><button data-a="closeneg">Close</button></div></div>`; };
     return `${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+traitTags(n),...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p)),`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`])}))}</div>`;
   },
-  schedule(){ return `<div class="home">${opponentPanel()}${calendar()}</div><div class="card">${standTables()}</div>${boxScore()}`; },
+  schedule(){ return `<div class="home">${opponentPanel()}${calendar()}</div><div class="card">${standTables()}</div>${boxCard(0)}`; },
   teamstats(){
     const rows=standings().map(t=>{ const a=G.teams[t].reduce((a,n)=>{const x=G.stats[n]; if(x) for(const k of ['ab','h','hr','rbi','bb','outs','er','pk']) a[k]+=x[k]||0; return a;},{ab:0,h:0,hr:0,rbi:0,bb:0,outs:0,er:0,pk:0}), r=G.rec[t];
       return tr([tname(t),r.w,r.l,r.rf,r.ra,avg(a.h,a.ab),a.hr,a.bb,a.outs?(a.er*9/a.outs).toFixed(2):'—',a.pk],t===G.me?'me':''); });
@@ -1391,8 +1441,10 @@ document.addEventListener('click',e=>{
   if(a==='anndismiss'){ G.ann.shift(); save(); return render(); }
   if(a==='precancel'){ pre=null; tab='home'; return render(); }
   if(a==='watch'){ if(performance.now()-lastStop<700) return render(); return watch(); }
-  if(a==='one'||a==='half'||a==='ibb'){ if(busy) return; watching=false; pauseMsg=''; return liveDo({[a]:true}); }
-  if(a==='all'){ if(busy) return; watching=false; pauseMsg=''; return liveDo({}); }
+  if(a==='pitch'){ if(busy){ if(pitchGo) pitchGo(); return; } watching=false; pauseMsg=''; return playOne(undefined,'p'); }
+  if(a==='pitchmode'){ pitchMode=e.target.checked; try{localStorage.setItem('fo_pitch',pitchMode?'1':'0')}catch(x){} return render(); }
+  if(a==='one'||a==='half'||a==='ibb'){ if(busy){ if(pitchGo){ revealAll=true; pitchGo(); } return; } watching=false; pauseMsg=''; return liveDo({[a]:true}); }
+  if(a==='all'){ if(busy){ if(pitchGo){ revealAll=true; pitchGo(); } return; } watching=false; pauseMsg=''; return liveDo({}); }
   if(a==='endlive') return endLive();
   if(a==='sim'){ for(let i=0;i<n;i++){ const wasPO=!!G.po; if(!step()||(n>1&&!wasPO&&G.po)) break; } save(); return render(); }
   if(a==='off') return offseason();
@@ -1424,6 +1476,7 @@ document.addEventListener('click',e=>{
   if(a==='draft'){ take(G.me,p); G.draft.pick++; runDraft(); save(); return render(); }
 });
 document.addEventListener('change',e=>{ const a=e.target.dataset.a, v=e.target.value;
+  if(a==='boxteam'){ boxFilter=v; return render(); }
   if(a==='rot'){ const rot=G.cfg[G.me].rot, i=+e.target.dataset.n, j=rot.indexOf(v); if(j>=0&&j!==i) rot[j]=rot[i]; rot[i]=v; cleanSheet(G.me); save(); render(); }
   if(a==='of'){ const c=G.cfg[G.me], k=e.target.dataset.k, o=k==='lf'?'rf':'lf', was=c[k]||depth(G.me)[k==='lf'?0:1], other=c[o]||depth(G.me)[o==='lf'?0:1]; c[k]=v; c[o]=other===v?was:other; save(); render(); }
   if(a==='scout'){ scouting=v; render(); }
