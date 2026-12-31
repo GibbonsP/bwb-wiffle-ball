@@ -1164,12 +1164,14 @@ const strOf=(t,extra)=>[...G.teams[t],...(extra?[extra]:[])].map(ovr).sort((a,b)
 const gainOf=(t,n)=>strOf(t,n)-strOf(t);
 const contendOf=t=>{ const all=Object.keys(G.teams).map(x=>[x,strOf(x)]).sort((a,b)=>b[1]-a[1]), i=all.findIndex(x=>x[0]===t); const w=wpOf(t), pre=(all.length-1-i)/Math.max(1,all.length-1); return clamp(.65*pre+.35*(G.rec?.[t]&&G.rec[t].w+G.rec[t].l?w:pre),0,1); };
 const roomOf=t=>{ const r=G.teams[t]; return CAP-payroll(t)+(r.length>=7?cost(P([...r].sort((a,b)=>ovr(a)-ovr(b))[0])):0); };
+/* what a club can really offer one player: its cap room, less what it already stands to pay in other bidding wars it is leading */
+const roomFor=(t,n)=>{ let held=0; const f=G.fa; if(f){ for(const [m,a] of [...Object.entries(f.auc||{}),...Object.entries(f.war||{})]) if(m!==n&&a.lead===t&&a.bids&&a.bids[t]) held+=a.bids[t]; } return Math.max(0,roomOf(t)-held); };
 /* a club that is not contending today still asks what the player would do for it: if adding him makes it a title team, it can switch to winning now */
 function kFor(t,n){ const k=contendOf(t), g=gainOf(t,n); if(g<10) return k;
   const mine=strOf(t,n), others=Object.keys(G.teams).filter(x=>x!==t).map(x=>strOf(x)).sort((a,b)=>b-a), rank=others.filter(v=>v>mine).length, pre=1-rank/Math.max(1,others.length);
   return pre>=.6?Math.max(k,.5+.5*pre):k; }
 /* the most a club will pay: a player who lifts a contender a lot can take every dollar it can spare, keeping only enough to fill out the roster */
-function ceilFor(t,n){ const r=G.teams[t], room=roomOf(t), reserve=Math.max(0,6-r.length)*6, cap=Math.max(0,room-reserve), g=gainOf(t,n), k=kFor(t,n), v=1.4+2*k;
+function ceilFor(t,n){ const r=G.teams[t], room=roomFor(t,n), reserve=Math.max(0,6-r.length)*6, cap=Math.max(0,room-reserve), g=gainOf(t,n), k=kFor(t,n), v=1.4+2*k;
   if(g>=16&&k>=.4) return cap;                                   // a difference-maker for a contender: empty the bank
   return Math.min(cap,Math.round(market(P(n))*(.9+rnd()*.3)+g*v*(.8+rnd()*.4))); }
 /* whom a club goes after: the free agent who does the most for its title chances for the price, looking at everyone it could afford */
@@ -1186,14 +1188,14 @@ function aucStart(n){ if(!G.fa||G.fa.done||G.fa.auc[n]||!G.free.includes(n)) ret
   const ceil={}, bids={}, base=market(P(n)), w=G.fa.war&&G.fa.war[n];
   if(w){ Object.assign(ceil,w.ceil); Object.assign(bids,w.bids); delete G.fa.war[n]; } else
   Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)).sort((a,b)=>ceilFor(b,n)-ceilFor(a,n)).slice(0,4).forEach(t=>{
-    const c=Math.min(roomOf(t),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
+    const c=Math.min(roomFor(t,n),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
     if(c>=Math.max(3,base*.7)){ ceil[t]=c; bids[t]=Math.max(3,Math.round(c*(.78+rnd()*.17))); } });
   G.fa.auc[n]={role:idealRole(n),mine:asking(n),ceil,bids,age:0,log:[w?'Rival clubs were already bidding when you stepped in.':'Bidding is open.'],pul:{}}; { const a=G.fa.auc[n]; Object.keys(bids).forEach(t=>a.pul[t]=pull(n,t)); a.lead=leadOf(n,a).t; } neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is in on ${n}. He will weigh your offer on its own.`; save(); render(); }
 /* a club that stepped aside keeps its ceiling, and comes back if it can once more take the lead */
 function reenter(n,a,chance){ const top=Math.max(a.mine||0,...Object.values(a.bids)); a.log=a.log||[];
-  Object.keys(a.ceil).forEach(t=>{ if(a.bids[t]||!canAdd(t,n)||a.ceil[t]<=top||a.ceil[t]>roomOf(t)+0||rnd()>=chance) return;
+  Object.keys(a.ceil).forEach(t=>{ if(a.bids[t]||!canAdd(t,n)||a.ceil[t]<=top||a.ceil[t]>roomFor(t,n)||rnd()>=chance) return;
     a.bids[t]=Math.min(a.ceil[t],Math.max(3,top+1+(rnd()*3|0))); if(a.pul) a.pul[t]=a.pul[t]??pull(n,t); a.log.unshift(`Day ${(a.age||0)+1}: the ${nick(t)} jump back in at ${money(a.bids[t])}.`); a.log=a.log.slice(0,8); G.news.unshift(`${G.year}: the ${nick(t)} are back in the bidding for ${n}.`); }); }
-function aucRaise(n,d){ const a=G.fa?.auc[n]; if(!a) return; a.mine=Math.max(3,a.mine+d);
+function aucRaise(n,d){ const a=G.fa?.auc[n]; if(!a) return; const most=Math.max(3,CAP-payroll(G.me)); if(d>0&&a.mine+d>most){ a.mine=Math.max(a.mine,most); note=`You only have ${money(CAP-payroll(G.me))} of cap room.`; } else a.mine=Math.max(3,a.mine+d);
   if(d<0) reenter(n,a,.9);
   if(d>0) Object.keys(a.bids).forEach(t=>{ if(a.mine>=a.bids[t]&&a.mine<a.ceil[t]){ if(rnd()<.2){ delete a.bids[t]; G.news.unshift(`${G.year}: the ${nick(t)} backed out of the bidding for ${n}.`); } else a.bids[t]=Math.min(a.ceil[t],a.mine+1+(rnd()*3|0)); } else if(a.mine>=a.ceil[t]&&a.mine>a.bids[t]){} });
   save(); render(); }
@@ -1211,17 +1213,18 @@ function aucResolve(n,quiet){ const a=G.fa?.auc[n]; if(!a) return; delete G.fa.a
 function leadOf(n,a){ const rost=G.teams[G.me], sc=[];
   const fs=factors(n,a.role||idealRole(n),a.mine||0).slice(1).reduce((x,f)=>x+f[0],0)+(mor(n)-50)/250;
   if(a.mine!=null&&rost.length<MAX&&payroll(G.me)+a.mine<=CAP&&a.mine>=asking(n)*.7) sc.push([G.me,a.mine*(1+clamp(fs,-.5,.4))]);
-  Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||a.bids[t]>roomOf(t)) return; a.pul=a.pul||{}; if(a.pul[t]==null) a.pul[t]=pull(n,t); sc.push([t,a.bids[t]*(1+a.pul[t])]); });
+  Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||a.bids[t]>roomFor(t,n)) return; a.pul=a.pul||{}; if(a.pul[t]==null) a.pul[t]=pull(n,t); sc.push([t,a.bids[t]*(1+a.pul[t])]); });
   sc.sort((x,y)=>y[1]-x[1]); return {t:sc[0]?sc[0][0]:null,score:sc[0]?sc[0][1]:0,margin:sc[1]?(sc[0][1]-sc[1][1])/Math.max(1,sc[1][1]):1,n:sc.length}; }
 /* a day passes: rivals match or raise, new clubs jump in, and only then does he decide whether to sign or wait */
 function bidDay(n,a,final,mineAuc){ a.age=(a.age||0)+1; a.log=a.log||[]; const say=t=>{ a.log.unshift(`Day ${a.age}: ${t}`); a.log=a.log.slice(0,8); };
   const base=market(P(n)), top=()=>Math.max(0,...Object.values(a.bids),mineAuc?a.mine:0);
+  Object.keys(a.bids).forEach(t=>{ const room=roomFor(t,n); if(a.ceil[t]>room) a.ceil[t]=room; if(a.bids[t]>room){ if(room>=3){ a.bids[t]=room; say(`the ${nick(t)} cannot go past ${money(room)}.`); } else { delete a.bids[t]; say(`the ${nick(t)} run out of room and drop out.`); } } });
   if(!final){
     Object.keys(a.bids).forEach(t=>{ const lead=leadOf(n,a);
       if(lead.t!==t&&a.ceil[t]>a.bids[t]&&rnd()<.55){ const to=Math.min(a.ceil[t],top()+1+(rnd()*(a.ceil[t]-top()>12?8:4)|0)); if(to>a.bids[t]){ a.bids[t]=to; say(`the ${nick(t)} raise their offer to ${money(to)}.`); } }
       else if(lead.t!==t&&a.ceil[t]<=a.bids[t]+1&&rnd()<.3){ delete a.bids[t]; say(`the ${nick(t)} drop out.`); } });
     reenter(n,a,.5);
-    suitors(n).filter(t=>!a.bids[t]&&rnd()<.22).slice(0,1).forEach(t=>{ const c=Math.min(roomOf(t),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
+    suitors(n).filter(t=>!a.bids[t]&&rnd()<.22).slice(0,1).forEach(t=>{ const c=Math.min(roomFor(t,n),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
       if(c>=Math.max(3,base*.7)){ a.ceil[t]=c; a.bids[t]=Math.max(3,Math.min(c,Math.round(base*(.8+rnd()*.2)))); say(`the ${nick(t)} jump into the bidding at ${money(a.bids[t])}.`); } }); }
   const L=leadOf(n,a), changed=a.lead&&L.t!==a.lead; if(L.t&&L.t!==a.lead){ say(L.t===G.me?'you take the lead.':`the ${nick(L.t)} take the lead at ${money(a.bids[L.t])}.`); } a.lead=L.t;
   if(final) return true;
@@ -1239,7 +1242,7 @@ function faDay(){ const fa=G.fa; if(!fa||fa.done) return; fa.war=fa.war||{};
   fa.day++;
   if(!final){ const teams=Object.keys(G.teams).filter(t=>t!==G.me).sort(()=>rnd()-.5);
     teams.forEach(t=>{ if(rnd()<.35+.4*contendOf(t)){ const n=targetFor(t,x=>fa.auc[x]||(fa.war[x]&&fa.war[x].bids[t])); if(!n) return;
-        const w=fa.war[n]||(fa.war[n]={bids:{},ceil:{},pul:{},age:0,log:[]}), c=ceilFor(t,n);
+        const w=fa.war[n]||(fa.war[n]={bids:{},ceil:{},pul:{},age:0,log:[]}), c=Math.min(ceilFor(t,n),roomFor(t,n));
         if(c<3){ if(!Object.keys(w.bids).length) delete fa.war[n]; return; } w.ceil[t]=c; w.bids[t]=Math.max(3,Math.round(c*(.8+rnd()*.15))); w.pul[t]=pull(n,t);
         if(!w.lead) w.lead=leadOf(n,w).t; w.log.unshift(`the ${nick(t)} bid ${money(w.bids[t])}.`);
         if(Object.keys(w.bids).length>1) wired.push(`${Object.keys(w.bids).map(nick).join(' and ')} are in a bidding war for ${n}`); } }); }
