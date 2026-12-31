@@ -200,8 +200,9 @@ const woba=r=>.7*r.bb+.9*r.b1+1.2*r.b2+1.6*r.b3+2*r.hr, pwoba=r=>.7*r.bb+.95*r.h
 const LGW=woba(DATA.lg), LGPW=pwoba(DATA.plg);
 const sc=z=>Math.round(clamp(65+13*z,25,99));
 const rat={
-  con:p=>sc((DATA.lg.k-p.b.k)/.08*.6+((p.b.b1+p.b.b2+p.b.hr)-.232)/.06*.4),
-  pow:p=>sc((p.b.hr-DATA.lg.hr)/.04), eye:p=>sc((p.b.bb-DATA.lg.bb)/.07),
+  /* below-average hitting reads as below average: the low end is stretched, and no homers on record means no power */
+  con:p=>{ const z=(DATA.lg.k-p.b.k)/.08*.6+((p.b.b1+p.b.b2+p.b.hr)-.232)/.06*.4; return sc(z<0?z*1.4:z); },
+  pow:p=>{ const z=(p.b.hr-DATA.lg.hr)/.04, v=sc(z<0?z*1.5:z); return p.nohr?Math.min(35,v):v; }, eye:p=>sc((p.b.bb-DATA.lg.bb)/.07),
   stf:p=>sc((p.p.k-DATA.plg.k)/.09), ctl:p=>sc((DATA.plg.bb-p.p.bb)/.07),
   sta:p=>sc((p.st-5.2)/1.6), fld:p=>sc((p.f-.92)/.035),
   bat:p=>sc((woba(p.b)-LGW)/.09), pit:p=>sc((LGPW-pwoba(p.p))/.075)
