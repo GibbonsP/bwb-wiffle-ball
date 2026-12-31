@@ -134,6 +134,7 @@ details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>s
 .news div{padding:7px 0;border-bottom:1px solid var(--line)}.news div:last-child{border:0}
 .sortb{all:unset;background:none!important;border:0!important;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;padding:2px 3px;border-radius:4px}.sortb:hover,.sortb.on{color:var(--fg,#fff)!important;text-decoration:underline}.sortb:focus-visible{outline:2px solid var(--tm,#1f6b45)}td.sorted{font-weight:700;background:#0000000a}.chk{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}table.lb td{white-space:nowrap}table.lb td:first-child{white-space:normal;min-width:150px}
 .champyear{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}.champyear.me{border-color:var(--tm,#1f6b45)}.champhead{display:flex;gap:12px;align-items:center}.champhead>div{min-width:0}.champlogo{width:54px;height:54px;object-fit:contain}.champyr{font:800 30px var(--disp);color:var(--tm,#1f6b45);line-height:1}.champhead h3{margin:2px 0;font:700 20px var(--disp);text-transform:uppercase}.champyear h5{margin:12px 0 6px;font:700 12px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.cptiles{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0}.cpt{position:relative;width:76px;text-align:center}.cpt img,.cpi{width:56px;height:56px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;margin:0 auto;background:var(--line);font:700 15px var(--disp)}.cpt small{display:block;font-size:11px;line-height:1.15;margin-top:3px;overflow-wrap:anywhere}.capb{position:absolute;top:0;right:8px;background:#e5b800;color:#000;font:800 11px var(--disp);border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+.tag.q1{background:#2f9e5b33;color:#4fd08a}.tag.q0{background:#c4262e33;color:#ff7b82}.tag.q2{background:#d9a44133;color:#f0c46a}
 .emo{font:700 11px var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:#8884;white-space:nowrap}.e-fired{background:#e8782a;color:#fff}.e-composed{background:#3b7bd4;color:#fff}.e-anxious{background:#d9b100;color:#111}.e-complacent{background:#8a5bc7;color:#fff}.e-frustrated{background:#c4262e;color:#fff}
 .talk button.on{background:var(--tm)!important;border-color:var(--tm)!important;color:#fff!important}
 .cohbig{display:flex;align-items:baseline;gap:12px}.cohbig b{font:800 56px var(--disp);color:var(--tm);line-height:1}.cohbig span{font:700 22px var(--disp);text-transform:uppercase}
@@ -225,7 +226,7 @@ function traits(n){ const p=P(n), t=[];
   if(rat.stf(p)>=75) t.push('punch'); if(rat.ctl(p)>=75) t.push('pinpoint'); if(rat.sta(p)>=75) t.push('workhorse'); if(rat.fld(p)>=78) t.push('glove');
   if(p.com>=85) t.push('reliable'); if(p.com<=40) t.push('busy'); if(p.clutch) t.push('clutch'); if((p.smp??200)<60) t.push('unproven'); if(p.yrs>=7) t.push('veteran'); if(p.pers) t.push(p.pers); return t; }
 const has=(n,k)=>traits(n).includes(k);
-const traitTags=n=>traits(n).map(k=>`<span class="tag" title="${TRAITS[k][1]}">${TRAITS[k][0]}</span>`).join('');
+const traitTags=n=>traits(n).map(k=>`<span class="tag" title="${TRAITS[k][1]}">${TRAITS[k][0]}</span>`).join('')+(G.me?quirkTags(n):'');
 const rel=n=>G.rel[n]??50;
 const relWord=v=>v>=80?'Ride or die':v>=60?'Good':v>=40?'Neutral':v>=20?'Strained':'Broken';
 const teamOf=n=>Object.keys(G.teams).find(t=>G.teams[t].includes(n));
@@ -428,7 +429,7 @@ function record(g,post){
       const played=(s.box[n]&&s.box[n].pa)||s.pbox[n];
       const c=G.cfg[s.t], mineT=s.t===G.me, tr_=traits(n);
       let d=(won?1.6:-1.4)*(tr_.includes('competitor')?1.6:1);
-      if(G.out[n]) d=0; else if(!played) d-=2.2*(tr_.includes('team')?.4:tr_.includes('hungry')?1.7:1)*(role(n)?1.8:1)*(mineT?1.4-rel(n)/125:1); else d+=.6;
+      if(G.out[n]) d=0; else if(!played) d-=2.2*(tr_.includes('team')?.4:tr_.includes('hungry')?1.7:1)*(role(n)?1.8:1)*(mineT&&hasQ(n,'diva')?1.6:1)*(mineT?1.4-rel(n)/125:1); else d+=.6;
       if(played&&mineT) G.played[n]=(G.played[n]||0)+1;
       const b=s.box[n], p=s.pbox[n];
       let good=0; if(b&&b.pa) good+=(b.h+b.bb*.6+b.hr*1.5)/b.pa-.62; if(p&&p.outs+p.r) good+=(p.outs*.5-p.r)/6;
@@ -488,7 +489,7 @@ function checkPromises(){ for(const n in G.promise){ if(!G.teams[G.me].includes(
     if((G.played[n]||0)>=(+G.promise[n]||2)){ G.rel[n]=clamp(rel(n)+8,0,100); G.news.unshift(`${G.year}: you kept your word to ${n}.`); }
     else { G.broke[n]=true; G.rel[n]=clamp(rel(n)-18,0,100); bump(n,-14); grv(n,'promise','You broke your word about playing time.',2); G.news.unshift(`${G.year}: ${n} did not get the playing time you promised.`); } } }
 function newSeries(){
-  checkPromises(); checkRoles(); grvTick(); G.bond=G.bond||{}; for(const t in G.bond) G.bond[t]=Math.max(0,G.bond[t]*.8-1); G.bonded=false; genRequests(); G.sw={}; G.batted={}; G.started={}; G.games=0; G.nego={}; G.promise={}; G.played={}; G.talked={}; G.talks=3; G.asked={}; G.reason={}; G.shop=null; G.shopped={};
+  checkPromises(); checkRoles(); grvTick(); quirkTick(); G.bond=G.bond||{}; for(const t in G.bond) G.bond[t]=Math.max(0,G.bond[t]*.8-1); G.bonded=false; genRequests(); G.sw={}; G.batted={}; G.started={}; G.games=0; G.nego={}; G.promise={}; G.played={}; G.talked={}; G.talks=3; G.asked={}; G.reason={}; G.shop=null; G.shopped={};
   G.sOuts={}; G.out={}; G.meeting=false;
   Object.keys(G.teams).forEach(t=>{ G.teams[t].forEach(n=>{ if(rnd()<missChance(n,t)){ G.out[n]=true; G.reason[n]=pickExcuse(n); } }); });
   const away=G.teams[G.me].filter(n=>G.out[n]); if(away.length) G.news.unshift(`${G.year}, ${G.po?G.po.round:'week '+(Math.floor(G.day/3)+1)}: missing for you: ${away.map(n=>`${n} (${excuse(n)})`).join(', ')}.`);
@@ -692,6 +693,7 @@ const grpOf=n=>{ const p=P(n), pe=p.pers; return p.yrs>=6?'old':p.yrs<=2?'fresh'
 const grpMates=(n,t)=>(G.teams[t||teamOf(n)]||[]).filter(x=>x!==n&&grpOf(x)===grpOf(n));
 function dlog(t){ G.dyn=G.dyn||[]; if(G.dyn[0]&&G.dyn[0].t===t) return; G.dyn.unshift({y:G.year,w:((G.day||0)/3|0)+1,t}); G.dyn.length=Math.min(G.dyn.length,40); }
 function ripple(n,d,why){ if(rippling) return; const t=teamOf(n); if(t!==G.me) return; const k=[.3,.55,.8,1][tierOf(n)]; if(k<.5&&d>-9) return;
+  const qn=quirks(n); let m=1; if(qn.includes('gossip')) m*=1.4; if(qn.includes('humble')) m*=.6; if(qn.includes('cliquey')) m*=1.15; if(G.teams[t].some(x=>x!==n&&hasQ(x,'peacemaker'))) m*=.65; d*=m;
   rippling=true; try{ const mates=grpMates(n,t); mates.forEach(x=>bump(x,d*.4*k)); G.teams[t].filter(x=>x!==n&&!mates.includes(x)).forEach(x=>bump(x,d*.12*k));
     if(tierOf(n)>=2||mates.length) dlog(why||`${n} is unhappy, and ${mates.length?GROUPS[grpOf(n)][0]+' are':'the room is'} feeling it.`); } finally{ rippling=false; } }
 function grv(n,k,text,sev){ G.grv=G.grv||[]; const g=G.grv.find(x=>x.n===n&&x.k===k); if(g){ g.sev=Math.min(3,g.sev+1); g.text=text; return; } G.grv.push({n,k,text,sev:sev||1,y:G.year}); }
@@ -701,7 +703,7 @@ function grvTick(){ if(!G.grv) return; G.grv=G.grv.filter(g=>G.teams[G.me].inclu
     if(q.contro>=14&&g.sev>=2&&rnd()<.4){ grpMates(g.n,G.me).forEach(x=>bump(x,-1.5)); dlog(`${g.n} is airing it in the clubhouse: “${g.text}”`); } }); } finally{ rippling=false; } }
 function clearAir(n){ const mine=(G.grv||[]).filter(g=>g.n===n); if(!mine.length) return;
   if(G.talks<1||G.talked[n]){ note=G.talked[n]?`You already talked to ${n} this series.`:'No talks left this series.'; return render(); }
-  G.talks--; G.talked[n]=true; const q=personality(n), ok=rnd()<.3+q.prof*.02+(rel(n)-50)*.004+(q.temper-10)*.01;
+  G.talks--; G.talked[n]=true; const q=personality(n), ok=rnd()<.3+q.prof*.02+(rel(n)-50)*.004+(q.temper-10)*.01-(hasQ(n,'grudge')?.2:0)+(hasQ(n,'humble')?.1:0);
   if(ok){ G.grv=G.grv.filter(g=>g.n!==n); bump(n,6); G.rel[n]=clamp(rel(n)+5,0,100); dlog(`You cleared the air with ${n}.`); note=`${n} heard you out. The air is clear.`; }
   else { bump(n,-2); note=`${n} is not ready to let it go yet. Try again next series.`; }
   save(); render(); }
@@ -723,7 +725,7 @@ const cohWord=v=>v>=80?'Tight-knit':v>=65?'United':v>=50?'Steady':v>=35?'Tense':
 /* ---- emotions in a game ---- */
 const EMO={composed:['Composed','Settled and focused',.01],fired:['Fired up','Playing with real energy',.035],anxious:['Anxious','Tight; gripping the bat too hard',-.04],complacent:['Complacent','Thinks it is already won',-.03],frustrated:['Frustrated','Letting it get to them',-.025]};
 const EMO_GOOD={composed:2,fired:3,complacent:1,anxious:0,frustrated:0};
-const pq=(s,n)=>s.pq[n]||(s.pq[n]=personality(n));
+const pq=(s,n)=>s.pq[n]||(s.pq[n]=Object.assign(personality(n),{qk:quirks(n)}));
 const emoAdj=(s,n)=>{ const e=s.emo&&s.emo[n]; if(!e) return 0; const q=pq(s,n); let v=EMO[e][2]; if(e==='anxious') v*=1+(10-q.pressure)*.05; if(e==='frustrated') v*=1+(10-q.temper)*.04; if(e==='complacent') v*=1+(10-q.prof)*.04; return v; };
 function initEmo(s,o){ s.emo={}; const ov=t=>(G.teams[t]||[]).reduce((a,n)=>a+ovr(n),0)/Math.max(1,(G.teams[t]||[]).length), fav=ov(s.t)-ov(o.t);
   [...new Set([...s.lu,...s.order])].forEach(n=>{ if(!P(n)) return; const q=pq(s,n), m=mor(n); let e='composed';
@@ -731,12 +733,13 @@ function initEmo(s,o){ s.emo={}; const ov=t=>(G.teams[t]||[]).reduce((a,n)=>a+ov
     else if((G.po&&q.pressure<=8)||(q.pressure<=5&&rnd()<.5)) e='anxious';
     else if((fav>3&&q.prof<=9&&m>=60&&rnd()<.6)||(fav>7&&q.prof<=11&&rnd()<.5)) e='complacent';
     else if((m>=80&&q.pressure>=11)||rnd()<.12) e='fired';
+    if(e==='composed'){ if(q.qk.includes('hothead')&&m<60&&rnd()<.3) e='frustrated'; else if(q.qk.includes('clown')&&fav>=0&&rnd()<.15) e='complacent'; else if(q.qk.includes('choker')&&(G.po||rnd()<.3)) e='anxious'; else if(q.qk.includes('optimist')&&rnd()<.25) e='fired'; }
     s.emo[n]=e; }); }
 const emoSet=(s,n,e,g,say)=>{ if(!s.emo||!(n in s.emo)||s.emo[n]===e) return; s.emo[n]=e; if(say&&s.t===G.me&&e!=='composed') g.log.push({t:`${n} looks ${EMO[e][0].toLowerCase()}.`,c:'emo'}); };
 function emoUpdate(off,def,bn,res,runs,g){
   const hit=res==='b1'||res==='b2'||res==='b3'||res==='hr', bad=res==='k'||res==='out'||res==='dp', bq=pq(off,bn), cur=off.emo[bn];
   if(hit){ if((cur==='anxious'||cur==='frustrated')&&rnd()<.5) emoSet(off,bn,'composed',g,1); else if(cur==='composed'&&rnd()<(res==='hr'?.4:.16)) emoSet(off,bn,'fired',g,1); }
-  else if(bad){ if(cur!=='frustrated'&&rnd()<.1+(10-bq.temper)*.02+(res==='k'?.05:0)) emoSet(off,bn,'frustrated',g,1);
+  else if(bad){ if(cur!=='frustrated'&&rnd()<.1+(10-bq.temper)*.02+(res==='k'?.05:0)+(bq.qk.includes('perfectionist')?.07:0)) emoSet(off,bn,'frustrated',g,1);
     else if(cur==='composed'&&g.inn>=3&&bq.pressure<=8&&Math.abs(off.r-def.r)<=2&&rnd()<.15) emoSet(off,bn,'anxious',g,1);
     else if(cur==='fired'&&rnd()<.2) emoSet(off,bn,'composed',g); }
   const pp=def.p, pr=pq(def,pp), pc=def.emo[pp];
@@ -762,6 +765,51 @@ function giveTalk(s,tone,g){ const out={better:0,worse:0,same:0};
       if(r<p){ ne=st; break; } r-=p; }
     if(ne===e) out.same++; else { s.emo[n]=ne; if(EMO[ne][2]>EMO[e][2]){ out.better++; bump(n,1.5); } else { out.worse++; bump(n,-1.5); } } });
   g.log.push({t:`Team talk (${TONES[tone][0].toLowerCase()}): ${out.better} better, ${out.worse} worse, ${out.same} unchanged.`,c:'hd'}); return out; }
+
+/* ---- workplace quirks: the people you would meet at any job, good and bad ---- */
+const QUIRKS={
+  mentor:['Mentor','Takes the young players under his wing: lifts the Fresh Faces each series',1],
+  peacemaker:['Peacemaker','Calms the room: problems spread less while he is around',1],
+  motivator:['Motivator','Lifts the whole room a little every series',1],
+  optimist:['Optimist','Bounces back from a bad stretch on his own',1],
+  humble:['Humble','Rarely makes waves, even when unhappy',1],
+  clown:['Class clown','Great for team events; can get too loose before a game',2],
+  perfectionist:['Perfectionist','Sets a high standard; rattled by his own mistakes',2],
+  gossip:['Gossip','Everything he hears spreads around the clubhouse',0],
+  hothead:['Hothead','Boils over fast; does not take being told off',0],
+  complainer:['Complainer','Grumbles when things are not going his way, and others hear it',0],
+  grudge:['Grudge-holder','Hard to clear the air with; he remembers',0],
+  jealous:['Jealous','Cannot stand watching a teammate get the armband',0],
+  diva:['Prima donna','Expects to be the star; sitting him hurts twice as much',0],
+  pessimist:['Pessimist','Expects the worst; his mood sinks on its own',0],
+  choker:['Tightens up','Gets anxious in big moments',0],
+  cliquey:['Cliquey','Close to his own group; its trouble is his trouble',2]};
+function quirks(n){ const q=personality(n), p=P(n), r=[], h=k=>hsh(n,k)%100;
+  if(q.lead>=13&&p.yrs>=5&&q.prof>=11) r.push('mentor');
+  if(q.temper>=13&&q.prof>=12&&q.contro<=9) r.push('peacemaker');
+  if(q.lead>=12&&q.amb>=11&&q.temper>=10&&h(7)<55) r.push('motivator');
+  if(q.temper>=12&&h(8)<45&&q.contro<=11) r.push('optimist');
+  if(q.contro<=5&&q.prof>=11) r.push('humble');
+  if(q.prof<=9&&q.temper>=10&&h(9)<50) r.push('clown');
+  if(q.prof>=15&&q.temper<=9) r.push('perfectionist');
+  if(q.contro>=13&&h(10)<60) r.push('gossip');
+  if(q.temper<=6) r.push('hothead');
+  if(q.contro>=14&&q.prof<=10) r.push('complainer');
+  if(q.contro>=11&&q.temper<=9&&h(11)<50) r.push('grudge');
+  if(q.amb>=16&&q.lead<=10) r.push('jealous');
+  if(q.amb>=14&&q.pressure>=9&&q.contro>=9&&p.yrs>=2&&h(12)<45) r.push('diva');
+  if(q.temper<=9&&q.contro>=8&&h(13)<45) r.push('pessimist');
+  if(q.pressure<=5) r.push('choker');
+  if(p.yrs>=3&&q.lead<=12&&h(14)<22) r.push('cliquey');
+  return r.slice(0,3); }
+const hasQ=(n,k)=>quirks(n).includes(k);
+const quirkTags=n=>quirks(n).map(k=>`<span class="tag q${QUIRKS[k][2]}" title="${esc(QUIRKS[k][1])}">${QUIRKS[k][0]}</span>`).join('');
+function quirkTick(){ const r=G.teams[G.me]; if(!r) return; rippling=true; try{ r.forEach(n=>{ const ks=quirks(n);
+    if(ks.includes('mentor')) r.filter(x=>x!==n&&P(x).yrs<=2).forEach(x=>bump(x,1.5));
+    if(ks.includes('motivator')) r.forEach(x=>bump(x,.5));
+    if(ks.includes('optimist')&&mor(n)<65) bump(n,1.5);
+    if(ks.includes('pessimist')&&mor(n)>55) bump(n,-1);
+    if(ks.includes('complainer')&&mor(n)<60&&rnd()<.5){ grpMates(n,G.me).forEach(x=>bump(x,-1)); dlog(`${n} is grumbling again, and ${GROUPS[grpOf(n)][0]} can hear it.`); } }); } finally{ rippling=false; } }
 function setCaptains(t){ const c=G.cfg[t], r=G.teams[t], senior=[...r].sort(by(n=>P(n).yrs*10+ovr(n)/10));
   if(!r.includes(c.cap)) c.cap=r.includes(M(t).cap)?M(t).cap:senior[0];
   if(!r.includes(c.co)||c.co===c.cap) c.co=r.includes(M(t).co)&&M(t).co!==c.cap?M(t).co:senior.find(n=>n!==c.cap); }
@@ -947,6 +995,7 @@ function appoint(n,slot){
       const mates=grpMates(old,G.me); mates.forEach(x=>bump(x,-(2+tier0*1.5)*w));
       if(tier0===3&&cap) G.teams[G.me].filter(x=>x!==old&&!mates.includes(x)).forEach(x=>bump(x,-1.5));
       if(tierN>=2&&mates.length) mates.forEach(x=>bump(x,.8)); } finally{ rippling=false; }
+    G.teams[G.me].filter(x=>x!==n&&x!==old&&hasQ(x,'jealous')).forEach(x=>{ rippling=true; try{ bump(x,-3); }finally{ rippling=false; } grv(x,'jealous','Thinks the armband should have been his.',1); dlog(`${x} is sore that ${n} got the ${cap?'captaincy':'co-captain’s band'}.`); });
     if(tier0>=2){ const msg=`${old} did not take losing the ${cap?'captaincy':'co-captain’s band'} well${qo.contro>=12?' and he is not keeping quiet':''}. ${GROUPS[grpOf(old)][0]} are watching how you handle it.`;
       dlog(msg); announce('Clubhouse reaction',msg,'dyn');
       if(qo.contro>=13&&rnd()<.45){ G.req=G.req||[]; if(!G.req.some(r=>r.n===old)) G.req.push({n:old,type:'future',s:G.sn||0}); } }
@@ -1834,7 +1883,8 @@ const screens={
   pers(){
     const r=[...G.teams[G.me]].sort(by(infl)), cell=v=>`<td><span class="r ${v>=15?'hi':v<=6?'lo':''}">${v}</span></td>`;
     return `<div class="card"><h2>Personalities</h2><p class="mute">Hidden attributes from 1 to 20. ${Object.values(PERS_INFO).map(x=>`<b>${x[0]}</b>: ${x[1].toLowerCase()}`).join('. ')}.</p>
-      <div class="wrap"><table><thead><tr><th>Player</th>${Object.values(PERS_INFO).map(x=>`<th>${x[0].slice(0,5)}</th>`).join('')}<th>Group</th></tr></thead><tbody>${r.map(n=>{ const q=personality(n); return `<tr><td>${who(n)}</td>${['pressure','temper','prof','contro','amb','lead'].map(k=>cell(q[k])).join('')}<td>${GROUPS[grpOf(n)][0]}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+      <div class="wrap"><table><thead><tr><th>Player</th>${Object.values(PERS_INFO).map(x=>`<th>${x[0].slice(0,5)}</th>`).join('')}<th>Quirks</th><th>Group</th></tr></thead><tbody>${r.map(n=>{ const q=personality(n); return `<tr><td>${who(n)}</td>${['pressure','temper','prof','contro','amb','lead'].map(k=>cell(q[k])).join('')}<td>${quirkTags(n)||'<span class="mute">—</span>'}</td><td>${GROUPS[grpOf(n)][0]}</td></tr>`; }).join('')}</tbody></table></div></div>
+      <div class="card"><h2>Quirks</h2><p class="mute">Every clubhouse has these people. Good ones help; bad ones cost you, and some are both.</p>${Object.keys(QUIRKS).map(k=>`<div class="li"><span class="nm"><span class="tag q${QUIRKS[k][2]}">${QUIRKS[k][0]}</span><small>${QUIRKS[k][1]}</small></span></div>`).join('')}</div>`;
   },
   standings(){ return `<div class="card">${standTables()}</div>`; },
   leaders(){ return leadersScreen(); },
@@ -1900,7 +1950,7 @@ document.addEventListener('click',e=>{
   if(a==='lbkind'){ lbKind=p; return render(); }
   if(a==='clearair') return clearAir(p);
   if(a==='bond'){ if(G.bonded||G.champ||G.offseason) return; G.bonded=true; G.bond=G.bond||{}; G.bond[G.me]=Math.min(40,(G.bond[G.me]||0)+(p==='dinner'?14:11));
-    G.teams[G.me].forEach(n=>{ const g=grpOf(n); bump(n,p==='dinner'?(g==='social'||g==='fresh'?4:2):(g==='old'||g==='grind'?4:2)+(personality(n).prof>=12?1:0)); if(p==='community'&&has(n,'loyal')) G.rel[n]=clamp(rel(n)+2,0,100); });
+    G.teams[G.me].forEach(n=>{ const g=grpOf(n); bump(n,(p==='dinner'?(g==='social'||g==='fresh'?4:2):(g==='old'||g==='grind'?4:2)+(personality(n).prof>=12?1:0))+(p==='dinner'&&hasQ(n,'clown')?2:0)+(p==='community'&&hasQ(n,'hothead')?2:0)); if(p==='community'&&has(n,'loyal')) G.rel[n]=clamp(rel(n)+2,0,100); });
     note=p==='dinner'?'The team dinner went well. The room is a little closer.':'The community day got everyone out of the clubhouse and thinking about something else.'; dlog(note); save(); return render(); }
   if(a==='gtalk'&&live&&!live.cur.done){ const v=live.cur.value, sd=[v.off,v.def].find(x=>x.t===G.me); if(!sd||live.talked) return; live.talked=true; const o=giveTalk(sd,p,v.g); note=`${TONES[p][0]}: ${o.better} better, ${o.worse} worse, ${o.same} unchanged.`; return render(); }
   if(a==='pretone'){ if(pre) pre.tone=pre.tone===p?'':p; return render(); }
