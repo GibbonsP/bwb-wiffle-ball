@@ -35,7 +35,7 @@ function makeClub(year,team,taken){
     const base=DATA.players[name]||DATA.old[name]||{};
     G.players[n]={n,b:{bb:b[0],k:b[1],b1:b[2],b2:b[3],b3:b[4],hr:b[5]},p:{k:p[0],bb:p[1],h:p[2],hr:p[3]},f,st,arm:!!arm,com,yrs,clutch:false,last:+year,
       smp:hist.reduce((s,r)=>s+r[4]+r[14],0),ph:base.ph||'',pers:base.pers||'team',why:base.why||'',home:team,hist};
-    return n; });
+    gamble(G.players[n],name); return n; });
   G.teams[key]=roster; return key;
 }
 function startSeries(){
@@ -116,7 +116,7 @@ function setupHTML(){
     <h3>Home-field advantage</h3><div class="sdseg">${opts('home',[['a',esc(pick.ay+' '+franchise(pick.at).nick)],['b',esc(pick.by+' '+franchise(pick.bt).nick)]])}</div>
     <p class="mute">That club bats last in games 1, 3, 5, 7 and 9.</p>
     <h3>Field</h3><div class="sdseg sdfields">${opts('park',['Downtown Metro','Brentwood Park','Silver Lake Park'].map(v=>[v,v,mini(v)]))}</div>
-    <p class="mute">Ratings come from each player's numbers for that team in that season. Everyone shows up, and pitchers get 6 innings per three games.</p>
+    <p class="mute">Ratings come from each player's numbers for that team in that season. Everyone shows up, and pitchers get up to 6 innings per three games, fewer for weaker arms. Extra innings have no limit.</p>
     <button class="sdgo" data-sd="start">Play ball ›</button></div>`;
 }
 function clubCard(t){
@@ -153,6 +153,17 @@ const FEATURES=[
   ['requests','Player requests','Players ask to talk about playing time, their contract or a trade.'],
   ['absences','Absences','Players sometimes miss a series, and you can try to talk them into coming.'],
   ['offers','Trade offers','Other clubs come to you with offers during the season.']];
+/* ---------- arms that have barely pitched are a real gamble: the less on file, the closer to wild and hittable ---------- */
+const OUTS={};
+for(const y in SD_DATA) for(const t in SD_DATA[y]) for(const r of SD_DATA[y][t]) OUTS[r[0]]=(OUTS[r[0]]||0)+r[8].reduce((a,h)=>a+h[14],0);
+const WILD={k:.09,bb:.44,h:.19,hr:.11};
+function gamble(p,name){ if(!p||!p.p||p.wild) return;
+  const outs=Math.max(OUTS[name]||0,(p.hist||[]).reduce((a,h)=>a+h[14],0)), w=Math.min(1,outs/90);   /* 30 innings and the record speaks for itself */
+  p.p=Object.fromEntries(Object.entries(p.p).map(([k,v])=>[k,+(v*w+WILD[k]*(1-w)).toFixed(4)])); p.wild=1; }
+for(const n in DATA.players) gamble(DATA.players[n],n);
+for(const n in DATA.old) gamble(DATA.old[n],n);
+for(const k in DATA.hp) gamble(DATA.hp[k],k.split('|')[0]);
+if(G&&G.players){ for(const n in G.players) gamble(G.players[n],n); save(); }
 let pendingNew=null, choosing=null, chosen=Object.fromEntries(FEATURES.map(f=>[f[0],true]));
 const on=k=>{ const o=choosing||(G&&G.opt); return !o||o[k]!==false; };
 const gate=(k,fn,off)=>function(...a){ return on(k)?fn.apply(this,a):off&&off(...a); };
