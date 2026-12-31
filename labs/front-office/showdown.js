@@ -116,7 +116,7 @@ function setupHTML(){
     <h3>Home-field advantage</h3><div class="sdseg">${opts('home',[['a',esc(pick.ay+' '+franchise(pick.at).nick)],['b',esc(pick.by+' '+franchise(pick.bt).nick)]])}</div>
     <p class="mute">That club bats last in games 1, 3, 5, 7 and 9.</p>
     <h3>Field</h3><div class="sdseg sdfields">${opts('park',['Downtown Metro','Brentwood Park','Silver Lake Park'].map(v=>[v,v,mini(v)]))}</div>
-    <p class="mute">Ratings come from each player's numbers for that team in that season. Everyone shows up, and pitchers get up to 6 innings per three games, fewer for weaker arms. Extra innings have no limit.</p>
+    <p class="mute">Ratings come from each player's numbers for that team in that season. Everyone shows up, and pitchers get up to 6 innings per three games, though low-stamina arms tire sooner. Extra innings have no limit.</p>
     <button class="sdgo" data-sd="start">Play ball ›</button></div>`;
 }
 function clubCard(t){

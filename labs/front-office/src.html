@@ -148,6 +148,7 @@ details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>s
 .emo{font:700 11px var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:#8884;white-space:nowrap}.e-fired{background:#e8782a;color:#fff}.e-composed{background:#3b7bd4;color:#fff}.e-anxious{background:#d9b100;color:#111}.e-complacent{background:#8a5bc7;color:#fff}.e-frustrated{background:#c4262e;color:#fff}
 .talk button.on{background:var(--tm)!important;border-color:var(--tm)!important;color:#fff!important}
 .cohbig{display:flex;align-items:baseline;gap:12px}.cohbig b{font:800 56px var(--disp);color:var(--tm);line-height:1}.cohbig span{font:700 22px var(--disp);text-transform:uppercase}
+.bwlog{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:var(--mute)}.bwlog li{padding:3px 0;border-bottom:1px solid var(--line)}.bwlog li:first-child{color:var(--ink)}
 .bwar{border-top:4px solid var(--a)}.bwh{display:flex;gap:14px;align-items:center;margin-bottom:12px}.bwh .h.big{width:72px;height:72px;margin:0;border:3px solid var(--a)}.bwh h2{margin:0;font:800 30px/1.05 var(--disp)}.mqk2{font:700 11px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#d9a441}.bwt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.bw{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px 10px;border-radius:10px;text-align:center;background:linear-gradient(165deg,color-mix(in srgb,var(--a) 55%,#15161a),#15161a 85%);border:1px solid #ffffff14}.bw.me{box-shadow:inset 0 0 0 2px #fff}.bw.top{border-color:#d9a441;box-shadow:0 0 14px #d9a44155}.bw .logo{width:52px;height:52px;margin:0}.bw b{font:800 16px var(--disp);text-transform:uppercase}.bw strong{font:800 24px var(--disp)}.bw small{color:var(--mute);font-size:12px}.bw .bar{width:100%;height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden}.bw .bar u{display:block;height:100%;background:var(--b);text-decoration:none;background:color-mix(in srgb,var(--a) 40%,#fff)}.crown{position:absolute;top:4px;left:6px;font:700 10px var(--disp);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:#d9a441}
 .mq{display:grid;gap:8px}.mqi{position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;background:linear-gradient(100deg,color-mix(in srgb,var(--a) 55%,var(--card)),var(--card) 70%);border:1px solid #d9a441;box-shadow:inset 4px 0 0 #d9a441}.mqi.mine{border-color:#fff}.mqi .h{margin:0;width:44px;height:44px;flex:none}.mqi .logo{width:40px;height:40px;margin:0 0 0 auto;flex:none}.mqb{min-width:0;display:flex;flex-direction:column}.mqb b{font:800 20px/1.1 var(--disp);text-transform:uppercase}.mqb>span{font-size:13px;color:var(--mute)}.mqk{position:absolute;top:4px;right:46px;font:700 10px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:#d9a441}.mqi .more{position:absolute;top:2px;right:6px;font-size:13px}@media(max-width:600px){.mqk{display:none}}
 .mason{column-count:3;column-gap:14px;display:block!important}.mason>*{break-inside:avoid;margin:0 0 14px!important;display:block;width:100%}@media(max-width:1100px){.mason{column-count:2}}@media(max-width:700px){.mason{column-count:1}}
@@ -209,8 +210,9 @@ rat.ovr=p=>{const a=rat.bat(p), b=rat.pit(p), old=65+1.45*(Math.max(a,b)*.58+Mat
   return Math.round(clamp(70+(old-60)*1.35,40,99));};
 const P=n=>G.players[n];
 const ovr=n=>rat.ovr(P(n));
-/* outs a pitcher can throw in one series: 6 innings for the good arms, less for the rest. Extra innings have no limit */
-const lim=n=>{ const v=rat.pit(P(n)); return v>=68?18:v>=58?12:v>=45?9:6; };
+/* everyone may throw 6 innings a series (no limit in extras). Stamina decides how much of that they stay sharp for */
+const lim=n=>18;
+const wind=n=>Math.round(6+12*clamp((rat.sta(P(n))-55)/25,0,1));
 /* salaries in thousands of dollars */
 const CAP=220, FLOOR=90;
 const market=p=>Math.round(5+Math.pow(clamp(rat.ovr(p)-45,0,55)/50,1.5)*40);
@@ -343,7 +345,7 @@ const fit=n=>1+(mor(n)-65)*.0014+form(n)*.7;   // morale and form
 function atBat(bn,pn,off,def,pb,home,late){
   const T=traits(bn), U=traits(pn), has_=(l,k)=>l.includes(k);
   const b=P(bn).b,p=P(pn).p,Q=DATA.plg,L=DATA.lg, bs=off.sty.bat, ps=def.sty.pit, mix=(x,y,l)=>x*y/l;
-  const over=Math.max(0,pb.outs-P(pn).st-(has_(U,'workhorse')?1:0)), tired=1+over*.05*(ps.tire||1);
+  const over=Math.max(0,pb.outs-P(pn).st-(has_(U,'workhorse')?1:0)), spent=Math.max(0,(G.sOuts[pn]||0)+pb.outs-(pb.xo||0)-wind(pn)-(has_(U,'workhorse')?1:0)), tired=1+(over*.05+spent*.04)*(ps.tire||1);
   const bf=(fit(bn)+snow(off.t)+emoAdj(off,bn)+((off.coh||60)-60)*.0004)*(home?1.015:1)*(late&&has_(T,'clutch')?1.06:1), pf=(fit(pn)+snow(def.t)+emoAdj(def,pn)+((def.coh||60)-60)*.0004)*(late&&has_(U,'clutch')?1.06:1);
   const o={k:mix(b.k,p.k,Q.k)*(bs.k||1)*(ps.k||1)*(pf/bf)/tired*CAL.k, bb:mix(b.bb,p.bb,Q.bb)*(bs.bb||1)*(ps.bb||1)*(bf/pf)*tired,
     hr:mix(b.hr,p.hr,Q.hr)*(bs.hr||1)*(ps.hr||1)*(bf/pf)*tired*CAL.hr};
@@ -381,7 +383,7 @@ function* gameSim(away,home,gameNo){
       while(g.outs<3){
         let pb=def.pbox[def.p];
         const [hr,extra]=HOOK[def.pen], used=(G.sOuts[def.p]||0)+pb.outs-(pb.xo||0), capped=g.inn<=3&&used>=lim(def.p);
-        if(capped||(!(live&&def.t===G.me)&&(pb.r>=hr||(inningStart&&pb.outs>=P(def.p).st+extra)))){ const n=nextArm(def); if(n){swap(def,n); pb=def.pbox[n];} }
+        if(capped||(!(live&&def.t===G.me)&&(pb.r>=hr||(inningStart&&(pb.outs>=P(def.p).st+extra||used>=wind(def.p)+3))))){ const n=nextArm(def); if(n){swap(def,n); pb=def.pbox[n];} }
         inningStart=false;
         const bn=off.lu[off.i%off.lu.length];
         let call=yield {g,off,def,bn,pn:def.p,runs};
@@ -954,6 +956,13 @@ function colSeason(t,list){ const nm=nick(t), mine=t===G.me;
   const m=list&&list.find(a=>a.k==='MVP'), c=list&&list.find(a=>a.k==='CY'), pm=list&&list.find(a=>a.k==='PMVP');
   pushCol({key:'champ',title:`The ${nm} are your champions`,paras:[`${mine?`Congratulations to ${G.gmName||'the front office'} and the ${nm}. `:''}The ${nm} win the ${G.year} BWB World Series. ${pm?`${pm.n} was the Postseason MVP. `:''}${pk(['Nobody can take that away.','They earned every inch of it.'])}`,
     m&&c?`Around the league: ${m.n} took MVP and ${c.n} the CY Young. ${pk(['No complaints from this desk.','I had both on my ballot, for the record.'])}`:'',pk(['See you in the spring.','The offseason starts now, and so does the gossip.'])].filter(Boolean),names:[m&&m.n,c&&c.n,pm&&pm.n].filter(Boolean),kind:'team',fx:[]}); }
+let newsKind='all';
+/* one feed, like the inbox: Griffin's columns and general BWB News, newest first */
+function newsFeed(){ const have=new Set((G.feed||[]).map(f=>f.id)), add=[], put=f=>{ if(!have.has(f.id)){ have.add(f.id); add.push(f); } };
+  (G.col||[]).forEach(a=>put({id:'c|'+a.y+'|'+a.key,src:'griffin',y:a.y,key:a.key}));
+  (G.wire||[]).forEach(t=>put({id:'w|'+t,src:'bwb',t})); (G.news||[]).slice(0,120).forEach(t=>put({id:'n|'+t,src:'bwb',t}));
+  G.feed=[...add,...(G.feed||[])].slice(0,400);
+  return G.feed.map(f=>f.src==='griffin'?{...f,a:(G.col||[]).find(a=>a.y===f.y&&a.key===f.key)}:f).filter(f=>f.src==='bwb'||f.a); }
 const colPanel=()=>{ const l=(G.col||[]); const pr=l.find(a=>a.rows), wire_=(G.wire||[]).slice(0,4);
   return panel('News',`${pr?`<p><b>Power rankings:</b> ${pr.rows.slice(0,3).map(x=>`${x.rk}. ${esc(nick(x.t))}`).join(' · ')}${pr.rows.find(x=>x.t===G.me)?` · you: No. ${pr.rows.find(x=>x.t===G.me).rk}`:''}</p>`:''}${l.filter(a=>!a.rows).slice(0,4).map(a=>`<div class="li"><span class="nm"><button class="link" data-a="tab" data-p="news">${esc(a.title)}</button><small><b>${COL}</b> · ${esc(a.paras[0]||'').slice(0,150)}${(a.paras[0]||'').length>150?'…':''}</small></span></div>`).join('')||(pr?'':`<span class="mute">${COL}’s first column comes after the first series.</span>`)}${wire_.length?`<h3 class="hsub">BWB News</h3><div class="news">${wire_.map(s=>`<div>${esc(s)}</div>`).join('')}</div>`:''}`,['news','All news'],8); };
 const colBody=a=>(a.paras||[]).map(t=>{ let h=esc(t); (a.names||[]).filter(Boolean).forEach(n=>{ h=h.split(esc(n)).join(G.players[n]?pl(n):esc(n)); }); return `<p>${h}</p>`; }).join('')+(a.rows?table(['#','Team','Record','Move','Griffin says'],a.rows.map(x=>tr([x.rk,tname(x.t),`${x.w}-${x.l}`,x.mv>0?`<span class="up">▲ ${x.mv}</span>`:x.mv<0?`<span class="dn">▼ ${-x.mv}</span>`:'—',esc(x.txt)],x.t===G.me?'me':''))):'');
@@ -962,7 +971,7 @@ function setCaptains(t){ const c=G.cfg[t], r=G.teams[t], senior=[...r].sort(by(n
   if(!r.includes(c.cap)) c.cap=r.includes(M(t).cap)?M(t).cap:senior[0];
   if(!r.includes(c.co)||c.co===c.cap) c.co=r.includes(M(t).co)&&M(t).co!==c.cap?M(t).co:senior.find(n=>n!==c.cap); }
 function begin(){ Object.keys(G.teams).forEach(setCaptains); G.rel[G.cfg[G.me].cap]=68; G.rel[G.cfg[G.me].co]=62;
-  const c=G.cfg[G.me], r=G.teams[G.me]; c.lineup=[...r].sort(by(n=>rat.bat(P(n)))); c.rot=[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3); c.of=autoOF(G.me,c.rot[0]); startSeason(true); G.offseason=true; G.fa={day:0,days:5,auc:{},done:false,friendly:false}; G.nego={}; G.news.unshift(`${G.year}: free agency is open before the first season. You get first call.`); }
+  const c=G.cfg[G.me], r=G.teams[G.me]; c.lineup=[...r].sort(by(n=>rat.bat(P(n)))); c.rot=[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3); c.of=autoOF(G.me,c.rot[0]); startSeason(true); G.offseason=true; G.fa={day:0,days:5,auc:{},war:{},done:false,friendly:false}; G.nego={}; G.news.unshift(`${G.year}: free agency is open before the first season. You get first call.`); }
 const onClock=()=>{const d=G.draft, n=d.order.length, rd=Math.floor(d.pick/n), i=d.pick%n; return d.order[rd%2?n-1-i:i];};
 function take(t,n){G.teams[t].push(n); G.free.splice(G.free.indexOf(n),1);}
 function canAdd(t,n){ if(G.teams[t].length>=MAX||joining(t,n)>=STAR_MAX) return false;
@@ -1029,7 +1038,7 @@ function offseason(){
     const r=G.teams[t];
     while(payroll(t)>CAP&&r.length>MIN){const n=[...r].sort((a,b)=>ovr(a)/cost(P(a))-ovr(b)/cost(P(b)))[0]; r.splice(r.indexOf(n),1); G.free.push(n);}
   });
-  G.fa={day:0,days:5,auc:{},done:false,friendly:false}; G.nego={};
+  G.fa={day:0,days:5,auc:{},war:{},done:false,friendly:false}; G.nego={};
   Object.keys(G.teams).forEach(setCaptains);
   notes.forEach(wire);
   Object.keys(G.teams).filter(t=>t!==G.me).forEach(t=>{ const added=G.teams[t].filter(n=>!had[t].includes(n)), cut=had[t].filter(n=>G.players[n]&&!G.teams[t].includes(n));
@@ -1078,18 +1087,32 @@ function pull(n,t){ const p=P(n), k=p.pers; let v=0;
 const wantsMoney=n=>P(n).pers==='money';
 const suitors=n=>Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)&&CAP-payroll(t)>=Math.max(3,market(P(n))*.7));
 const leaning=n=>{ const k=P(n).pers, m=mor(n); return ({winner:'wants a contender',money:'follows the money',hungry:'wants playing time',loyal:`pulled toward the ${P(n).home}`,team:'wants a good clubhouse',easy:'easygoing, no strong pull',competitor:'wants to win and be featured'})[k]+(m<40?'; in a sour mood':m>=70?'; in a good mood':''); };
-function aiSignOne(t){ const r=G.teams[t], lock=G.fa?.auc||{};
-  const best=[...G.free].sort(by(ovr)).find(n=>!lock[n]&&canAdd(t,n)); if(!best) return null;
+/* how a computer club sizes up a free agent: what he adds to the lineup that has to win the World Series, against what it costs */
+const strOf=(t,extra)=>[...G.teams[t],...(extra?[extra]:[])].map(ovr).sort((a,b)=>b-a).slice(0,7).reduce((a,b)=>a+b,0);
+const gainOf=(t,n)=>strOf(t,n)-strOf(t);
+const contendOf=t=>{ const all=Object.keys(G.teams).map(x=>[x,strOf(x)]).sort((a,b)=>b[1]-a[1]), i=all.findIndex(x=>x[0]===t); const w=wpOf(t), pre=(all.length-1-i)/Math.max(1,all.length-1); return clamp(.65*pre+.35*(G.rec?.[t]&&G.rec[t].w+G.rec[t].l?w:pre),0,1); };
+const roomOf=t=>{ const r=G.teams[t]; return CAP-payroll(t)+(r.length>=7?cost(P([...r].sort((a,b)=>ovr(a)-ovr(b))[0])):0); };
+/* the most a club will pay: a player who lifts a contender a lot can take every dollar it can spare, keeping only enough to fill out the roster */
+function ceilFor(t,n){ const r=G.teams[t], room=roomOf(t), reserve=Math.max(0,6-r.length)*6, cap=Math.max(0,room-reserve), g=gainOf(t,n), k=contendOf(t), v=1.4+2*k;
+  if(g>=16&&k>=.4) return cap;                                   // a difference-maker for a contender: empty the bank
+  return Math.min(cap,Math.round(market(P(n))*(.9+rnd()*.3)+g*v*(.8+rnd()*.4))); }
+/* whom a club goes after: the free agent who does the most for its title chances for the price, looking at everyone it could afford */
+function targetFor(t,skip){ const r=G.teams[t], k=contendOf(t);
+  let best=null,bv=0; G.free.forEach(x=>{ if(skip(x)||!canAdd(t,x)) return; const c=ceilFor(t,x), price=market(P(x)); if(c<Math.max(3,price*.7)) return;
+    const val=gainOf(t,x)*(1.4+2*k)+(r.length<7?8:0)-price*.9; if(val>bv){ bv=val; best=x; } }); return best; }
+function aiSignOne(t){ const r=G.teams[t], lock={...(G.fa?.war||{}),...(G.fa?.auc||{})};
+  const best=targetFor(t,n=>lock[n])||[...G.free].sort(by(ovr)).find(n=>!lock[n]&&canAdd(t,n)); if(!best) return null;
   const w=[...r].sort((a,b)=>ovr(a)-ovr(b))[0];
   if(r.length<7){ take(t,best); return best; }
   if(ovr(best)>ovr(w)+5&&payOf(r.filter(n=>n!==w).concat(best))<=CAP){ r.splice(r.indexOf(w),1); G.free.push(w); take(t,best); return best; }
   return null; }
 function aucStart(n){ if(!G.fa||G.fa.done||G.fa.auc[n]||!G.free.includes(n)) return;
-  const ceil={}, bids={}, base=market(P(n));
-  Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)).sort((a,b)=>(CAP-payroll(b))-(CAP-payroll(a))).slice(0,4).forEach(t=>{
-    const room=CAP-payroll(t), need=G.teams[t].length<7?1.12:1, c=Math.min(room,Math.round(base*(1+rnd()*.45)*need*STAR_COST[joining(t,n)]));
+  const ceil={}, bids={}, base=market(P(n)), w=G.fa.war&&G.fa.war[n];
+  if(w){ Object.assign(ceil,w.ceil); Object.assign(bids,w.bids); delete G.fa.war[n]; } else
+  Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)).sort((a,b)=>ceilFor(b,n)-ceilFor(a,n)).slice(0,4).forEach(t=>{
+    const c=Math.min(roomOf(t),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
     if(c>=Math.max(3,base*.7)){ ceil[t]=c; bids[t]=Math.max(3,Math.round(c*(.78+rnd()*.17))); } });
-  G.fa.auc[n]={role:idealRole(n),mine:asking(n),ceil,bids}; neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is in on ${n}. He will weigh your offer on its own.`; save(); render(); }
+  G.fa.auc[n]={role:idealRole(n),mine:asking(n),ceil,bids,age:0,log:[w?'Rival clubs were already bidding when you stepped in.':'Bidding is open.'],pul:{}}; { const a=G.fa.auc[n]; Object.keys(bids).forEach(t=>a.pul[t]=pull(n,t)); a.lead=leadOf(n,a).t; } neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is in on ${n}. He will weigh your offer on its own.`; save(); render(); }
 function aucRaise(n,d){ const a=G.fa?.auc[n]; if(!a) return; a.mine=Math.max(3,a.mine+d);
   if(d>0) Object.keys(a.bids).forEach(t=>{ if(a.mine>=a.bids[t]&&a.mine<a.ceil[t]){ if(rnd()<.2){ delete a.bids[t]; delete a.ceil[t]; G.news.unshift(`${G.year}: the ${nick(t)} backed out of the bidding for ${n}.`); } else a.bids[t]=Math.min(a.ceil[t],a.mine+1+(rnd()*3|0)); } else if(a.mine>=a.ceil[t]&&a.mine>a.bids[t]){} });
   save(); render(); }
@@ -1103,17 +1126,45 @@ function aucResolve(n,quiet){ const a=G.fa?.auc[n]; if(!a) return; delete G.fa.a
   else if(top){ G.sal[n]=a.bids[top]; take(top,n); wire(`The ${nick(top)} sign ${n} for ${money(a.bids[top])}.`); G.news.unshift(`${G.year}: you lost the bidding war for ${n} to the ${nick(top)} (${money(a.bids[top])}).`); note=`${n} chose the ${nick(top)}${can?'':' — your offer could not be accepted'}.`; }
   else note=`${n} turned everyone down and is still a free agent.`;
   if(!quiet){ save(); render(); } }
-function faDay(){ const fa=G.fa; if(!fa||fa.done) return;
-  Object.keys(fa.auc).forEach(n=>aucResolve(n,true));
-  fa.day++; const teams=Object.keys(G.teams).filter(t=>t!==G.me).sort(()=>rnd()-.5), got=[];
-  const target={}; teams.forEach(t=>{ if(rnd()<.55){ const n=[...G.free].sort(by(ovr)).find(x=>!fa.auc[x]&&canAdd(t,x)&&(G.teams[t].length<7||ovr(x)>ovr([...G.teams[t]].sort((a,b)=>ovr(a)-ovr(b))[0])+5)); if(n) (target[n]=target[n]||[]).push(t); } });
-  Object.keys(target).forEach(n=>{ const ts=target[n].filter(t=>G.free.includes(n)&&canAdd(t,n)); if(!ts.length) return;
-    const bid=t=>Math.min(CAP-payroll(t),Math.round(market(P(n))*(.95+rnd()*.4))); const offers=ts.map(t=>{ const b=bid(t); return [t,b,b*(1+pull(n,t))]; }).filter(o=>o[1]>=3).sort((x,y)=>y[2]-x[2]); if(!offers.length) return;
-    const [t,b]=offers[0], r=G.teams[t]; if(r.length>=7){ const w=[...r].sort((a,c)=>ovr(a)-ovr(c))[0]; r.splice(r.indexOf(w),1); G.free.push(w); }
-    G.sal[n]=b; take(t,n); got.push(offers.length>1?`${nick(t)} win a bidding war for ${n} (${money(b)}), edging ${offers.slice(1).map(o=>nick(o[0])).join(' and ')}`:`${nick(t)} sign ${n}`); });
-  got.forEach(wire);
+/* who a player would pick right now: money scaled by how each club looks to him (felt once, not re-rolled each day) */
+function leadOf(n,a){ const rost=G.teams[G.me], sc=[];
+  const fs=factors(n,a.role||idealRole(n),a.mine||0).slice(1).reduce((x,f)=>x+f[0],0)+(mor(n)-50)/250;
+  if(a.mine!=null&&rost.length<MAX&&payroll(G.me)+a.mine<=CAP&&a.mine>=asking(n)*.7) sc.push([G.me,a.mine*(1+clamp(fs,-.5,.4))]);
+  Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||a.bids[t]>roomOf(t)) return; a.pul=a.pul||{}; if(a.pul[t]==null) a.pul[t]=pull(n,t); sc.push([t,a.bids[t]*(1+a.pul[t])]); });
+  sc.sort((x,y)=>y[1]-x[1]); return {t:sc[0]?sc[0][0]:null,score:sc[0]?sc[0][1]:0,margin:sc[1]?(sc[0][1]-sc[1][1])/Math.max(1,sc[1][1]):1,n:sc.length}; }
+/* a day passes: rivals match or raise, new clubs jump in, and only then does he decide whether to sign or wait */
+function bidDay(n,a,final,mineAuc){ a.age=(a.age||0)+1; a.log=a.log||[]; const say=t=>{ a.log.unshift(`Day ${a.age}: ${t}`); a.log=a.log.slice(0,8); };
+  const base=market(P(n)), top=()=>Math.max(0,...Object.values(a.bids),mineAuc?a.mine:0);
+  if(!final){
+    Object.keys(a.bids).forEach(t=>{ const lead=leadOf(n,a);
+      if(lead.t!==t&&a.ceil[t]>a.bids[t]&&rnd()<.55){ const to=Math.min(a.ceil[t],top()+1+(rnd()*(a.ceil[t]-top()>12?8:4)|0)); if(to>a.bids[t]){ a.bids[t]=to; say(`the ${nick(t)} raise their offer to ${money(to)}.`); } }
+      else if(lead.t!==t&&a.ceil[t]<=a.bids[t]+1&&rnd()<.3){ delete a.bids[t]; delete a.ceil[t]; say(`the ${nick(t)} drop out.`); } });
+    suitors(n).filter(t=>!a.bids[t]&&rnd()<.22).slice(0,1).forEach(t=>{ const c=Math.min(roomOf(t),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
+      if(c>=Math.max(3,base*.7)){ a.ceil[t]=c; a.bids[t]=Math.max(3,Math.min(c,Math.round(base*(.8+rnd()*.2)))); say(`the ${nick(t)} jump into the bidding at ${money(a.bids[t])}.`); } }); }
+  const L=leadOf(n,a), changed=a.lead&&L.t!==a.lead; if(L.t&&L.t!==a.lead){ say(L.t===G.me?'you take the lead.':`the ${nick(L.t)} take the lead at ${money(a.bids[L.t])}.`); } a.lead=L.t;
+  if(final) return true;
+  if(!L.t) return Object.keys(a.bids).length===0&&a.age>=2;                      // nobody left who can sign him
+  if(changed) { say('he lets a day pass to see if anyone matches.'); return false; }
+  const k=P(n).pers, p=clamp(({money:.2,winner:.35,competitor:.35,team:.4,hungry:.5,easy:.55,loyal:L.t===P(n).home?.8:.35})[k]+(L.margin>.08?.15:0)+(a.age-1)*.1-(Object.keys(a.bids).length>1?.05:0),.1,.9);
+  if(rnd()<p) return true; say('he is still weighing his options.'); return false; }
+function faDay(){ const fa=G.fa; if(!fa||fa.done) return; fa.war=fa.war||{};
+  const final=fa.day+1>=fa.days, got=[], wired=[];
+  Object.keys(fa.auc).forEach(n=>{ if(bidDay(n,fa.auc[n],final,true)) aucResolve(n,true); });
+  Object.keys(fa.war).forEach(n=>{ const w=fa.war[n]; if(!G.free.includes(n)){ delete fa.war[n]; return; }
+    if(bidDay(n,w,final,false)){ const L=leadOf(n,w); delete fa.war[n]; if(L.t&&canAdd(L.t,n)){ const r=G.teams[L.t]; if(r.length>=7){ const wk=[...r].sort((x,y)=>ovr(x)-ovr(y))[0]; r.splice(r.indexOf(wk),1); G.free.push(wk); }
+        const others=Object.keys(w.bids).filter(t=>t!==L.t); G.sal[n]=w.bids[L.t]; take(L.t,n); got.push(others.length?`${nick(L.t)} win a bidding war for ${n} (${money(w.bids[L.t])}), edging ${others.map(nick).join(' and ')}`:`${nick(L.t)} sign ${n} for ${money(w.bids[L.t])}`); } }
+    else if(w.log[0]&&/take the lead|jump into/.test(w.log[0])&&Object.keys(w.bids).length>1) wired.push(`${w.log[0].replace(/^Day \d+: /,'').replace(/^the /,'The ')} — ${n}`); });
+  fa.day++;
+  if(!final){ const teams=Object.keys(G.teams).filter(t=>t!==G.me).sort(()=>rnd()-.5);
+    teams.forEach(t=>{ if(rnd()<.35+.4*contendOf(t)){ const n=targetFor(t,x=>fa.auc[x]||(fa.war[x]&&fa.war[x].bids[t])); if(!n) return;
+        const w=fa.war[n]||(fa.war[n]={bids:{},ceil:{},pul:{},age:0,log:[]}), c=ceilFor(t,n);
+        if(c<3){ if(!Object.keys(w.bids).length) delete fa.war[n]; return; } w.ceil[t]=c; w.bids[t]=Math.max(3,Math.round(c*(.8+rnd()*.15))); w.pul[t]=pull(n,t);
+        if(!w.lead) w.lead=leadOf(n,w).t; w.log.unshift(`the ${nick(t)} bid ${money(w.bids[t])}.`);
+        if(Object.keys(w.bids).length>1) wired.push(`${Object.keys(w.bids).map(nick).join(' and ')} are in a bidding war for ${n}`); } }); }
+  got.forEach(wire); [...new Set(wired)].slice(0,3).forEach(wire);
   if(fa.day>=fa.days) faClose(); }
 function faClose(){ const fa=G.fa; Object.keys(fa.auc).forEach(n=>aucResolve(n,true));
+  Object.keys(fa.war||{}).forEach(n=>{ const w=fa.war[n], L=leadOf(n,w); delete fa.war[n]; if(L.t&&G.free.includes(n)&&canAdd(L.t,n)){ G.sal[n]=w.bids[L.t]; take(L.t,n); wire(`${nick(L.t)} sign ${n} for ${money(w.bids[L.t])}`); } });
   Object.keys(G.teams).filter(t=>t!==G.me).forEach(t=>{ for(let i=0;i<3;i++) aiSignOne(t); meetFloor(t); });
   Object.keys(G.teams).forEach(setCaptains); fa.done=true; fa.day=fa.days; wire(`Free agency is closed for ${G.year}.`); }
 
@@ -1178,7 +1229,9 @@ function propose(){
   render();
 }
 /* shop a player: every other manager names the best single player they would give for them */
+let tradeView='propose';
 function shop(n){
+  tradeView='shop';
   if(!tradeOpen()){ note='The trade deadline has passed.'; return render(); }
   if(!G.teams[G.me].includes(n)) return;
   G.shopped=G.shopped||{};
@@ -1381,7 +1434,7 @@ function checkRoles(){ if(!G.games) return; const need=Math.min(2,G.games);
     if(ok) bump(n,1); else { bump(n,-7); G.rel[n]=clamp(rel(n)-6,0,100); G.news.unshift(`${G.year}: ${n} was told they'd be your ${ROLES[role][0].toLowerCase()} and wasn't used that way.`); } }); }
 /* superteams: a star is 75 or better. A second one costs more, a third much more, and nobody gets a fourth. */
 const STAR=75, STAR_MAX=3, STAR_COST=[1,1.25,1.8,1.8];
-const isStar=n=>ovr(n)>=STAR, starsIn=list=>list.filter(isStar).length;
+const isStar=n=>false, starsIn=list=>list.filter(isStar).length;
 const joining=(t,n)=>isStar(n)&&!G.teams[t].includes(n)?Math.min(3,starsIn(G.teams[t])):0;   // stars already there
 function asking(n){ const p=P(n); const t=G.rec?.[G.me], winning=t&&t.w+t.l?t.w/(t.w+t.l):.5;
   return Math.max(3,Math.round(market(p)*STAR_COST[joining(G.me,n)]*(1.08-(rel(n)-50)*.002-(winning-.5)*.2+(mor(n)<45?.08:0)))); }
@@ -2003,7 +2056,7 @@ function nextPanel(){
 function matchupPanel(){
   const x=myGame(); if(!x) return '';
   const arm=(t,g)=>{const n=gameSheet(t,g).order[0], p=P(n);
-    return `<div class="arm">${face(p)}<span>${pl(n)}${t===G.me?' <span class="tag">You</span>':''}<small>${esc(M(t).nick)} · pitching ${rat.pit(p)} · ${ip(Math.max(0,lim(n)-(G.sOuts[n]||0)))} IP left this series</small><small>${quick(n,'pit')}</small></span></div>`;};
+    return `<div class="arm">${face(p)}<span>${pl(n)}${t===G.me?' <span class="tag">You</span>':''}<small>${esc(M(t).nick)} · pitching ${rat.pit(p)} · ${ip(Math.max(0,lim(n)-(G.sOuts[n]||0)))} IP left this series, fresh for ${ip(wind(n))}</small><small>${quick(n,'pit')}</small></span></div>`;};
   const row=(label,a,h,g)=>`<div class="pm"><b>${label}</b>${arm(a,g)}<em>vs</em>${arm(h,g)}</div>`;
   const series=[]; for(let g=x.no;g<3;g++){ const flip=g===1?x.no!==1:x.no===1;   // the middle game swaps home and away
     series.push(row(`Game ${g+1}`,flip?x.h:x.a,flip?x.a:x.h,g)); }
@@ -2210,7 +2263,7 @@ const screens={
     const pb=done?null:v.def.pbox[v.pn];
     return `<div class="board slim" ${colors(a.t,h.t)}><div class="score">${side(a.t,'away')}<b>${a.r}</b><div class="mid">${done?'Final':`${g.half?'Bottom':'Top'} ${g.inn}<strong>${g.outs} out</strong>`}</div><b>${h.r}</b>${side(h.t,'home')}</div></div>
       <div class="card stage">${field(done?null:v)}
-      ${done?'':`<p>At bat: <b>${esc(v.bn)}</b> ${emoChip(v.off.emo&&v.off.emo[v.bn])} · Pitching: <b>${esc(v.pn)}</b> ${emoChip(v.def.emo&&v.def.emo[v.pn])} (${ip(pb.outs)} IP, ${pb.r} R, ${g.inn>3?'no limit in extra innings':`${ip((G.sOuts[v.pn]||0)+pb.outs-(pb.xo||0))} of ${ip(lim(v.pn))} this series`}${pb.xo?`, plus ${ip(pb.xo)} in extras that do not count`:''}${pb.outs>P(v.pn).st?', tiring':''})</p>`}
+      ${done?'':`<p>At bat: <b>${esc(v.bn)}</b> ${emoChip(v.off.emo&&v.off.emo[v.bn])} · Pitching: <b>${esc(v.pn)}</b> ${emoChip(v.def.emo&&v.def.emo[v.pn])} (${ip(pb.outs)} IP, ${pb.r} R, ${g.inn>3?'no limit in extra innings':`${ip((G.sOuts[v.pn]||0)+pb.outs-(pb.xo||0))} of ${ip(lim(v.pn))} this series, ${(G.sOuts[v.pn]||0)+pb.outs-(pb.xo||0)>=wind(v.pn)?'<b>tiring</b>':`fresh through ${ip(wind(v.pn))}`}`}${pb.xo?`, plus ${ip(pb.xo)} in extras that do not count`:''}${pb.outs>P(v.pn).st?', tiring':''})</p>`}
       ${pitchHTML()}
       ${pauseMsg&&!watching?`<p class="pausemsg" role="status">⏸ ${esc(pauseMsg)}</p>`:''}
       <p class="last" aria-live="polite">${esc(g.log.filter(p=>p.c!=='hd').at(-1)?.t||'Play ball.')}</p>
@@ -2238,7 +2291,7 @@ const screens={
       const btn=benched?`<button data-a="sit" data-p="${esc(n)}" ${batting>=LUMAX?'disabled':''}>Play</button>`:`<button data-a="sit" data-p="${esc(n)}" ${batting<=LUMIN?'disabled':''}>Bench</button>`;
       return li(n,plays?spot:'–','lineup',`${why}${quick(n,'bat')}<br>Contact ${rat.con(P(n))} · Power ${rat.pow(P(n))} · Eye ${rat.eye(P(n))} · ${moodWord(mor(n))}${arm}`,mv('lineup',i,c.lineup.length)+btn); }).join('');
     const auto=text=>`<div class="card row"><button data-a="auto">Set it for me</button><span class="mute">${text}</span></div>`;
-    if(tab==='pitching') return `${auto('Your best arms can throw 6 innings in a series; weaker ones get fewer. Extra innings have no limit.')}<div class="cols"><div class="card"><h2>Starting rotation</h2><p class="mute">Choose your three starters, then who takes each game.</p>
+    if(tab==='pitching') return `${auto('Anyone can throw up to 6 innings in a series, but low-stamina arms tire well before that. Extra innings have no limit.')}<div class="cols"><div class="card"><h2>Starting rotation</h2><p class="mute">Choose your three starters, then who takes each game.</p>
       ${['Ace','No. 2','No. 3'].map((l,i)=>c.rot[i]?`<div class="li">${face(P(c.rot[i]))}<span class="nm">${l}<small>${quick(c.rot[i],'pit')}<br>Pitching ${rat.pit(P(c.rot[i]))} · Stuff ${rat.stf(P(c.rot[i]))} · Control ${rat.ctl(P(c.rot[i]))} · Stamina ${rat.sta(P(c.rot[i]))}</small></span><select data-a="rot" data-n="${i}" aria-label="${l}">${[...r].sort(by(n=>rat.pit(P(n)))).map(n=>`<option value="${esc(n)}" ${c.rot[i]===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`:'').join('')}
       <h2 style="margin-top:14px">Who starts each game</h2>${[0,1,2].map(g=>`<div class="li"><span class="nm">Game ${g+1}</span><select data-a="plan" data-n="${g}" aria-label="Game ${g+1} starter">${c.rot.map((n,i)=>`<option value="${i}" ${(c.games||[0,1,0])[g]===i?'selected':''}>${['Ace','No. 2','No. 3'][i]} · ${esc(n)}</option>`).join('')}</select></div>`).join('')}<p class="mute">If your choice is away or out of innings, the next starter takes the ball.</p></div>
     <div class="card"><h2>Bullpen</h2><p class="mute">Add as many arms as you like, in the order you would call them. Nobody has to pitch.</p>${c.bp.map((n,i)=>li(n,i+1,'bp',`${quick(n,'pit')}<br>Pitching ${rat.pit(P(n))} · Stamina ${rat.sta(P(n))}`,mv('bp',i,c.bp.length)+`<button data-a="drop" data-k="bp" data-p="${esc(n)}">Remove</button>`)).join('')}${r.filter(n=>!c.bp.includes(n)&&!c.rot.includes(n)).map(n=>li(n,'–','bp',`Pitching ${rat.pit(P(n))}${P(n).arm?'':' · has barely pitched'}`,`<button data-a="add" data-k="bp" data-p="${esc(n)}">Add</button>`)).join('')}</div>
@@ -2260,7 +2313,7 @@ const screens={
       <div class="card"><h2>Pre-game team talk</h2><p class="mute">Optional. Favorites drift toward Complacent, underdogs and big games make nervous players Anxious, and players on a losing streak walk in Frustrated. You will see the room once the game starts and get one more talk in the game.</p>
         <div class="row talk">${Object.keys(TONES).map(k=>`<button data-a="pretone" data-p="${k}" class="${pre.tone===k?'on':''}" title="${esc(TONES[k][1])}">${TONES[k][0]}</button>`).join('')}</div>
         <p class="mute">${pre.tone?`You will give the “${TONES[pre.tone][0].toLowerCase()}” talk before the first pitch. Here is how the room took it:`:'No talk planned.'}</p>${pre.react?talkReact(pre):''}</div>
-      <div class="card"><h2>Starter for this game</h2><div class="li"><span class="nm">Game ${no+1}</span><select data-a="plan" data-n="${no}" aria-label="Starter">${c.rot.map((n,i)=>`<option value="${i}" ${(c.games||[0,1,0])[no]===i?'selected':''}>${['Ace','No. 2','No. 3'][i]} · ${esc(n)} (${ip(Math.max(0,lim(n)-(G.sOuts[n]||0)))} IP left this series)</option>`).join('')}</select></div>
+      <div class="card"><h2>Starter for this game</h2><div class="li"><span class="nm">Game ${no+1}</span><select data-a="plan" data-n="${no}" aria-label="Starter">${c.rot.map((n,i)=>`<option value="${i}" ${(c.games||[0,1,0])[no]===i?'selected':''}>${['Ace','No. 2','No. 3'][i]} · ${esc(n)} (${ip(Math.max(0,lim(n)-(G.sOuts[n]||0)))} IP left, fresh for ${ip(wind(n))})</option>`).join('')}</select></div>
       <p class="mute">If your choice is away or out of innings, the next starter takes the ball.</p></div>
       ${view('lineup')}`;
   },
@@ -2290,7 +2343,9 @@ const screens={
     const side=(t,key)=>`<div class="card"><h2>${key==='give'?'You send':'You receive'} · ${esc(M(t).nick)}</h2>${table(['Player','OVR','Bat','Pit','Commit','Salary','Mood'],[...G.teams[t]].sort(by(ovr)).map(n=>tr([`<label><input type="checkbox" data-a="pick" data-k="${key}" data-p="${esc(n)}" ${picks[key].has(n)?'checked':''}> ${who(n)}</label>`,chip(ovr(n)),chip(rat.bat(P(n))),chip(rat.pit(P(n))),comTag(n),money(cost(P(n))),mood(n)+(t!==G.me&&premium(n)>1.15?' <span class="tag">Hard to get</span>':'')])))}</div>`;
     const d=deal(tradeWith,[...picks.give],[...picks.get]), pct=Math.round(clamp(d.ratio,0,1.2)/1.2*100);
     const meter=picks.give.size&&picks.get.size?`<div class="m" style="grid-template-columns:110px 1fr 110px"><span style="text-align:left">Their interest</span><i><b style="width:${pct}%"></b></i><span>${d.bad?'Not allowed':d.ratio>=1?'They’d accept':d.ratio>.75?'Close':'No chance'}</span></div>`:'';
-    return `${shopCard()}<div class="card"><div class="row">Trade with <select data-a="with">${others.map(t=>`<option ${t===tradeWith?'selected':''}>${esc(t)}</option>`).join('')}</select><button class="pri" data-a="propose">Propose trade</button><span class="mute">Payroll ${money(payroll(G.me))} of ${money(CAP)}. ${G.offseason?'':`Deadline: before week ${DEADLINE/3+1}.`}</span></div><div class="li">${logo(tradeWith)}<span class="nm"><b>${esc(boss(tradeWith))}</b> runs the ${esc(M(tradeWith).nick)} · ${gm(tradeWith).name}<small style="white-space:normal">${gm(tradeWith).blurb} Loyalists, long-timers and captains cost extra.</small></span></div>${meter}</div><div class="cols">${side(G.me,'give')}${side(tradeWith,'get')}</div>`;
+    const tog=`<div class="card row"><div class="seg">${[['propose','Propose a trade'],['shop','Shop a player']].map(([k,l])=>`<button data-a="tradeview" data-p="${k}" class="${tradeView===k?'on':''}"><b>${l}</b></button>`).join('')}</div></div>`;
+    if(tradeView==='shop') return tog+shopCard();
+    return `${tog}<div class="card"><div class="row">Trade with <select data-a="with">${others.map(t=>`<option ${t===tradeWith?'selected':''}>${esc(t)}</option>`).join('')}</select><button class="pri" data-a="propose">Propose trade</button><span class="mute">Payroll ${money(payroll(G.me))} of ${money(CAP)}. ${G.offseason?'':`Deadline: before week ${DEADLINE/3+1}.`}</span></div><div class="li">${logo(tradeWith)}<span class="nm"><b>${esc(boss(tradeWith))}</b> runs the ${esc(M(tradeWith).nick)} · ${gm(tradeWith).name}<small style="white-space:normal">${gm(tradeWith).blurb} Loyalists, long-timers and captains cost extra.</small></span></div>${meter}</div><div class="cols">${side(G.me,'give')}${side(tradeWith,'get')}</div>`;
   },
   free(){
     const list=[...G.free].sort(by(ovr));
@@ -2309,10 +2364,11 @@ const screens={
         return `<div class="card bwar" style="--a:${mc[0]};--b:${mc[1]}"><div class="bwh">${face(p).replace('class="h"','class="h big"')}<div><span class="mqk2">Bidding war</span><h2>${esc(n)} <span class="r ${ovr(n)>=75?'hi':''}">${ovr(n)}</span></h2><span class="mute">Wants to be <b>${ROLES[idealRole(n)][0]}</b> · ${TRAITS[P(n).pers][0]} · ${leaning(n)} · asking about ${money(asking(n))} · market ${money(market(p))}</span></div></div>
         <div class="bwt">${tile(G.me,a.mine,true)}${tiles.map(x=>tile(x.t,x.b,false)).join('')||'<p class="mute">Nobody else is bidding.</p>'}</div>
         <div class="row" style="margin:10px 0"><label>Role <select data-a="aucrole" data-p="${esc(n)}">${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${a.role===k?'selected':''}>${l}</option>`).join('')}</select></label>
-        <span class="row">Your bid <button data-a="aucbid" data-p="${esc(n)}" data-n="-1" aria-label="Bid less">−</button><b>${money(a.mine)}</b><button data-a="aucbid" data-p="${esc(n)}" data-n="1" aria-label="Bid more">+</button><button data-a="aucbid" data-p="${esc(n)}" data-n="5">+5</button></span></div>
+        <span class="row">Your bid <button data-a="aucbid" data-p="${esc(n)}" data-n="-1" aria-label="Bid less">−</button><b>${money(a.mine)}</b><button data-a="aucbid" data-p="${esc(n)}" data-n="1" aria-label="Bid more">+</button><button data-a="aucbid" data-p="${esc(n)}" data-n="5">+5</button><button data-a="aucbid" data-p="${esc(n)}" data-n="10">+10</button><button data-a="aucbid" data-p="${esc(n)}" data-n="25">+25</button></span></div>
+        ${(a.log||[]).length?`<ul class="bwlog">${a.log.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
         <p class="mute">${lead>a.mine?`The top rival offer is ${money(lead)}.`:'You hold the top bid.'} Interest in you: ${v>=1?'strong':v>=.85?'close':'cool'}. Bids can move when you raise.</p>
         <div class="row"><button class="pri" data-a="aucend" data-p="${esc(n)}" ${payroll(G.me)+a.mine>CAP||G.teams[G.me].length>=MAX?'disabled':''}>Close the bidding</button><button data-a="aucpull" data-p="${esc(n)}">Pull out</button></div></div>`; }).join(''); };
-    return `${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+`<div class="tg">${traitTags(n)}</div>`,...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p))+(G.fa&&!G.fa.done?`<br><small>${suitors(n).length} rival club${suitors(n).length===1?'':'s'} in${suitors(n).length>1?' · bidding war':''}</small>`:''),(G.fa&&!G.fa.done?(G.fa.auc[n]?'<small>In talks</small>':`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled':''}>Weigh offers</button>`):`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`)])}))}</div>`;
+    return `${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+`<div class="tg">${traitTags(n)}</div>`,...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p))+(G.fa&&!G.fa.done?`<br><small>${G.fa.war&&G.fa.war[n]?esc(Object.keys(G.fa.war[n].bids).map(nick).join(', '))+' bidding':`${suitors(n).length} rival club${suitors(n).length===1?'':'s'} in${suitors(n).length>1?' · bidding war':''}`}</small>`:''),(G.fa&&!G.fa.done?(G.fa.auc[n]?'<small>In talks</small>':`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled':''}>Weigh offers</button>`):`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`)])}))}</div>`;
   },
   schedule(){
     const tog=`<div class="card row"><div class="seg"><button data-a="schedview" data-p="mine" class="${schedView==='mine'?'on':''}"><b>My schedule</b></button><button data-a="schedview" data-p="league" class="${schedView==='league'?'on':''}"><b>Entire league</b></button></div></div>`;
@@ -2407,7 +2463,7 @@ const screens={
     const rows=Object.keys(G.players).map(n=>{const h=(P(n).hist||[]).map(unpack); return {n,tc:h.reduce((a,x)=>a+(x.tc||0),0),e:h.reduce((a,x)=>a+(x.e||0),0),t:teamOf(n)};}).sort(by(x=>rat.fld(P(x.n))));
     return `<div class="card"><h2>Fielding</h2><p class="mute">Ratings, with each player's real BWB fielding record.</p>${table(['Player','Team','Rating','Chances','Errors','FPCT'],rows.map(x=>tr([who(x.n),x.t?M(x.t).nick:'<span class="mute">Free agent</span>',chip(rat.fld(P(x.n))),x.tc,x.e,x.tc?((x.tc-x.e)/x.tc).toFixed(3).replace(/^0/,''):'—'],x.t===G.me?'me':'')))}</div>`;
   },
-  news(){ const l=G.col||[]; return `<div class="card"><h2>News</h2><p class="mute">BWB News reports what happened. ${COL} ranks the league and has opinions about it, and players read those, too.</p><h3>${COL}</h3>${l.length?l.map((a,i)=>colCard(a,i<2)).join(''):`<span class="mute">Nothing yet. ${COL}’s first column comes after the first series.</span>`}</div><div class="card news"><h2>BWB News</h2>${(G.wire||[]).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Nothing yet.</span>'}</div><div class="card news"><h2>BWB News · your club</h2>${G.news.map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Nothing yet.</span>'}</div>`; },
+  news(){ const l=newsFeed().filter(f=>newsKind==='all'||f.src===newsKind); return `<div class="card"><h2>News</h2><div class="row">${[['all','All'],['griffin',COL],['bwb','BWB News']].map(([k,t])=>`<button data-a="nk" data-p="${k}" class="${newsKind===k?'on':''}">${t}</button>`).join('')}</div>${l.map((f,i)=>f.src==='griffin'?colCard(f.a,i<3):`<div class="li"><span class="nm">${esc(f.t)}<small><b>BWB News</b></small></span></div>`).join('')||'<p class="mute">Nothing yet.</p>'}</div>`; },
   history(){
     const car=Object.keys(G.career).sort(by(n=>G.career[n].hr*3+G.career[n].h+G.career[n].w*4)).slice(0,12);
     return `<div class="card"><h2>Franchise history · ${G.history.filter(h=>h.won).length} titles</h2>${G.history.length?table(['Season','Champion','Your record','MVP','Pitcher of the Year','HR leader'],G.history.map(h=>tr([h.year,tname(h.champ),h.me,esc(h.mvp||'—'),esc(h.poy||'—'),h.hr?`${esc(h.hr)} (${h.hrN})`:'—'],h.won?'me':''))):'<span class="mute">Finish a season to start your history.</span>'}</div>
@@ -2514,7 +2570,8 @@ document.addEventListener('click',e=>{
   if(a==='tab'){tab=p; month=null; viaTeam=false; return render();}
   if(a==='player'){ if(watching) pause(); if(tab!=='player') from=tab; pTab='profile'; viewing=p; tab='player'; render(); return scrollTo(0,0); }
   if(a==='team'){ if(!G.teams[p]||G.draft) return; if(watching) pause(); if(tab!=='player'&&!(tab==='teams'&&viaTeam)) from=tab; viaTeam=true; scouting=p; tab='teams'; render(); return scrollTo(0,0); }
-  if(a==='target'){ tradeWith=teamOf(p); picks={give:new Set(),get:new Set([p])}; tab='trade'; render(); return scrollTo(0,0); }
+  if(a==='tradeview'){ tradeView=p; return render(); }
+  if(a==='target'){ tradeView='propose'; tradeWith=teamOf(p); picks={give:new Set(),get:new Set([p])}; tab='trade'; render(); return scrollTo(0,0); }
   if(a==='negotiate'){ tab='free'; if(G.fa&&!G.fa.done){ aucStart(p); return scrollTo(0,0); } openTalks(p); return scrollTo(0,0); }
   if(a==='ptab'){ pTab=p; return render(); }
   if(a==='tab-roster'){ tab='roster'; return render(); }
@@ -2530,6 +2587,7 @@ document.addEventListener('click',e=>{
   if(a==='schedview'){ schedView=p; return render(); }
   if(a==='spec'||a==='simspec'){ const x=slateGames().find(x=>gkey(x)===p); if(!x||[x.a,x.h].includes(G.me)) return; return a==='spec'?startSpec(x):simSpec(x); }
   if(a==='sbstep'){ const d=[...new Set((G.boxes||[]).map(b=>b.wk))], k=d.indexOf(d.includes(sbDay)?sbDay:d.at(-1))+ +b.dataset.d; sbDay=d[Math.max(0,Math.min(d.length-1,k))]; return render(); }
+  if(a==='nk'){ newsKind=p; return render(); }
   if(a==='mqx'){ G.mq=(G.mq||[]).filter(m=>String(m.id)!==p); save(); return render(); }
   if(a==='annview'){ const an=G.ann.shift(); if(an.to) tab=an.to; save(); return render(); }
   if(a==='anndismiss'){ G.ann.shift(); save(); return render(); }
