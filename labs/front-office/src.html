@@ -1169,8 +1169,13 @@ function aucStart(n){ if(!G.fa||G.fa.done||G.fa.auc[n]||!G.free.includes(n)) ret
     const c=Math.min(roomOf(t),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
     if(c>=Math.max(3,base*.7)){ ceil[t]=c; bids[t]=Math.max(3,Math.round(c*(.78+rnd()*.17))); } });
   G.fa.auc[n]={role:idealRole(n),mine:asking(n),ceil,bids,age:0,log:[w?'Rival clubs were already bidding when you stepped in.':'Bidding is open.'],pul:{}}; { const a=G.fa.auc[n]; Object.keys(bids).forEach(t=>a.pul[t]=pull(n,t)); a.lead=leadOf(n,a).t; } neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is in on ${n}. He will weigh your offer on its own.`; save(); render(); }
+/* a club that stepped aside keeps its ceiling, and comes back if it can once more take the lead */
+function reenter(n,a,chance){ const top=Math.max(a.mine||0,...Object.values(a.bids)); a.log=a.log||[];
+  Object.keys(a.ceil).forEach(t=>{ if(a.bids[t]||!canAdd(t,n)||a.ceil[t]<=top||a.ceil[t]>roomOf(t)+0||rnd()>=chance) return;
+    a.bids[t]=Math.min(a.ceil[t],Math.max(3,top+1+(rnd()*3|0))); if(a.pul) a.pul[t]=a.pul[t]??pull(n,t); a.log.unshift(`Day ${(a.age||0)+1}: the ${nick(t)} jump back in at ${money(a.bids[t])}.`); a.log=a.log.slice(0,8); G.news.unshift(`${G.year}: the ${nick(t)} are back in the bidding for ${n}.`); }); }
 function aucRaise(n,d){ const a=G.fa?.auc[n]; if(!a) return; a.mine=Math.max(3,a.mine+d);
-  if(d>0) Object.keys(a.bids).forEach(t=>{ if(a.mine>=a.bids[t]&&a.mine<a.ceil[t]){ if(rnd()<.2){ delete a.bids[t]; delete a.ceil[t]; G.news.unshift(`${G.year}: the ${nick(t)} backed out of the bidding for ${n}.`); } else a.bids[t]=Math.min(a.ceil[t],a.mine+1+(rnd()*3|0)); } else if(a.mine>=a.ceil[t]&&a.mine>a.bids[t]){} });
+  if(d<0) reenter(n,a,.9);
+  if(d>0) Object.keys(a.bids).forEach(t=>{ if(a.mine>=a.bids[t]&&a.mine<a.ceil[t]){ if(rnd()<.2){ delete a.bids[t]; G.news.unshift(`${G.year}: the ${nick(t)} backed out of the bidding for ${n}.`); } else a.bids[t]=Math.min(a.ceil[t],a.mine+1+(rnd()*3|0)); } else if(a.mine>=a.ceil[t]&&a.mine>a.bids[t]){} });
   save(); render(); }
 function aucResolve(n,quiet){ const a=G.fa?.auc[n]; if(!a) return; delete G.fa.auc[n]; if(!G.free.includes(n)) return;
   const {role,mine}=a, rost=G.teams[G.me];
@@ -1194,7 +1199,8 @@ function bidDay(n,a,final,mineAuc){ a.age=(a.age||0)+1; a.log=a.log||[]; const s
   if(!final){
     Object.keys(a.bids).forEach(t=>{ const lead=leadOf(n,a);
       if(lead.t!==t&&a.ceil[t]>a.bids[t]&&rnd()<.55){ const to=Math.min(a.ceil[t],top()+1+(rnd()*(a.ceil[t]-top()>12?8:4)|0)); if(to>a.bids[t]){ a.bids[t]=to; say(`the ${nick(t)} raise their offer to ${money(to)}.`); } }
-      else if(lead.t!==t&&a.ceil[t]<=a.bids[t]+1&&rnd()<.3){ delete a.bids[t]; delete a.ceil[t]; say(`the ${nick(t)} drop out.`); } });
+      else if(lead.t!==t&&a.ceil[t]<=a.bids[t]+1&&rnd()<.3){ delete a.bids[t]; say(`the ${nick(t)} drop out.`); } });
+    reenter(n,a,.5);
     suitors(n).filter(t=>!a.bids[t]&&rnd()<.22).slice(0,1).forEach(t=>{ const c=Math.min(roomOf(t),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
       if(c>=Math.max(3,base*.7)){ a.ceil[t]=c; a.bids[t]=Math.max(3,Math.min(c,Math.round(base*(.8+rnd()*.2)))); say(`the ${nick(t)} jump into the bidding at ${money(a.bids[t])}.`); } }); }
   const L=leadOf(n,a), changed=a.lead&&L.t!==a.lead; if(L.t&&L.t!==a.lead){ say(L.t===G.me?'you take the lead.':`the ${nick(L.t)} take the lead at ${money(a.bids[L.t])}.`); } a.lead=L.t;
