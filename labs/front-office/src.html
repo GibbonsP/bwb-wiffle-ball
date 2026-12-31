@@ -519,7 +519,7 @@ function checkPromises(){ for(const n in G.promise){ if(!G.teams[G.me].includes(
     else { G.broke[n]=true; G.rel[n]=clamp(rel(n)-18,0,100); bump(n,-14); grv(n,'promise','You broke your word about playing time.',2); G.news.unshift(`${G.year}: ${n} did not get the playing time you promised.`); } } }
 function newSeries(){
   checkPromises(); checkRoles(); grvTick(); quirkTick(); G.bond=G.bond||{}; for(const t in G.bond) G.bond[t]=Math.max(0,G.bond[t]*.8-1); G.bonded=false; genRequests(); G.sw={}; G.batted={}; G.started={}; G.games=0; G.nego={}; G.promise={}; G.played={}; G.talked={}; G.talks=3; G.asked={}; G.reason={}; G.shop=null; G.shopped={};
-  G.sOuts={}; G.out={}; G.meeting=false;
+  G.sOuts={}; G.out={}; G.meeting=false; G.meetN=Math.max(0,(G.meetN||0)-.5);
   Object.keys(G.teams).forEach(t=>{ G.teams[t].forEach(n=>{ if(rnd()<missChance(n,t)){ G.out[n]=true; G.reason[n]=pickExcuse(n); } }); });
   const away=G.teams[G.me].filter(n=>G.out[n]); if(away.length) G.news.unshift(`${G.year}, ${G.po?G.po.round:'week '+(Math.floor(G.day/3)+1)}: missing for you: ${away.map(n=>`${n} (${excuse(n)})`).join(', ')}.`);
   absences(); try{ colAbsences(); }catch(e){} try{ columnWeek(); }catch(e){}
@@ -930,7 +930,7 @@ function setCaptains(t){ const c=G.cfg[t], r=G.teams[t], senior=[...r].sort(by(n
   if(!r.includes(c.cap)) c.cap=r.includes(M(t).cap)?M(t).cap:senior[0];
   if(!r.includes(c.co)||c.co===c.cap) c.co=r.includes(M(t).co)&&M(t).co!==c.cap?M(t).co:senior.find(n=>n!==c.cap); }
 function begin(){ Object.keys(G.teams).forEach(setCaptains); G.rel[G.cfg[G.me].cap]=68; G.rel[G.cfg[G.me].co]=62;
-  const c=G.cfg[G.me], r=G.teams[G.me]; c.lineup=[...r].sort(by(n=>rat.bat(P(n)))); c.rot=[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3); c.of=autoOF(G.me,c.rot[0]); startSeason(true); G.offseason=true; G.fa={day:0,days:5,auc:{},done:false}; G.nego={}; G.news.unshift(`${G.year}: free agency is open before the first season. You get first call.`); }
+  const c=G.cfg[G.me], r=G.teams[G.me]; c.lineup=[...r].sort(by(n=>rat.bat(P(n)))); c.rot=[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3); c.of=autoOF(G.me,c.rot[0]); startSeason(true); G.offseason=true; G.fa={day:0,days:5,auc:{},done:false,friendly:false}; G.nego={}; G.news.unshift(`${G.year}: free agency is open before the first season. You get first call.`); }
 const onClock=()=>{const d=G.draft, n=d.order.length, rd=Math.floor(d.pick/n), i=d.pick%n; return d.order[rd%2?n-1-i:i];};
 function take(t,n){G.teams[t].push(n); G.free.splice(G.free.indexOf(n),1);}
 function canAdd(t,n){ if(G.teams[t].length>=MAX||joining(t,n)>=STAR_MAX) return false;
@@ -979,7 +979,7 @@ function offseason(){
     const r=G.teams[t];
     while(payroll(t)>CAP&&r.length>MIN){const n=[...r].sort((a,b)=>ovr(a)/cost(P(a))-ovr(b)/cost(P(b)))[0]; r.splice(r.indexOf(n),1); G.free.push(n);}
   });
-  G.fa={day:0,days:5,auc:{},done:false}; G.nego={};
+  G.fa={day:0,days:5,auc:{},done:false,friendly:false}; G.nego={};
   Object.keys(G.teams).forEach(setCaptains);
   notes.forEach(wire);
   Object.keys(G.teams).filter(t=>t!==G.me).forEach(t=>{ const added=G.teams[t].filter(n=>!had[t].includes(n)), cut=had[t].filter(n=>G.players[n]&&!G.teams[t].includes(n));
@@ -2070,7 +2070,7 @@ const screens={
       <p>${cp.grv?`<b>${cp.grv}</b> point${cp.grv>1?'s':''} of unresolved grievances are dragging cohesion down.`:'No open grievances.'}</p></div>
     ${issues.length?`<div class="card alert"><h2>Needs attention</h2>${issues.map(x=>`<div class="li"><span class="nm">${x}</span></div>`).join('')}</div>`:''}
     <div class="card"><h2>Team activities</h2><p class="mute">One per series. Each helps different groups.${G.bonded?' You already held one this series.':''}</p>
-      <div class="seg acts">${act('dinner','Team dinner','Best for the Social Club and Fresh Faces')}${act('community','Community day','Best for the Old Guard and the Grinders')}<button data-a="meet" ${G.meeting||G.champ?'disabled':''}><b>Team meeting</b><small>Once a week. A quick lift for everyone</small></button></div></div>
+      <div class="seg acts">${act('dinner','Team dinner','Best for the Social Club and Fresh Faces')}${act('community','Community day','Best for the Old Guard and the Grinders')}<button data-a="meet" ${G.meeting||G.champ?'disabled':''}><b>Team meeting</b><small>Once a series. Helps a slumping room; overuse and they tune you out</small></button>${G.fa&&!G.fa.done?`<button data-a="friendly" ${G.fa.friendly?'disabled':''}><b>Exhibition game</b><small>One easy preseason game against a weak local side. A big win resets low spirits</small></button>`:''}</div></div>
     ${grvs.length?`<div class="card"><h2>Grievances</h2>${grvs.map(g=>`<div class="li">${face(P(g.n))}<span class="nm">${pl(g.n)} <span class="tag ${g.sev>=3?'bad':''}">${['','Minor','Serious','Severe'][g.sev]}</span><small>${esc(g.text)} · ${TIERS[tierOf(g.n)]} · ${GROUPS[grpOf(g.n)][0]}</small></span><button data-a="clearair" data-p="${esc(g.n)}" ${G.talks<1||G.talked[g.n]?'disabled':''}>Clear the air</button></div>`).join('')}<p class="mute">Talking uses one of your ${G.talks} talks this series. Professional, even-tempered players who trust you are the easiest to win over.</p></div>`:''}
     ${prom.length?`<div class="card"><h2>Promises you made</h2>${prom.map(n=>`<div class="li">${face(P(n))}<span class="nm">${pl(n)}<small>Playing time: ${G.played[n]||0} of ${G.promise[n]} games so far this series${(G.played[n]||0)>=G.promise[n]?' · kept':''}</small></span></div>`).join('')}</div>`:''}
     <div class="card"><h2>What has been happening</h2>${(G.dyn||[]).length?G.dyn.slice(0,12).map(d=>`<div class="li"><span class="nm">${esc(d.t)}<small>${d.y}, week ${d.w}</small></span></div>`).join(''):'<span class="mute">Quiet so far. Replace a captain, release a leader or break a promise and this is where it shows up.</span>'}</div>`;
@@ -2213,7 +2213,15 @@ document.addEventListener('click',e=>{
   if(a==='sim'){ for(let i=0;i<n;i++){ const wasPO=!!G.po; if(!step()||(n>1&&!wasPO&&G.po)) break; } save(); return render(); }
   if(a==='off') return offseason();
   if(a==='open'){ if(G.fa&&!G.fa.done){ note='Free agency is still open. Advance it or finish it first.'; return render(); } const pay=payroll(G.me); if(pay>CAP||pay<FLOOR){ note=pay>CAP?`Your payroll is ${money(pay)}, over the ${money(CAP)} cap. Trade or release someone first.`:`Your payroll is ${money(pay)}, under the ${money(FLOOR)} floor. Sign someone or hand out raises first.`; return render(); } delete G.offseason; startSeason(); save(); return render(); }
-  if(a==='meet'){ G.meeting=true; const lift=gauss()*2+4; G.teams[G.me].forEach(x=>bump(x,lift+(mor(x)<45?3:0))); note=lift>3?'The meeting went well.':'The meeting did not do much.'; save(); return render(); }
+  if(a==='meet'){ G.meeting=true; const r=G.teams[G.me], avgm=r.reduce((q,x)=>q+mor(x),0)/r.length, slump=streakOf(G.me)<=-2||avgm<55, tune=Math.max(0,1-(G.meetN||0)*.5);
+    const lift=(slump?4+gauss()*2:avgm>=70?1:2.5)*tune; G.meetN=(G.meetN||0)+1;
+    r.forEach(x=>bump(x,lift+(slump&&mor(x)<45?3*tune:0)+(personality(x).prof>=12?.8*tune:0)-(tune<.6&&personality(x).temper<=7?1.5:0)));
+    note=tune<.6?'You have called too many meetings. The room tuned you out and a few players rolled their eyes.':!slump?'The meeting was fine, but the room was not struggling, so it did not do much.':lift>3?'The meeting was what the room needed. The slump has a pulse again.':'The meeting did not do much.'; dlog(note); save(); return render(); }
+  if(a==='friendly'){ if(!G.fa||G.fa.friendly||G.teams[G.me].length<MIN) return; G.fa.friendly=true;
+    const opp=Object.keys(G.teams).filter(t=>t!==G.me).sort((a,b)=>G.teams[a].reduce((q,x)=>q+ovr(x),0)/G.teams[a].length-G.teams[b].reduce((q,x)=>q+ovr(x),0)/G.teams[b].length)[0];
+    const g=runSim(gameSim(G.me,opp,0)), me=g.sides.find(q=>q.t===G.me), th=g.sides.find(q=>q.t===opp), mg=me.r-th.r, won=mg>0;
+    G.teams[G.me].forEach(n=>{ const played=(me.box[n]&&me.box[n].pa)||me.pbox[n]; const lo=mor(n)<50; bump(n,won?(played?3:1.5)+(mg>=4?2:0)+(lo?2:0):played?-1:0); });
+    note=`Exhibition against a local side (${opp}): ${won?'won':'lost'} ${me.r}-${th.r}.${won&&mg>=4?' A big win got the struggling bats going.':''} Nothing counts in the standings.`; dlog(note); save(); return render(); }
   if(a==='accept'){ const o=G.offers[0]; if(o&&tradeOpen()&&!deal(o.t,[o.give],[o.get]).bad){ swapPlayers(o.t,[o.give],[o.get]); note=`Trade done: you got ${o.get}.`; } else note='That offer is no longer possible.'; G.offers=[]; save(); return render(); }
   if(a==='decline'){ G.offers=[]; save(); return render(); }
   const c=G.cfg[G.me];
