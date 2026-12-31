@@ -72,7 +72,7 @@ tr.cut td{border-bottom:2px dashed var(--mute)}
 .opp .row{justify-content:center;margin-top:auto}.opp button{background:#0005;border-color:#fff8;color:#fff}
 .calhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.calhead h2{margin:0;color:var(--mute);flex:1}
 .calhead button{background:none;border:0;padding:2px 7px;font-weight:700;font-size:13px}.calhead button.on{background:none!important;font-size:17px;border-bottom:2px solid var(--t2,#fff)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px;align-content:start}.cal>.day{height:150px;min-height:0;justify-content:flex-start}
 .cal>b{font:700 13px var(--disp);color:var(--mute);text-align:center;text-transform:uppercase}
 details.bx{overflow-x:auto}
 .day{background:#ffffff0a;border-radius:5px;min-height:92px;padding:5px 6px;text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
@@ -82,7 +82,7 @@ details.bx{overflow-x:auto}
 .day.series{background:#55565a}.day.series.hm{background:color-mix(in srgb,var(--tm) 82%,#444)}.day.series>i{color:#fff}
 .day img{width:38px;height:38px;object-fit:contain}.day em{font-style:normal;font-weight:700;font-size:12px;line-height:1.3}
 .day em.w{color:#6dff3d;text-shadow:0 1px 2px #000}.day em.l{color:#ff7b72;text-shadow:0 1px 2px #000}
-@media(max-width:960px){.home{grid-template-columns:1fr}.head .next{display:none}.day{min-height:64px;font-size:10px}.day img{width:24px;height:24px}.day em{font-size:9.5px}.cal{gap:3px}}
+@media(max-width:960px){.home{grid-template-columns:1fr}.head .next{display:none}.cal>.day{height:116px}.day{min-height:64px;font-size:10px}.day img{width:24px;height:24px}.day em{font-size:9.5px}.cal{gap:3px}}
 button,select{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 13px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
 button.pri{background:var(--ink);border-color:var(--ink);color:#111;font:700 16px var(--disp);letter-spacing:.07em;text-transform:uppercase;padding:9px 20px}
