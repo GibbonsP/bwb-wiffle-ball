@@ -1033,6 +1033,13 @@ const CH={green:30,yellow:10,red:-14}, KC={green:'#2fd35a',yellow:'#f1c232',red:
 const pkey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const seasonTm=n=>{ const o={}; ((P(n)||{}).hist||[]).forEach(r=>{ if(r[1]!=='P') o[r[0]]=r[2]; }); return o; };
 const shared=(a,b)=>{ const A=seasonTm(a),B=seasonTm(b); return Object.keys(A).filter(y=>B[y]&&B[y]===A[y]).length; };
+/* old loyalties: where a player spent his years, which clubs are rivals, and who has had whose number */
+const tw=t=>(t||'').split(' ').pop();
+const tenureOf=n=>{ const o={}; Object.values(seasonTm(n)).forEach(t=>{ o[t]=(o[t]||0)+1; }); const e=Object.entries(o).sort((a,b)=>b[1]-a[1])[0]; return e?{t:e[0],y:e[1]}:{t:'',y:0}; };
+const RIVAL0={'Panthers|Kraken':.9,'Gladiators|Panthers':.9,'Gladiators|Kraken':.6,'Panthers|Shock':.4,'Panthers|Turtles':.4,'Kings|Panthers':.4,'Kraken|Turtles':.3,'Gladiators|Shock':.3};
+const rivalHeat=(a,b)=>{ const k=[a,b].sort().join('|'), ph=G.ph||{}, meets=Object.keys(ph).filter(x=>{ const [p,q]=x.split('>'); return (tw(p)===a&&tw(q)===b)||(tw(p)===b&&tw(q)===a); }).reduce((s2,x)=>s2+ph[x],0); return Math.min(1.2,(RIVAL0[k]??.25)+Math.min(.3,meets/30)); };
+const ownsNumber=(loser,winner)=>{ const ph=G.ph||{}, w=Object.entries(ph).filter(([k])=>{ const [p,q]=k.split('>'); return tw(p)===winner&&tw(q)===loser; }).reduce((s2,[,v])=>s2+v,0), l=Object.entries(ph).filter(([k])=>{ const [p,q]=k.split('>'); return tw(p)===loser&&tw(q)===winner; }).reduce((s2,[,v])=>s2+v,0); return w+l>=5&&w/(w+l)>=.65; };
+let bestMemo={yr:0,m:{}}; const bestOf=t=>{ if(bestMemo.yr!==G.year+':'+Object.keys(G.players).length){ bestMemo={yr:G.year+':'+Object.keys(G.players).length,m:{}}; } if(!bestMemo.m[t]) bestMemo.m[t]=Object.keys(G.players).filter(n=>tenureOf(n).t===t&&tenureOf(n).y>=3).sort((a,b)=>ovr(b)-ovr(a)).slice(0,2); return bestMemo.m[t]; };
 let compatMemo={};
 /* how well two people are likely to get on, before they have played a game together */
 function compat(a,b){ const mk=pkey(a,b)+G.year; if(compatMemo[mk]) return compatMemo[mk];
@@ -1050,6 +1057,10 @@ function compat(a,b){ const mk=pkey(a,b)+G.year; if(compatMemo[mk]) return compa
   if(qa.includes('gossip')||qb.includes('gossip')) add(-3,'Too much talk');
   if(qa.includes('complainer')||qb.includes('complainer')) add(-3,'Complaints wear on people');
   if(pa.pers===pb.pers) add(3,'Same outlook'); else if((pa.pers==='money'&&['team','loyal'].includes(pb.pers))||(pb.pers==='money'&&['team','loyal'].includes(pa.pers))) add(-5,'Different priorities');
+  { const ta=tenureOf(a), tb=tenureOf(b);
+    if(ta.t&&tb.t&&ta.t!==tb.t){ const heat=rivalHeat(ta.t,tb.t), side=(x,tx,y,ty)=>{ const loyal=clamp((tx.y-2)/6,0,1), star=clamp((ovr(y)-66)/22,0,1); return loyal*star; }, d=Math.max(side(a,ta,b,tb),side(b,tb,a,ta));
+      if(heat*d>=.12) add(-Math.round(Math.min(15,heat*d*24)),`Old franchise rivals: ${ta.t} vs ${tb.t}`); }
+    [[a,ta,b,tb],[b,tb,a,ta]].forEach(([x,tx,y,ty])=>{ if(tx.t&&ty.t&&tx.t!==ty.t&&tx.y>=3&&ownsNumber(tx.t,ty.t)&&bestOf(ty.t).includes(y)) add(-8,`Still stinging from losing to the ${ty.t}, and ${y.split(' ').pop()} was their best`); }); }
   const c=G.cfg[teamOf(a)]; if(c&&(c.cap===a||c.co===a||c.cap===b||c.co===b)) add(4,'Trusts the captain');
   return compatMemo[mk]={v:clamp(v,-35,35),why:why.sort((x,y)=>Math.abs(y[0])-Math.abs(x[0]))}; }
 const linkKind=l=>l.v<=CH.red?'red':l.v>=CH.yellow&&!(l.v>=CH.green&&l.n>=8)?'yellow':l.v>=CH.green&&l.n>=8?'green':'none';
@@ -1075,7 +1086,9 @@ function lineChanges(prev,cur){ if(!prev) return 0; const a=new Set(prev.lu), b=
   moved=cur.lu.filter((n,i)=>a.has(n)&&prev.lu.indexOf(n)!==i).length; return Math.max(ins,outs)+Math.min(3,moved)*.3; }
 
 /* ---- bad blood: what two players fall out over, who they tell, and how Griffin takes it ---- */
-const FEUD_BY={'Two short fuses':['a shouting match over who left the bucket of balls out in the rain','a staring contest that lasted the whole bus ride and was not a game','an argument about the cooler that two grown men decided to turn into a custody case'],
+const FEUD_BY={'Old franchise rivals':['a decade of franchise history that neither of them is willing to let go of','a throwback jersey, worn pointedly, to a team the other one still has a grudge against','which franchise’s fans were louder in the last big meeting'],
+ 'Still stinging':['a postseason loss that one of them still brings up, uninvited','a series one of them lost and the other one will not stop mentioning'],
+'Two short fuses':['a shouting match over who left the bucket of balls out in the rain','a staring contest that lasted the whole bus ride and was not a game','an argument about the cooler that two grown men decided to turn into a custody case'],
  'Clashing temperaments':['one of them “just being honest” and the other not enjoying it','a disagreement about the correct tone for a pre-game huddle'],
  'A prima donna sharing the spotlight':['who got the cheer after the last big hit','which of them the photographer was really there to shoot'],
  'Cliquey, keeps to his own group':['being left out of a group chat that did not exist until this week','who sits where on the bus, a map nobody agreed to'],
@@ -1086,7 +1099,7 @@ const FEUD_BY={'Two short fuses':['a shouting match over who left the bucket of 
  'Different priorities':['one of them wanting the money and the other wanting him to stop mentioning it']};
 const FEUD_ANY=['a borrowed glove that came back wet','a dispute over the last good bat in the bag','a lineup card that “somehow” had one name misspelled','who called the fly ball, which still nobody agrees on','a parking spot, which is not a thing in a wiffle ball league and yet here we are','a text left on read for three days','a fistful of sunflower seeds and a very personal understanding of the word “share”'];
 const FEUD_OFF=['a roommate dispute over rent and a couch that has since gone missing','a group-chat screenshot that was never supposed to leave the group','an unpaid loan between friends, now ex-friends','a wedding invitation one of them got and the other very much did not','a joke posted online that only one of them found funny','a rude comment at the team dinner that the waiter also heard','a fantasy football trade that should have been illegal','a borrowed truck that came back with a dent and no explanation','who was supposed to bring the cooler to a cookout, and what was said afterwards','a rumor about one of them that started with the other, or so he believes','a family get-together where the two of them ended up on opposite sides of a very long table','a bar tab that has grown a long memory'];
-function feudIncident(a,b){ const oc=(G.fcause||{})[pkey(a,b)]; if(oc) return oc; const w=compat(a,b).why.filter(x=>x[0]<0).map(x=>x[1]), keys=w.filter(k=>FEUD_BY[k]), pool=keys.length?FEUD_BY[keys[hsh(pkey(a,b)+G.year,5)%keys.length]]:FEUD_ANY; return pool[hsh(pkey(a,b)+G.year,9)%pool.length]; }
+function feudIncident(a,b){ const oc=(G.fcause||{})[pkey(a,b)]; if(oc) return oc; const w=compat(a,b).why.filter(x=>x[0]<0).map(x=>x[1]), keys=w.map(k=>k.startsWith('Old franchise rivals')?'Old franchise rivals':k.startsWith('Still stinging')?'Still stinging':k).filter(k=>FEUD_BY[k]), pool=keys.length?FEUD_BY[keys[hsh(pkey(a,b)+G.year,5)%keys.length]]:FEUD_ANY; return pool[hsh(pkey(a,b)+G.year,9)%pool.length]; }
 /* the one man in the room both sides might listen to: the captain or co-captain, or whoever carries the most weight */
 const mediatorFor=(a,b)=>{ const c=G.cfg[G.me]||{}, r=G.teams[G.me].filter(x=>x!==a&&x!==b&&G.teams[G.me].includes(x)); const best=[...r].sort((x,y)=>(infl(y)+(y===c.cap?12:y===c.co?6:0))-(infl(x)+(x===c.cap?12:x===c.co?6:0)))[0]; return best&&(tierOf(best)>=2||best===c.cap||best===c.co)?best:null; };
 /* sending someone else to do the manager's job: the room notices, and the more often you do it the less they respect it */
@@ -1108,7 +1121,7 @@ function feudDrama(A,B,t){ const off=feudOff(A,B), inc=feudIncident(A,B), nm=nic
      `${pk([`${A} is reportedly “fine, totally fine,” which is what people say right before they are not fine.`,`${B} declined to comment, loudly, for several minutes.`,`Neither man has said a word to the other since. Both have said many words to me, off the record, which I am now putting on the record.`])} ${cap&&cap!==A&&cap!==B?`${cap}, the captain, is expected to “handle it,” a phrase that has never once handled anything.`:`Somebody should step in. Preferably before they start scheduling their own practices.`}`,
      `${mine?`${G.gmName||'The front office'}, this one is yours. ${pk(['Separate them, bond them or bribe them, but do something.','You can ignore it, but it will not ignore you.'])}`:`${pk(['Stay tuned. I certainly will.','Whatever the ending, I plan to be there with a notebook.'])}`}`],[A,B],'drama',mine?[{n:A,d:-2},{n:B,d:-2}]:[])); }
 /* after every game, everyone who took the field together gets a little closer or further apart */
-function chemUpdate(g,post){ G.chem=G.chem||{}; G.rhy=G.rhy||{}; const [a,h]=g.sides, w=post?1.5:1, winner=a.r>h.r?a:h;
+function chemUpdate(g,post){ G.chem=G.chem||{}; G.rhy=G.rhy||{}; const [a,h]=g.sides, w=post?1.5:1, winner=a.r>h.r?a:h; if(post){ G.ph=G.ph||{}; const lz=winner===a?h:a, kk=winner.t+'>'+lz.t; G.ph[kk]=(G.ph[kk]||0)+1; }
   g.sides.forEach(s=>{ const won=s===winner, unit=[...new Set([...s.lu,...s.of,s.order[0]])].filter(n=>P(n)&&G.teams[s.t].includes(n));
     G.chr=G.chr||{}; const here=new Set(unit); unit.forEach(n=>{ const k=roleKey(s,n), r=G.chr[n]; if(!r) G.chr[n]={k,g:4}; else if(r.k!==k) G.chr[n]={k,g:0}; else r.g++; });
     G.teams[s.t].forEach(n=>{ if(!here.has(n)&&G.chr[n]) delete G.chr[n]; });
@@ -1131,7 +1144,7 @@ function aiFeudTick(){ Object.keys(G.teams).forEach(t=>{ if(t===G.me) return; co
       const e=touch(A,B); if(rnd()<.55){ e.v=Math.max(e.v+34,-4); e.k=linkKind(e); delete (G.fage||{})[pkey(A,B)]; if(G.fcause) delete G.fcause[pkey(A,B)]; if(rnd()<.6) G.news.unshift(`${G.year}: ${A} and ${B} of the ${nick(t)} sat down with the staff and patched things up.`); }
       else { e.v+=10; e.k=linkKind(e); if(G.fage) G.fage[pkey(A,B)]=Math.max(0,(G.fage[pkey(A,B)]||0)-6); } } }); }
 function chemSeries(){ G.deleg=Math.floor((G.deleg||0)*.5); try{ offFieldTick(); aiFeudTick(); }catch(e){} const r=G.teams[G.me]; r.forEach(n=>{ const ls=r.filter(x=>x!==n).map(x=>lk(n,x)); if(!ls.length) return; const avg=ls.reduce((a,l)=>a+lf(l),0)/ls.length, reds=ls.filter(l=>linkKind(l)==='red').length; bump(n,avg*1.6-Math.min(2,reds*.8)); }); }
-function chemOff(){ compatMemo={}; for(const k in (G.chem||{})){ const [a,b]=k.split('|'), e=G.chem[k]; e.v*=.75; e.n=Math.floor(e.n*.7); e.k=linkKind(e); if((Math.abs(e.v)<3&&e.n<3)||((!teamOf(a)||teamOf(a)!==teamOf(b))&&Math.abs(e.v)<10)) delete G.chem[k]; } G.rhy=G.rhy||{}; G.rhy[G.me]=60; G.prevLu=null; G.chr={}; }
+function chemOff(){ compatMemo={}; for(const k in (G.ph||{})){ G.ph[k]=Math.floor(G.ph[k]*.6); if(!G.ph[k]) delete G.ph[k]; } bestMemo={yr:0,m:{}}; for(const k in (G.chem||{})){ const [a,b]=k.split('|'), e=G.chem[k]; e.v*=.75; e.n=Math.floor(e.n*.7); e.k=linkKind(e); if((Math.abs(e.v)<3&&e.n<3)||((!teamOf(a)||teamOf(a)!==teamOf(b))&&Math.abs(e.v)<10)) delete G.chem[k]; } G.rhy=G.rhy||{}; G.rhy[G.me]=60; G.prevLu=null; G.chr={}; }
 
 /* ---- chemistry map: Football-Manager-style links across the field ---- */
 function chemSheet(){ try{ const sh=gameSheet(G.me,0); return {lu:sh.lu,of:sh.of||[],sp:sh.order[0]}; }catch(e){ const c=G.cfg[G.me]; return {lu:c.lineup.slice(0,LUMAX),of:[],sp:c.rot[0]}; } }
