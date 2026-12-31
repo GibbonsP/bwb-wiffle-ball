@@ -2584,11 +2584,13 @@ function weekMatchups(){
     return `<div class="sbg ${mine?'me':''}"><div class="sbt">${G.po?'Best of 3':fmtDay(sDate(w,si))} · ${esc(parkOf({...x}))}${mine?' · <span class="tag">Yours</span>':''}</div>${row(x.a)}${row(x.h)}<div class="sbd">${scores.length?scores.map(esc).join('<br>'):'Not started'}</div></div>`; }).join('');
   return `<div class="card"><h2>${G.po?esc(G.po.round):`Week ${w+1}`} matchups</h2><div class="sb">${cards}</div></div>`;
 }
+/* between seasons the numbers still in hand are last year's, though the calendar has turned */
+const statYear=()=>G.offseason&&Object.keys(G.stats||{}).length?G.year-1:G.year;
 let viewing=null, from='home', scouting=null, viaTeam=false;
 /* a short stat line: kind is 'bat' or 'pit' */
 function quick(n,kind){
   const now=G.stats[n], has_=now&&(kind==='bat'?now.pa:now.outs);
-  let x=now, tag=String(G.year);
+  let x=now, tag=String(statYear());
   if(!has_){ const rows=(P(n).hist||[]).map(unpack).filter(r=>!r.po&&(kind==='bat'?r.pa:r.outs)), y=Math.max(0,...rows.map(r=>r.y));
     if(!y) return kind==='bat'?'No at-bats on record':'No innings on record'; x=total(rows.filter(r=>r.y===y)); tag=y+' real'; }
   return kind==='bat'?`${tag}: ${avg(x.h,x.ab)} AVG · ${x.hr} HR · ${x.rbi} RBI · ${x.bb} BB`:`${tag}: ${(x.er*9/x.outs).toFixed(2)} ERA · ${ip(x.outs)} IP · ${x.pk} K · ${x.w}-${x.l}`;
@@ -2606,7 +2608,7 @@ let pTab='profile', pPost=false;
 const PTABS=[['profile','Profile'],['ratings','Ratings'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['ptx','Transactions'],['phist','Accolades & History']];
 const realRows=n=>(P(n).hist||[]).map(unpack).sort((a,b)=>a.y-b.y);
 const simRows=n=>{const t=teamOf(n), sim=(G.log_?.[n]||[]).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
-  if(G.stats[n]&&!sim.some(r=>r.y===G.year)) sim.push({...G.stats[n],y:G.year,tm:t?M(t).nick:''}); return sim;};
+  if(G.stats[n]&&!sim.some(r=>r.y===statYear())) sim.push({...G.stats[n],y:statYear(),tm:t?M(t).nick:''}); return sim;};
 const level=v=>v>=78?'l4':v>=65?'l3':v>=52?'l2':'l1';
 /* a non-pitcher's mound ratings only come in yellow and red. Overall is not affected */
 const mound=(label,v,arm)=>arm?bar(label,v):bar(label,v).replace(`class="${level(v)}"`,`class="${v<40?'l0':'l1'}"`);
@@ -2652,8 +2654,8 @@ function percentiles(n,kind,mode){
     return `<div class="pct"><span>${l}</span><em>${fmt(v)}</em><i><b class="${level(pc*.6+30)}" style="left:${pc}%">${pc}</b></i></div>`;}).join('');
 }
 function pctBox(n){
-  const m=pctNow(), tag=m==='season'?`${G.year} season`:'career';
-  return box('Percentile rankings',`<div class="seg sm" style="margin:0 0 10px">${[['season',`${G.year} season`],['career','Career']].map(([k,l])=>`<button data-a="pctm" data-p="${k}" class="${m===k?'on':''}"><b>${l}</b></button>`).join('')}</div><h3>Hitting · ${tag}</h3>${percentiles(n,'bat',m)}<h3>Pitching · ${tag}</h3>${percentiles(n,'pit',m)}`);
+  const m=pctNow(), tag=m==='season'?`${statYear()} season`:'career';
+  return box('Percentile rankings',`<div class="seg sm" style="margin:0 0 10px">${[['season',`${statYear()} season`],['career','Career']].map(([k,l])=>`<button data-a="pctm" data-p="${k}" class="${m===k?'on':''}"><b>${l}</b></button>`).join('')}</div><h3>Hitting · ${tag}</h3>${percentiles(n,'bat',m)}<h3>Pitching · ${tag}</h3>${percentiles(n,'pit',m)}`);
 }
 function gameRows(n){
   const g=(G.gl?.[n]||[]).slice(0,5); if(!g.length) return '';
@@ -2680,18 +2682,18 @@ function postTable(n,kind){
 function profile(n){
   const p=P(n), t=teamOf(n), x=scoutLine(n), real=realRows(n), reg=real.filter(r=>!r.po);
   if(pTab==='pgames'){ const g=[...(G.gl?.[n]||[])].reverse();
-    if(!g.length) return box('Game log',`<p class="mute">No ${G.year} games on record yet.</p>`);
+    if(!g.length) return box('Game log',`<p class="mute">No ${statYear()} games on record yet.</p>`);
     const bats=g.filter(x=>x.b), arms=g.filter(x=>x.p&&x.p.outs>0), tot=(l,k)=>l.reduce((a,x)=>a+(x[k]||0),0);
     const lab=x=>`${esc(x.wk||x.d)}${x.po?' <span class="tag">Postseason</span>':''}`;
     let out='';
     if(bats.length){ const B=bats.map(x=>x.b), T=k=>tot(B,k);
       const rows=bats.map(x=>tr([lab(x),esc(x.opp),x.res,x.b.ab,x.b.r,x.b.h,x.b.d,x.b.t,x.b.hr,x.b.rbi,x.b.bb,x.b.k]));
       rows.push(tr(['<b>Season</b>',`${bats.length} G`,`${avg(T('h'),T('ab'))} AVG`,T('ab'),T('r'),T('h'),T('d'),T('t'),T('hr'),T('rbi'),T('bb'),T('k')]));
-      out+=box(`${G.year} batting, game by game`,table(['Game','Opp','Result','AB','R','H','2B','3B','HR','RBI','BB','K'],rows),'wide'); }
+      out+=box(`${statYear()} batting, game by game`,table(['Game','Opp','Result','AB','R','H','2B','3B','HR','RBI','BB','K'],rows),'wide'); }
     if(arms.length){ const A=arms.map(x=>x.p), T=k=>tot(A,k), O=T('outs'), R=T('r');
       const rows=arms.map(x=>tr([lab(x),esc(x.opp),x.res,ip(x.p.outs),x.p.ha,x.p.r,x.p.pbb,x.p.pk,x.p.phr??0]));
       rows.push(tr(['<b>Season</b>',`${arms.length} G`,`${(R*9/Math.max(1,O)).toFixed(2)} ERA`,ip(O),T('ha'),R,T('pbb'),T('pk'),T('phr')]));
-      out+=box(`${G.year} pitching, game by game`,table(['Game','Opp','Result','IP','H','R','BB','K','HR'],rows),'wide'); }
+      out+=box(`${statYear()} pitching, game by game`,table(['Game','Opp','Result','IP','H','R','BB','K','HR'],rows),'wide'); }
     return out||box('Game log','<p class="mute">Nothing yet.</p>'); }
   if(pTab==='ptx'){ const l=G.txn?.[n]||[]; return box('Transactions',l.length?`<div class="news">${l.map(x=>`<div><b>${esc(x.w)}</b> · ${esc(x.t)}</div>`).join('')}</div>`:'<p class="mute">No moves on record with this franchise yet. Trades, signings, releases, raises and honors will appear here.</p>'); }
   if(pTab==='pbat') return phaseSeg()+(pPost?box('Postseason batting',postTable(n,'bat')):box('Batting stats',seasonTable(n,'bat')));
