@@ -71,6 +71,7 @@ main{margin:0 auto;padding:14px 16px 40px;max-width:1500px}
 .calhead button{background:none;border:0;padding:2px 7px;font-weight:700;font-size:13px}.calhead button.on{background:none!important;font-size:17px;border-bottom:2px solid var(--t2,#fff)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px}
 .cal>b{font:700 13px var(--disp);color:var(--mute);text-align:center;text-transform:uppercase}
+details.bx{overflow-x:auto}
 .day{background:#ffffff0a;border-radius:5px;min-height:92px;padding:5px 6px;text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
 .day>i{align-self:flex-start;font-style:normal;color:var(--mute);line-height:1.2}
 .day.series{background:#55565a}.day.series.hm{background:color-mix(in srgb,var(--tm) 82%,#444)}.day.series>i{color:#fff}
@@ -1525,7 +1526,7 @@ function leagueSchedule(){
     const sers=G.sched[w*3].map(([a,h])=>{ const tm=(G.sched[w*3+1].find(p=>p.includes(a))||[]), games=[0,1,2].map(k=>{ const [x,y]=G.sched[w*3+k].find(p=>p.includes(a)); return res(`Week ${w+1} · Game ${k+1}`,x,y); });
       return `<tr>${tr([tname(a)+' at '+tname(h),...games],(a===G.me||h===G.me)?'me':'').replace(/^<tr[^>]*>|<\/tr>$/g,'')}</tr>`; });
     return `<details class="bx" ${cur?'open':''}><summary><b>Week ${w+1}</b> · ${new Date(G.weeks[w]).toLocaleDateString('en-US',{month:'short',day:'numeric'})}${cur?' · this week':''}</summary><table><thead><tr><th>Series</th><th>G1</th><th>G2</th><th>G3</th></tr></thead><tbody>${sers.join('')}</tbody></table></details>`; }).join('');
-  return `${slateCard()}${po}<div class="card"><h2>${G.year} league schedule</h2><p class="mute">Game 2 of each series is played at the other club. Scores appear as games are played.</p>${weeks}</div>${boxCard(0)}`;
+  return `<div class="home">${leaguePanel()}${calendar(true)}</div>${slateCard()}${po}<div class="card"><h2>${G.year} league schedule</h2><p class="mute">Game 2 of each series is played at the other club. Scores appear as games are played.</p>${weeks}</div>${boxCard(0)}`;
 }
 function boxHTML(b){
   const bt=['Batter','AB','R','H','HR','RBI','BB','K'], pt=['Pitcher','IP','H','R','BB','K'];
@@ -1682,7 +1683,7 @@ function chrome(){
 }
 
 let month=null;
-function calendar(){
+function calendar(lg){
   const weeks=G.weeks.map((d,i)=>({d,k:i,label:`Week ${i+1}`}));
   if(G.po||G.champ) weeks.push({d:G.weeks[4]+6048e5,k:'Semifinals',label:'Semifinals'},{d:G.weeks[4]+12096e5,k:'BWB World Series',label:'World Series'});
   const now=new Date(G.offseason?G.weeks[0]:G.champ?G.weeks[4]+12096e5:gameDay());
@@ -1692,6 +1693,8 @@ function calendar(){
   const tiles={};
   for(const w of weeks){ const d=new Date(w.d); if(d.getMonth()!==m) continue;
     let opp=null, home=true;
+    if(lg){ const n=(G.boxes||[]).filter(b=>typeof b.wk==='string'&&(typeof w.k==='number'?b.wk.startsWith(`Week ${w.k+1} `):b.wk.startsWith(w.label))).length, tot=typeof w.k==='number'?9:null;
+      tiles[d.getDate()]={lg:true,label:w.label,n,tot}; continue; }
     if(typeof w.k==='number'){ const g=G.sched[w.k*3].find(g=>g.includes(G.me)); home=g[1]===G.me; opp=home?g[0]:g[1]; }
     else { const s=G.po&&G.po.round===w.k&&G.po.series.find(s=>s[0]===G.me||s[1]===G.me); if(s){ opp=s[0]===G.me?s[1]:s[0]; home=s[0]===G.me; } }
     let res=(G.res||[]).filter(r=>r.k===w.k).map(r=>({w:r.w,t:`${r.w?'WIN':'LOSS'} ${r.ff?'forfeit':r.rf+'-'+r.ra}`}));
@@ -1703,13 +1706,19 @@ function calendar(){
   return `<div><div class="calhead"><h2>${name(m)} schedule</h2>${months.map(i=>`<button data-a="month" data-n="${i}" class="${i===m?'on':''}">${name(i).slice(0,3)}</button>`).join('')}</div>
     <div class="cal">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<b>${d}</b>`).join('')}${cells.map(d=>{const t=tiles[d];
       if(!t) return `<div class="day">${d?`<i>${d}</i>`:''}</div>`;
+      if(t.lg) return `<div class="day series hm" style="--tm:#2a4f8f"><i>${d}</i><img src="${DATA.bwb}" alt=""><span>${t.label}</span>${t.n?`<em class="w">${t.n}${t.tot?' of '+t.tot:''} played</em>`:`<span>${t.tot?'9 games':'Postseason'}</span>`}</div>`;
       return `<div class="day ${t.opp?'series':''} ${t.home?'hm':''}"><i>${d}</i>${t.opp?`${logo(t.opp,'')}<span>${t.home?'vs':'@'} ${esc(M(t.opp).nick)}</span>${t.res.length?t.res.map(r=>`<em class="${r.w?'w':'l'}">${r.t}</em>`).join(''):'<span>3 games</span>'}`:`<span>${t.label}</span>`}</div>`;}).join('')}</div></div>`;
 }
+function leaguePanel(){
+  const wk=G.offseason?'Offseason':G.champ?`${G.year} champions`:G.po?G.po.round:`Week ${Math.floor(G.day/3)+1} of 5`;
+  const top=Object.keys(G.teams).sort((a,b)=>(G.rec[b]?.w||0)-(G.rec[a]?.w||0))[0], r=G.rec?.[top];
+  const text=G.champ?`${M(G.champ).nick} are the champions.`:G.offseason?'Every club is retooling.':G.po?`${G.po.series.map(q=>`${nick(q[0])} vs ${nick(q[1])}`).join(' · ')}`:`${G.day} of ${G.sched.length} game days played. ${r&&r.w+r.l?`${M(top).nick} lead at ${r.w}-${r.l}.`:''}`;
+  return `<div class="opp" style="--a:#2a4f8f;--b:#2a4f8f"><img src="${DATA.bwb}" alt=""><b>BWB Wiffle Ball · ${G.year} · ${wk}</b><span>${esc(text)}</span></div>`; }
 function opponentPanel(){
   const x=myGame();
   const solo=(t,head,text)=>`<div class="opp" style="--a:${M(t).c[0]};--b:${M(t).c[0]}">${logo(t,'')}<b>${head}</b><span>${text}</span></div>`;
   if(G.champ) return solo(G.champ,`${esc(M(G.champ).nick)} win the ${G.year} World Series`,G.champ===G.me?'That is your ring.':`You finished ${wl(G.me)}. Time to retool.`);
-  if(G.offseason) return solo(G.me,`${G.year} offseason`,G.fa&&!G.fa.done?'Free agency is open and you have first call. Sign players straight up or start a bidding war.':'Trade, sign and release, then open the season.');
+  if(G.offseason) return solo(G.me,`${G.year} offseason`,G.fa&&!G.fa.done?'Free agency is open and you have first call. Weigh offers and start bidding wars.':'Trade, sign and release, then open the season.');
   if(!x) return solo(G.me,'Your season is over',`You finished ${wl(G.me)}. The ${G.po.round} are under way.`);
   const sheet=t=>gameSheet(t,x.no).order[0], block=t=>{const n=sheet(t), st_=G.stats[n]; return `${logo(t,'')}<b>${esc(M(t).nick)} (${wl(t)})</b><span>${esc(n)}${st_&&st_.outs?` (${st_.w}-${st_.l}, ${era(st_).toFixed(2)})`:` (${rat.pit(P(n))} pitching)`}</span>`;};
   const them=G.cfg[x.a===G.me?x.h:x.a];

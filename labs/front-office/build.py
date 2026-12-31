@@ -189,7 +189,9 @@ champs = [dict(y=c['y'], tm=c.get('tm') or c.get('full'), full=c.get('full') or 
                cap=c.get('captain') or '', logo=champ_logo(c.get('tm')) if c.get('tm') else '') for c in D['champs']]
 KEEP = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','Comeback Player of the Year','Golden Hands','Silver Slugger','Reliever of the Year','Manager of the Year','Game Of The Year','Sox Trophy','Team of the Year','Postseason MVP']
 awards = {y: [dict(a=x['award'], w=x['winner'], t=x.get('team') or '', n=(x.get('note') or '')[:140]) for x in L if x['award'] in KEEP] for y, L in D['awards'].items()}
-data = dict(div=div, lghist=history(None), meta=meta, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
+import base64
+bwb='data:image/png;base64,'+base64.b64encode(open(os.path.join(here,'..','..','favicon.png'),'rb').read()).decode()
+data = dict(bwb=bwb, div=div, lghist=history(None), meta=meta, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
 out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
 open(os.path.join(here, 'index.html'), 'w').write(out)
 print(len(data['players']), 'players,', len(free), 'free agents,', len(out) // 1024, 'KB', {t: len(r) for t, r in teams.items()})
