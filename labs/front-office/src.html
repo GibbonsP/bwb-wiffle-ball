@@ -151,7 +151,8 @@ details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>s
 .score{display:flex;justify-content:space-around;align-items:center;gap:8px}.score b{font:800 54px/1 var(--disp)}
 .stage{text-align:center}.slim{padding:10px 16px}.slim .side img{width:44px;height:44px}.slim .side b{font-size:20px}.slim .side span{display:none}.slim .score b{font-size:40px}
 .field{width:100%;max-width:520px;border-radius:12px;display:block;margin:0 auto}.last{font:700 18px var(--disp);min-height:1.4em;margin:8px 0}
-.link{border:0;background:none;padding:0;font:inherit;text-transform:inherit;color:inherit;cursor:pointer;text-align:left}.link:hover{text-decoration:underline}
+.link{max-width:100%;overflow-wrap:anywhere;white-space:normal;border:0;background:none;padding:0;font:inherit;text-transform:inherit;color:inherit;cursor:pointer;text-align:left}.link:hover{text-decoration:underline}
+.side .link,.nm .link,.sbn .link{display:inline;text-align:inherit}
 .plays{max-height:340px;overflow:auto}.plays div{padding:5px 0;border-bottom:1px solid var(--line)}.plays div.sc{font-weight:700}.plays div.hd{font:700 13px var(--disp);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);padding-top:12px}
 @media(max-width:560px){.side img{width:58px;height:58px}.side b{font-size:18px}.hero h2{font-size:30px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -1472,7 +1473,7 @@ function leagueSchedule(){
 function boxHTML(b){
   const bt=['Batter','AB','R','H','HR','RBI','BB','K'], pt=['Pitcher','IP','H','R','BB','K'];
   return `${line(b.sides)}${b.sides.map(q=>`<h3>${esc(nick(q.t))}</h3>`+table(bt,Object.entries(q.box).filter(([n,x])=>x.pa).map(([n,x])=>tr([pl(n),x.ab,x.r,x.h,x.hr,x.rbi,x.bb,x.k])))+table(pt,Object.entries(q.pbox).map(([n,x])=>tr([pl(n),ip(x.outs),x.ha,x.r,x.pbb,x.pk])))).join('')}
-  ${b.win?`<p class="mute">W: ${pl(b.win)} · L: ${pl(b.lose)}${b.save?' · SV: '+pl(b.save):''}</p>`:''}<details><summary>Play by play</summary>${plays(b.log)}</details>`;
+  ${b.win?`<p class="mute">W: ${pl(b.win)} · L: ${pl(b.lose)}${b.save?' · SV: '+pl(b.save):''}</p>`:''}${b.nolog?'':`<details><summary>Play by play</summary>${plays(b.log)}</details>`}`;
 }
 let boxFilter='all', sbDay=null;
 function boxList(limit){
@@ -1482,7 +1483,7 @@ function boxList(limit){
     return `<details class="bx"><summary><b>${esc(b.wk)}</b> · ${esc(nick(a.t))} ${a.r}, ${esc(nick(h.t))} ${h.r}${mine?' <span class="tag">Yours</span>':''}</summary>${boxHTML(b)}</details>`; }).join('')||'<p class="mute">No games played yet.</p>')+(limit&&n>limit?`<p><button data-a="tab" data-p="schedule">All ${n} box scores ›</button></p>`:'');
 }
 const boxCard=limit=>`<section class="card"><h2>Box scores${limit?'':` · ${G.year}`}${limit?`<button class="more" data-a="tab" data-p="schedule">All ›</button>`:''}</h2>${limit?'':`<div class="row"><select data-a="boxteam" aria-label="Show games for">${['all',...Object.keys(G.teams)].map(t=>`<option value="${esc(t)}" ${boxFilter===t?'selected':''}>${t==='all'?'All teams':esc(t)}</option>`).join('')}</select></div>`}${boxList(limit)}</section>`;
-let viewing=null, from='home', scouting=null;
+let viewing=null, from='home', scouting=null, viaTeam=false;
 /* a short stat line: kind is 'bat' or 'pit' */
 function quick(n,kind){
   const now=G.stats[n], has_=now&&(kind==='bat'?now.pa:now.outs);
@@ -1820,7 +1821,7 @@ const screens={
       ${mineO&&subs.length?`<span class="ph"><select data-a="phin" aria-label="Pinch hitter"><option value="">Pinch hitter…</option>${subs.map(n=>`<option value="${esc(n)}" ${phIn===n?'selected':''}>${esc(n)} (bat ${rat.bat(P(n))})</option>`).join('')}</select> for <select data-a="phout" aria-label="Replace">${outs.map(n=>`<option value="${esc(n)}" ${phO===n?'selected':''}>${esc(n)}${n===v.bn?' (at bat)':''}</option>`).join('')}</select>${v.off.lu.includes(v.bn)&&v.bn===v.off.p?'<span class="mute">(the pitcher is at bat and has to stay in)</span>':''}<button data-a="pinch" ${busy||watching?'disabled':''}>Sub in</button></span>`:''}
       ${mineD?`<button data-a="ibb">Intentional walk</button>${bench.length?`<select data-a="change" aria-label="Change pitcher"><option value="">Change pitcher…</option>${bench.map(n=>`<option value="${esc(n)}">${esc(n)} (${rat.pit(P(n))})</option>`).join('')}</select>`:''}`:''}`}</div></div>
       ${done?'':emoPanel(v)}
-      <div class="cols"><div class="card"><h2>Line score</h2>${line(g.sides)}</div><div class="card"><h2>Play by play</h2>${plays(g.log,true)}</div></div>${done?`<div class="card"><h2>Final box score</h2>${boxHTML({sides:g.sides,log:g.log,win:g.win,lose:g.lose,save:g.save})}</div>`:''}`;
+      <div class="cols"><div class="card"><h2>Line score</h2>${line(g.sides)}</div><div class="card"><h2>Play by play</h2>${plays(g.log,true)}</div></div><div class="card"><h2>${done?'Final box score':'Live box score'}</h2>${boxHTML({sides:g.sides,log:g.log,win:done?g.win:null,lose:g.lose,save:g.save,nolog:!done})}</div>`;
   },
   lineup(){
     cleanSheet(G.me); const c=G.cfg[G.me], r=G.teams[G.me];
@@ -2010,6 +2011,17 @@ function syncTx(){
     else txn(n,hint||`Left the ${nick(a)} and became a free agent.`); }
   G.where=now; G.txHint={}; try{ snapDyn(); }catch(e){}
 }
+
+/* every team and player name on screen becomes a link to their page */
+let LINK_RE=null, LINK_MAP=null, LINK_KEY='';
+function linkSetup(){ const key=Object.keys(G.players).length+'|'+Object.keys(G.teams).join(','); if(key===LINK_KEY) return; LINK_KEY=key; const map={};
+  Object.keys(G.teams).forEach(t=>{ map[t]=['team',t]; if(M(t)&&M(t).nick) map[M(t).nick]=['team',t]; });
+  Object.keys(G.players).forEach(n=>{ if(n.length>3) map[n]=['player',n]; });
+  LINK_MAP=map; LINK_RE=new RegExp('(?<![A-Za-z])('+Object.keys(map).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![A-Za-z])','g'); }
+function linkify(root){ try{ linkSetup(); const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(nd){ const p=nd.parentElement; if(!p||!nd.nodeValue.trim()) return 2; return p.closest('button,a,select,option,textarea,input,script,style,svg,.stage,.pick')?2:1; }}); const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(nd=>{ const t=nd.nodeValue; LINK_RE.lastIndex=0; if(!LINK_RE.test(t)) return; LINK_RE.lastIndex=0; const frag=document.createDocumentFragment(); let last=0, m;
+    while((m=LINK_RE.exec(t))){ const [kind,key]=LINK_MAP[m[1]]; frag.append(t.slice(last,m.index)); const b=document.createElement('button'); b.className='link'; b.dataset.a=kind; b.dataset.p=key; b.textContent=m[1]; frag.append(b); last=m.index+m[1].length; }
+    frag.append(t.slice(last)); nd.replaceWith(frag); }); }catch(e){} }
 function render(){
   try{ syncTx(); }catch(e){}
   const app=$('#app'); 
@@ -2025,6 +2037,7 @@ function render(){
   $('#chrome').innerHTML=chrome();
   const an=G.ann&&G.ann[0];
   app.innerHTML=`${an?`<div class="msg ann" role="status"><b>${esc(an.title)}.</b> ${esc(an.text)} <button data-a="annview">See it</button><button data-a="anndismiss">Dismiss</button>${G.ann.length>1?` <span class="mute">(+${G.ann.length-1} more)</span>`:''}</div>`:''}${note?`<div class="msg" role="status">${esc(note)}</div>`:''}${screens[tab]()}`;
+  if(!watching) linkify(app);
 }
 document.addEventListener('pointerdown',e=>{ if(watching&&e.target.closest?.('[data-a="watch"]')) pause(); });   /* pause on press: the screen redraws between plays, which can eat a click */
 document.addEventListener('keydown',e=>{ if(tab==='live'&&live&&!live.cur.done&&(e.code==='Space'||e.key==='p')&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement?.tagName||'')){ e.preventDefault(); watch(); } });
@@ -2044,13 +2057,14 @@ document.addEventListener('click',e=>{
   if(a==='gtalk'&&live&&!live.cur.done){ const v=live.cur.value, sd=[v.off,v.def].find(x=>x.t===G.me); if(!sd||live.talked) return; live.talked=true; const o=giveTalk(sd,p,v.g); note=`${TONES[p][0]}: ${o.better} better, ${o.worse} worse, ${o.same} unchanged.`; return render(); }
   if(a==='pretone'){ if(pre) pre.tone=pre.tone===p?'':p; return render(); }
   if(a==='lbsort'){ const kd=lbKind; if(lbSort[kd]===p) lbDir[kd]*=-1; else { lbSort[kd]=p; lbDir[kd]=(p==='era'||p==='whip')?1:-1; } return render(); }
-  if(a==='tab'){tab=p; month=null; return render();}
-  if(a==='player'){ if(tab!=='player') from=tab; pTab='profile'; viewing=p; tab='player'; render(); return scrollTo(0,0); }
+  if(a==='tab'){tab=p; month=null; viaTeam=false; return render();}
+  if(a==='player'){ if(watching) pause(); if(tab!=='player') from=tab; pTab='profile'; viewing=p; tab='player'; render(); return scrollTo(0,0); }
+  if(a==='team'){ if(!G.teams[p]||G.draft) return; if(watching) pause(); if(tab!=='player'&&!(tab==='teams'&&viaTeam)) from=tab; viaTeam=true; scouting=p; tab='teams'; render(); return scrollTo(0,0); }
   if(a==='target'){ tradeWith=teamOf(p); picks={give:new Set(),get:new Set([p])}; tab='trade'; render(); return scrollTo(0,0); }
   if(a==='negotiate'){ tab='free'; openTalks(p); return scrollTo(0,0); }
   if(a==='ptab'){ pTab=p; return render(); }
   if(a==='tab-roster'){ tab='roster'; return render(); }
-  if(a==='back'){ if(live&&!live.cur.done) return; tab=tab==='player'?from:'home'; return render(); }
+  if(a==='back'){ if(live&&!live.cur.done&&tab==='live') return; if(tab==='player'||(tab==='teams'&&viaTeam)){ if(tab==='teams') viaTeam=false; tab=from||'home'; } else tab='home'; return render(); }
   if(a==='month'){ month=n; return render(); }
   if(a==='reset') return newFranchise();
   if(a==='noop') return;
