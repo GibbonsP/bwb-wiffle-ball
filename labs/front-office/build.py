@@ -79,8 +79,10 @@ def commitment(p):
     of = sum(.8 ** (latest - y) * of for y, (g, of) in by_year.items())
     return round(100 * (got + .45 * 12) / (of + 12))      # a short history counts as doubtful
 
-def player(n):
-    p = P[n]; b, q, f, smp = rates(p)
+def player(n, Y=None):
+    p = P[n]
+    if Y: p = {**p, 'seasons': [x for x in p['seasons'] if int(x['year']) <= Y]}
+    b, q, f, smp = rates(p)
     ph = p.get('photo') or ''
     reg = [s for s in p['seasons'] if s['type'] == 'Regular']
     def split(kind):
@@ -164,7 +166,7 @@ rest = [t for t in teams if t not in div]
 for i in (0, 1):
     while sum(1 for v in div.values() if v == i) < 3 and rest: div[rest.pop()] = i
 # each player's personality comes from what their BWB history actually shows, with the evidence for it
-for n, p in players.items():
+def persona(n, p):
     src = P[n]; h = src.get('honors') or {}
     reg = [s for s in src['seasons'] if s['type'] == 'Regular']
     years = sorted({int(s['year']) for s in reg}); clubs = [s.get('team') for s in reg]
@@ -179,6 +181,49 @@ for n, p in players.items():
     elif len(set(clubs)) >= 3: pers, why = 'money', f'has suited up for {len(set(clubs))} clubs'
     else: pers, why = ('team', 'competitor', 'money', 'easy')[sum(map(ord, n)) % 4], 'how they carry themselves'
     p.update(pers=pers, why=why, home=home)
+for n, p in players.items(): persona(n, p)
+
+
+# historic franchises: any club that is not in today's league can take a current club's place, with the roster it fielded in a chosen year
+def colors(path, fb):
+    try:
+        im = Image.open(os.path.join(root, path)).convert('RGBA'); im.thumbnail((64, 64))
+        px = [(r, g, b) for r, g, b, a in im.getdata() if a > 200 and max(r, g, b) - min(r, g, b) > 60 and 40 < (r + g + b) / 3 < 235]
+        q = {}
+        for r, g, b in px: k = (r // 48, g // 48, b // 48); q[k] = q.get(k, 0) + 1
+        top = sorted(q, key=q.get, reverse=True)
+        pick = []
+        for k in top:
+            c = tuple(v * 48 + 24 for v in k)
+            if all(sum(abs(c[i] - o[i]) for i in range(3)) > 150 for o in pick): pick.append(c)
+            if len(pick) == 2: break
+        hx = ['#%02x%02x%02x' % c for c in pick]
+        return (hx + fb)[:2] if hx else fb
+    except Exception: return fb
+hist_f, old, hp = {}, {}, {}
+for t, v in D['teams'].items():
+    if t in teams: continue
+    yrs = {}
+    for y, sn in v['seasons'].items():
+        names = [r['name'] for r in sn['roster'] if r['name'] in P and any(x['type'] in ('Regular', 'Playoffs') for x in P[r['name']]['seasons'])]
+        if names: yrs[y] = names
+    if not yrs: continue
+    meta[t] = dict(logo=thumb(v.get('logo') or '', 220), nick=v.get('nick') or t.split()[-1], c=colors(v.get('logo') or '', ['#1f6b45', '#b4532a']))
+    meta[t]['h'] = history(t)
+    l = D['leadership'].get(t) or {}; co = l.get('coCaptains') or []
+    meta[t]['cap'] = l.get('captain') or ''; meta[t]['co'] = co[-1]['name'] if co else ''
+    hist_f[t] = {y: yrs[y] for y in sorted(yrs)}
+    for y, names in yrs.items():
+        for n in names:
+            if n not in players and n not in old:
+                old[n] = player(n); old[n]['ph'] = thumb(old[n]['ph'] or P[n].get('photo'), 128); persona(n, old[n])
+                old[n]['hist'] = [[int(x['year']), x['type'][0], ((x.get('team') or '').split() or [''])[-1]] + [x.get(k) or 0 for k in
+                    ('G_bat','PA','AB','H','HR','RBI','BB','K','HBP','TB','G_pit','IPouts','W','L','SV','pK','pBB','ER','TC','E')]
+                    for x in P[n]['seasons'] if x['type'] in ('Regular', 'Playoffs')]
+                old[n]['last'] = 2026
+            k = f'{n}|{y}'
+            if k not in hp:
+                q = player(n, int(y)); hp[k] = {a: q[a] for a in ('b','p','f','st','smp','yrs','com','clutch','arm')}
 
 # the real BWB record books: every World Series champion and every year's awards, as the league site shows them
 logo_cache = {}
@@ -191,7 +236,7 @@ KEEP = ['MVP','CY Young','Rookie of the Year','Batting Title','Home Run King','C
 awards = {y: [dict(a=x['award'], w=x['winner'], t=x.get('team') or '', n=(x.get('note') or '')[:140]) for x in L if x['award'] in KEEP] for y, L in D['awards'].items()}
 import base64
 bwb='data:image/png;base64,'+base64.b64encode(open(os.path.join(here,'..','..','favicon.png'),'rb').read()).decode()
-data = dict(bwb=bwb, div=div, lghist=history(None), meta=meta, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
+data = dict(hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
 out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
 open(os.path.join(here, 'index.html'), 'w').write(out)
 print(len(data['players']), 'players,', len(free), 'free agents,', len(out) // 1024, 'KB', {t: len(r) for t, r in teams.items()})

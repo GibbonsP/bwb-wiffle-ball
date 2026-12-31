@@ -72,7 +72,7 @@ tr.cut td{border-bottom:2px dashed var(--mute)}
 .opp .row{justify-content:center;margin-top:auto}.opp button{background:#0005;border-color:#fff8;color:#fff}
 .calhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.calhead h2{margin:0;color:var(--mute);flex:1}
 .calhead button{background:none;border:0;padding:2px 7px;font-weight:700;font-size:13px}.calhead button.on{background:none!important;font-size:17px;border-bottom:2px solid var(--t2,#fff)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px;align-content:start}.cal>.day{height:150px;min-height:0;justify-content:flex-start}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px;align-content:start}.cal>.day{aspect-ratio:1;min-height:0;height:auto;justify-content:flex-start;gap:1px;padding:4px 5px;line-height:1.15}.cal>.day img{width:28px;height:28px}.cal>.day .pair img{width:24px;height:24px}.cal>.day em{font-size:11px;line-height:1.15}.cal>.day>span{font-size:10.5px;opacity:.9}.cal>.day .pair{font-size:10px}
 .cal>b{font:700 13px var(--disp);color:var(--mute);text-align:center;text-transform:uppercase}
 details.bx{overflow-x:auto}
 .day{background:#ffffff0a;border-radius:5px;min-height:92px;padding:5px 6px;text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
@@ -82,7 +82,7 @@ details.bx{overflow-x:auto}
 .day.series{background:#55565a}.day.series.hm{background:color-mix(in srgb,var(--tm) 82%,#444)}.day.series>i{color:#fff}
 .day img{width:38px;height:38px;object-fit:contain}.day em{font-style:normal;font-weight:700;font-size:12px;line-height:1.3}
 .day em.w{color:#6dff3d;text-shadow:0 1px 2px #000}.day em.l{color:#ff7b72;text-shadow:0 1px 2px #000}
-@media(max-width:960px){.home{grid-template-columns:1fr}.head .next{display:none}.cal>.day{height:116px}.day{min-height:64px;font-size:10px}.day img{width:24px;height:24px}.day em{font-size:9.5px}.cal{gap:3px}}
+@media(max-width:960px){.home{grid-template-columns:1fr}.head .next{display:none}.cal>.day img{width:20px;height:20px}.cal>.day .pair img{width:16px;height:16px}.cal>.day em{font-size:9px}.cal>.day>span{display:none}.cal>.day em{overflow:hidden;max-height:2.4em}.day{min-height:64px;font-size:10px}.day img{width:24px;height:24px}.day em{font-size:9.5px}.cal{gap:3px}}
 button,select{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 13px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
 button.pri{background:var(--ink);border-color:var(--ink);color:#111;font:700 16px var(--disp);letter-spacing:.07em;text-transform:uppercase;padding:9px 20px}
@@ -115,6 +115,7 @@ tr.me td{background:color-mix(in srgb,var(--tm) 30%,var(--card))}tr.me td:first-
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:14px}
 .pick button{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;padding:22px 16px;border:0;border-radius:16px;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 85%,#0b0f17),#0b0f17 88%);border-bottom:5px solid var(--b);transition:transform .15s}
 .pick button:hover{transform:translateY(-3px)}.pick img:not(.h){width:104px;height:104px;object-fit:contain}.pick .faces{max-width:100%;overflow:hidden}
+.pick.sm{grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr));margin:6px 0}.pick.sm button{padding:12px 10px;gap:4px;outline-offset:-3px}.pick.sm button.on{outline:3px solid #fff}.pick.sm img:not(.h){width:60px;height:60px}.pick.sm b{font-size:18px}.pick.sm small{font-size:11px}
 .pick b{font:800 24px/1.05 var(--disp);text-transform:uppercase}.pick small{opacity:.75;font-size:12.5px}
 .faces{display:flex;justify-content:center}.faces .h{margin:0 -5px;border:2px solid #fff6}
 #askok{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#000a;padding:16px}#askok>div{background:var(--card,#1d222b);color:#fff;border-radius:12px;padding:20px 22px;max-width:360px;width:100%;box-shadow:0 10px 40px #000}#askok p{margin:0 0 16px;font:700 18px var(--disp)}#askok div div{display:flex;gap:10px;justify-content:flex-end}
@@ -180,9 +181,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(6.283*rnd());
 const by=f=>(a,b)=>f(b)-f(a);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(G,(k,v)=>k==='ph'||k==='hist'?undefined:v))}catch(e){note='Your browser would not save this franchise.'}}
-function load(){try{const g=JSON.parse(localStorage.getItem(KEY)); if(g){ for(const n in g.players){ const d=DATA.players[n]; g.players[n].ph=d?d.ph:''; if(d) Object.assign(g.players[n],{hist:d.hist,arm:d.arm,pers:d.pers,why:d.why,home:d.home}); }
+function load(){try{const g=JSON.parse(localStorage.getItem(KEY)); if(g){ for(const n in g.players){ const d=DATA.players[n]||DATA.old[n]; g.players[n].ph=d?d.ph:''; if(d) Object.assign(g.players[n],{hist:d.hist,arm:d.arm,pers:d.pers,why:d.why,home:d.home}); }
     g.role=g.role||{}; g.sw=g.sw||{}; g.nego=g.nego||{}; g.batted=g.batted||{}; g.started=g.started||{}; g.games=g.games||0; g.res=g.res||[];
-    const gone=Object.keys(g.players).filter(n=>!DATA.players[n]);   // retired since this franchise began
+    const gone=Object.keys(g.players).filter(n=>!DATA.players[n]&&!DATA.old[n]);   // retired since this franchise began
     if(gone.length){ const mine=gone.filter(n=>g.teams[g.me].includes(n)); gone.forEach(n=>delete g.players[n]); g.free=g.free.filter(n=>g.players[n]);
       for(const t in g.teams){ g.teams[t]=g.teams[t].filter(n=>g.players[n]); const c=g.cfg[t]; for(const k of ['lineup','rot','bp','dc']) if(c[k]) c[k]=c[k].filter(n=>g.players[n]); }
       g.news.unshift(mine.length?`${mine.join(', ')} retired and left your roster.`:'Players who have not played since 2022 have retired.'); g.offers=[]; }
@@ -700,9 +701,13 @@ function crown(t){
 }
 
 /* ================= league setup ================= */
-function newGame(team,draft,gmName){
+function newGame(team,draft,gmName,sw){
   const players=JSON.parse(JSON.stringify(DATA.players)), teams={};
-  Object.keys(DATA.teams).forEach(t=>teams[t]=[...DATA.teams[t]]);
+  Object.keys(DATA.teams).forEach(t=>{ if(sw&&t===sw.rep){ const names=sw.mode==='roster'?DATA.hf[sw.fr][sw.yr]:DATA.teams[t];
+      names.forEach(n=>{ if(sw.mode==='roster'){ const base=DATA.players[n]||DATA.old[n], x=DATA.hp[n+'|'+sw.yr]; players[n]={...JSON.parse(JSON.stringify(base)),...x,last:2026}; } });
+      teams[sw.fr]=[...names]; } else teams[t]=[...DATA.teams[t]]; });
+  if(sw&&sw.mode==='roster') for(const t in teams) if(t!==sw.fr) teams[t]=teams[t].filter(n=>!teams[sw.fr].includes(n));
+  if(sw) team=sw.fr;
   G={me:team,gmName:gmName||'',year:2027,players,teams,free:Object.keys(players).filter(n=>!Object.values(teams).flat().includes(n)),history:[],news:[],career:{},morale:{},form:{},out:{},sOuts:{},cfg:{},stats:{},offers:[],rel:{},promise:{},played:{},talked:{},talks:3,sal:{},raised:{},reason:{},broke:{},role:{},sw:{},nego:{},batted:{},started:{},games:0};
   Object.keys(teams).forEach(t=>{ const s=histStyle(t); G.cfg[t]={lineup:[],rot:[],of:[],...s}; });
   if(draft){
@@ -1476,6 +1481,7 @@ function simSpec(x){ if(forfeits(x.a)||forfeits(x.h)) return; (G.spec=G.spec||{}
 function playBall(){ const x=pre; if(!x) return; pre=null; live={x,talked:false}; staged=x.tone&&x.stage?{t:G.me,emo:x.stage}:null; live.it=gameSim(x.a,x.h,x.no); live.cur=live.it.next(); staged=null; pauseMsg='';
   if(x.tone&&x.react&&!live.cur.done){ const v=live.cur.value; x.react.ch.forEach(c=>bump(c.n,c.up?1.5:-1.5)); v.g.log.push({t:`Team talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`,c:'hd'}); note=`Pre-game talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`; }
   tab='live'; render(); }
+let swSel={fr:null,yr:null,rep:null,mode:'roster'}, setupName='', setupDraft=false;
 let busy=false, watching=false, speed=1, pre=null, schedView='mine', phIn='', phOut='';
 function liveDo(mode){
   if(!live||live.cur.done) return;
@@ -2208,6 +2214,16 @@ function linkify(root){ try{ linkSetup(); const w=document.createTreeWalker(root
   nodes.forEach(nd=>{ const t=nd.nodeValue; LINK_RE.lastIndex=0; if(!LINK_RE.test(t)) return; LINK_RE.lastIndex=0; const frag=document.createDocumentFragment(); let last=0, m;
     while((m=LINK_RE.exec(t))){ const [kind,key]=LINK_MAP[m[1]]; frag.append(t.slice(last,m.index)); const b=document.createElement('button'); b.className='link'; b.dataset.a=kind; b.dataset.p=key; b.textContent=m[1]; frag.append(b); last=m.index+m[1].length; }
     frag.append(t.slice(last)); nd.replaceWith(frag); }); }catch(e){} }
+/* historic franchises: one takes a current club's place in the league */
+function swapCard(){ const S=swSel, F=Object.keys(DATA.hf||{}), cur=Object.keys(DATA.teams);
+  const ok=S.fr&&S.yr&&S.rep, seg=(a,items)=>`<div class="seg sm">${items.map(([v,l,on,sub])=>`<button data-a="${a}" data-p="${esc(v)}" class="${on?'on':''}"><b>${l}</b>${sub?`<small>${sub}</small>`:''}</button>`).join('')}</div>`;
+  return `<details class="bx card" ${S.fr?'open':''}><summary><b>Take over a historic franchise</b> <span class="mute">— swap it one for one with a club in today's league</span></summary>
+    <h3>1 · The franchise</h3><div class="pick sm">${F.map(t=>`<button data-a="swfr" data-p="${esc(t)}" class="${S.fr===t?'on':''}" style="--a:${M(t).c[0]};--b:${M(t).c[1]}">${logo(t,'')}<b>${esc(t)}</b><small>${Object.keys(DATA.hf[t]).join(', ')}</small></button>`).join('')}</div>
+    ${S.fr?`<h3>2 · Which season</h3>${seg('swyr',Object.entries(DATA.hf[S.fr]).map(([y,r])=>[y,y,S.yr===y,r.length+' players']))}
+    ${S.yr?`<p class="mute">${DATA.hf[S.fr][S.yr].map(esc).join(', ')}</p>
+    <h3>3 · Whose place they take</h3>${seg('swrep',cur.map(t=>[t,esc(M(t).nick),S.rep===t,DATA.teams[t].length+' players']))}
+    <h3>4 · Your roster</h3>${seg('swmode',[['roster',`The ${S.yr} ${esc(M(S.fr).nick)}`,S.mode==='roster',S.rep?`${esc(M(S.rep).nick)} players go to free agency`:'the club you replace is sent to free agency'],['keep',S.rep?`The current ${esc(M(S.rep).nick)}`:'The current roster',S.mode==='keep','the new club inherits their players'+(S.rep?'':'')]])}`:''}
+    <div class="row" style="margin-top:12px"><button class="pri" data-a="swgo" ${ok?'':'disabled'}>${ok?`Start as the ${esc(M(S.fr).nick)} in place of the ${esc(M(S.rep).nick)}`:'Pick a franchise, a season and a club to replace'}</button></div>`:''}</details>`; }
 function render(){
   try{ syncTx(); }catch(e){}
   const app=$('#app'); 
@@ -2215,8 +2231,8 @@ function render(){
   style.setProperty('--tm',c[0]); style.setProperty('--tm2',c[1]);
   if(!G){ $('#chrome').innerHTML=`<div class="top"><div class="in"><button disabled>BWB Front Office</button></div></div>`;
     app.innerHTML=`<div class="hero"><h2>Choose your club</h2><p class="mute">Run a BWB team season after season under league rules. Ratings come from real BWB stats; everything that happens next is simulated.</p>
-      <label class="row gmn">Your name, general manager <input id="gmname" type="text" maxlength="28" placeholder="e.g. Alex Rivera" autocomplete="off"></label>
-      <label class="row"><input type="checkbox" id="draft"> Start with a fantasy draft instead of the 2026 rosters</label></div>
+      <label class="row gmn">Your name, general manager <input id="gmname" type="text" maxlength="28" placeholder="e.g. Alex Rivera" autocomplete="off" value="${esc(setupName)}"></label>
+      <label class="row"><input type="checkbox" id="draft" ${setupDraft?'checked':''}> Start with a fantasy draft instead of the 2026 rosters</label></div>${swapCard()}
       <div class="pick">${Object.entries(DATA.teams).map(([t,r])=>{const s=histStyle(t);return `<button data-a="new" data-p="${esc(t)}" style="--a:${M(t).c[0]};--b:${M(t).c[1]}">${logo(t,'')}<b>${esc(t)}</b><span class="faces">${r.slice(0,5).map(n=>face(DATA.players[n])).join('')}</span><small>${STYLES.bat.opts[s.bat][0]} · ${STYLES.pit.opts[s.pit][0]} · ${r.length} players${r.length>MAX?` (cut to ${MAX})`:''}</small></button>`}).join('')}</div>`; return; }
   style.setProperty('--t1',onColor(c[0])); style.setProperty('--t2',onColor(c[1]));
   if(G.draft&&tab!=='player') tab='draft';
@@ -2233,6 +2249,9 @@ document.addEventListener('click',e=>{
   const a=b.dataset.a, p=b.dataset.p, k=b.dataset.k, n=+b.dataset.n;
   if(a==='pick'){ picks[k][b.checked?'add':'delete'](p); return render(); }
   note='';
+  if(['swfr','swyr','swrep','swmode','swgo'].includes(a)){ setupName=($('#gmname')?$('#gmname').value:'').slice(0,28); setupDraft=!!($('#draft')&&$('#draft').checked);
+    if(a==='swfr'){ swSel.fr=p; swSel.yr=null; } if(a==='swyr') swSel.yr=p; if(a==='swrep') swSel.rep=p; if(a==='swmode') swSel.mode=p;
+    if(a==='swgo'){ const w={...swSel}; return newGame(null,setupDraft,setupName.trim(),w); } return render(); }
   if(a==='new') return newGame(p,$('#draft').checked,($('#gmname')?$('#gmname').value:'').trim().slice(0,28));
   if(a==='lbkind'){ lbKind=p; return render(); }
   if(a==='lbpost'){ lbPost=p==='1'; return render(); }
