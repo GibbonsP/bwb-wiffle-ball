@@ -706,7 +706,7 @@ function runSim(it){ let x=it.next(); while(!x.done) x=it.next(); return x.value
 /* ================= league calendar (rulebook: five 3-game series, best-of-3 playoffs) ================= */
 function roundRobin(ts){const a=[...ts], out=[]; for(let r=0;r<a.length-1;r++){const day=[]; for(let i=0;i<a.length/2;i++){const x=a[i],y=a[a.length-1-i]; day.push(r%2?[x,y]:[y,x]);} out.push(day); a.splice(1,0,a.pop());} return out;}
 function startSeason(pre){
-  G.asg=null; G.awards=null; G.boxes=[]; G.cl={}; G.walk={}; G.wantOut={}; G.req=[];
+  G.asg=null; G.awards=null; G.boxes=[]; G.cl={}; G.walk={}; G.wantOut={}; (G.req||[]).forEach(r=>{ if(G.teams[G.me].includes(r.n)){ bump(r.n,-8); addRel(r.n,-5); } }); G.req=[];
   const ts=Object.keys(G.teams); if(!pre){ fillRosters(); ts.filter(t=>t!==G.me).forEach(trimRoster); ts.filter(t=>t!==G.me).forEach(meetFloor); }
   G.sched=[]; roundRobin([...ts].sort(()=>rnd()-.5)).forEach(series=>{ for(let k=0;k<3;k++) G.sched.push(series.map(([a,h])=>k===1?[h,a]:[a,h])); });
   const may=new Date(G.year,4,1); may.setDate(1+(6-may.getDay()+7)%7);   // first Saturday in May
@@ -1466,7 +1466,7 @@ function offCenter(){
   const log=panel('Transaction log',txMoves().filter(m=>m.w===`${G.year} · Offseason`).slice(0,10).map(txRow).concat(out.map(r=>`<div class="li"><span class="num">—</span><span class="nm">${esc(r.n)}<small>Retired.</small></span></div>`)).join('')||'<p class="mute">No moves yet this offseason.</p>',['txlog','Full log'],6);
   const heads=newsFeed().filter(f=>f.src!=='griffin'&&!/wants a word with you|missing for you/.test(f.t)).slice(0,6);
   const league=panel('Headlines',`<div class="news">${heads.map(f=>`<div>${esc(f.t)}</div>`).join('')||'<span class="mute">Nothing yet.</span>'}</div>`,['news','All news'],6);
-  const keepCard=freeCuts()?`<div class="w12"><section class="card alert"><h2>Who is coming back?</h2><p>Releases are free until free agency opens${marked().length?` · ${marked().length} marked to go`:''}.</p><p><button class="pri" data-a="keepopen">Make your decisions</button></p></section></div>`:'';
+  const keepCard=freeCuts()?`<div class="w12"><section class="card alert"><h2>Who is coming back?</h2><p>Releases are free until you play the first day of free agency${marked().length?` · ${marked().length} let go so far`:''}. Check who is on the market first.</p><p><button class="pri" data-a="keepopen">Make your decisions</button></p></section></div>`:'';
   return head+keepCard+agents+ratings+teamNeeds()+ldPanel(6)+log+league;
 }
 /* Griffin writes up the moves as they happen */
@@ -1546,10 +1546,13 @@ function devHTML(d){
 }
 function develop(n){
   const p=P(n), x=G.stats[n];
-  let d=(p.yrs<=2?.025:p.yrs>=12?-.012:0)+gauss()*.022+(mor(n)-65)*.0003;
+  let d=(p.yrs<=2?.025:p.yrs>=12?-.012:0)+gauss()*.012+(mor(n)-65)*.0003;
   if(x&&x.pa>=20) d+=clamp((ops(x)-1.0)*.01,-.008,.008);
+  /* careers run in stretches: a player on the way up or down usually keeps going for a while before it turns */
+  p.tr=clamp((p.tr??gauss()*.5)*.7+gauss()*.45+(p.yrs<=3?.12:p.yrs>=10?-.12:0),-1,1);
+  p.lvl=clamp((p.lvl||0)*.9+p.tr*.05,-.2,.2); d+=p.tr*.04;
   const base=p.base||(p.base={b:{...p.b},p:{...p.p}});   // real talent: seasons wander around it, never run away
-  const m=(o,k,s,lg)=>{const anchor=(o===p.b?base.b:base.p)[k]; o[k]=+clamp((o[k]*.8+anchor*.2)*Math.exp(s*d+gauss()*.025),lg*.2,lg*2.6).toFixed(4);};
+  const m=(o,k,s,lg)=>{const anchor=(o===p.b?base.b:base.p)[k]*Math.exp(s*p.lvl); o[k]=+clamp((o[k]*.8+anchor*.2)*Math.exp(s*d+gauss()*.015),lg*.2,lg*2.6).toFixed(4);};
   const L=DATA.lg,Q=DATA.plg;
   m(p.b,'bb',.5,L.bb); m(p.b,'k',-.8,L.k); m(p.b,'b1',.5,L.b1); m(p.b,'hr',1.2,L.hr);
   m(p.p,'k',.8,Q.k); m(p.p,'bb',-.6,Q.bb); m(p.p,'h',-.6,Q.h); m(p.p,'hr',-.8,Q.hr); p.yrs++; if(x) p.smp=(p.smp??0)+x.pa+x.outs;
@@ -1729,7 +1732,7 @@ function aiSignOne(t){ const r=G.teams[t], lock={...(G.fa?.war||{}),...(G.fa?.au
   if(r.length<7){ take(t,best); return best; }
   if(ovr(best)>ovr(w)+5&&payroll(t)+cost(P(best))<=CAP){ if(r.length>=MAX) cut(t,w); take(t,best); return best; }
   return null; }
-function aucStart(n){ if(!G.fa||G.fa.done||G.fa.auc[n]||!G.free.includes(n)) return; closeCuts();
+function aucStart(n){ if(!G.fa||G.fa.done||G.fa.auc[n]||!G.free.includes(n)) return; if(freeCuts()&&G.fa.cut?.[n]) return markCut(n,false);
   const ceil={}, bids={}, base=market(P(n)), w=G.fa.war&&G.fa.war[n];
   if(w){ Object.assign(ceil,w.ceil); Object.assign(bids,w.bids); delete G.fa.war[n]; } else
   Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)).sort((a,b)=>ceilFor(b,n)-ceilFor(a,n)).slice(0,5).forEach(t=>{
@@ -1908,21 +1911,29 @@ function makeOffer(){
   const c=G.teams[t].filter(n=>{const r=value(n)*premium(n)/gmValue(t,want)*gm(t).need; return r>.8&&r<1.15&&!deal(t,[want],[n]).bad;});
   if(c.length){ G.offers=[{t,give:want,get:c[rnd()*c.length|0]}]; G.news.unshift(`${G.year}: ${boss(t)} of the ${M(t).nick} sent you a trade offer.`); }
 }
-/* between seasons, until free agency opens, anyone can be let go for nothing. Choices are only marked, so they can be changed; they happen when it opens */
-const freeCuts=()=>!!(G.offseason&&G.fa&&!G.fa.done&&!G.fa.open&&G.fa.day===0);
-const marked=()=>G.teams[G.me].filter(n=>G.fa?.cut?.[n]);
-function markCut(n,go){ if(!freeCuts()||!G.teams[G.me].includes(n)) return; G.fa.cut=G.fa.cut||{}; if(go) G.fa.cut[n]=1; else delete G.fa.cut[n]; note=go?`${n} will be let go when free agency opens, at no cost.`:`${n} is coming back.`; save(); render(); }
-function closeCuts(){ if(!G.fa||G.fa.open) return; const gone=marked(); G.fa.open=true; G.fa.cut={}; if(!gone.length) return;
-  const r=G.teams[G.me]; gone.forEach(n=>{ dropped(n); r.splice(r.indexOf(n),1); G.free.push(n); delete G.role[n]; G.sal[n]=market(P(n)); bump(n,-20); (G.txHint=G.txHint||{})[n]=`Not brought back by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} let ${n} go.`); });
-  r.forEach(x=>bump(x,-2*gone.length)); cleanSheet(G.me); G.news.unshift(`${G.year}: you did not bring back ${gone.join(', ')}.`); }
+/* between seasons, until the first day of free agency is played, anyone can be let go for nothing. They come off the roster and
+   the payroll at once, so you can see where you stand, and can be brought back until then */
+const freeCuts=()=>!!(G.offseason&&G.fa&&!G.fa.done&&G.fa.day===0);
+const marked=()=>Object.keys(G.fa?.cut||{}).filter(n=>G.players[n]&&(G.free.includes(n)||G.teams[G.me].includes(n)));
+function markCut(n,go){ if(!freeCuts()) return; const fa=G.fa, r=G.teams[G.me]; fa.cut=fa.cut||{};
+  if(go){ if(!r.includes(n)) return; fa.cut[n]={sal:cost(P(n)),role:G.role[n]||''}; r.splice(r.indexOf(n),1); G.free.push(n); delete G.role[n]; G.sal[n]=market(P(n)); note=`${n} is off the books at no cost. You can bring them back until free agency starts.`; }
+  else { const was=fa.cut[n]; if(!was) return; if(!r.includes(n)){ if(!G.free.includes(n)) return; const sal=was.sal??cost(P(n));
+      if(r.length>=MAX||payroll(G.me)+sal>CAP){ note=r.length>=MAX?`Your roster is full (${MAX}).`:`Bringing ${n} back at ${money(sal)} would put you over the cap.`; return render(); }
+      take(G.me,n); G.sal[n]=sal; if(was.role) G.role[n]=was.role; }
+    delete fa.cut[n]; if(fa.auc) delete fa.auc[n]; note=`${n} is coming back.`; }
+  setCaptains(G.me); cleanSheet(G.me); save(); render(); }
+/* the first day of free agency makes it final */
+function closeCuts(){ if(!G.fa?.cut) return; const gone=marked(); G.fa.cut={}; if(!gone.length) return; const r=G.teams[G.me], left=[];
+  gone.forEach(n=>{ if(r.includes(n)){ r.splice(r.indexOf(n),1); G.free.push(n); delete G.role[n]; G.sal[n]=market(P(n)); } left.push(n); dropped(n); bump(n,-20); (G.txHint=G.txHint||{})[n]=`Not brought back by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} let ${n} go.`); });
+  r.forEach(x=>bump(x,-2*left.length)); cleanSheet(G.me); G.news.unshift(`${G.year}: you did not bring back ${left.join(', ')}.`); }
 function keepBody(m){
-  if(m.y!==G.year||!freeCuts()) return `<p>Free agency has opened, so these decisions are made.</p>`;
-  const r=[...G.teams[G.me]].sort(by(ovr)), gone=marked(), after=payroll(G.me)-payOf(gone);
-  return `<p>Decide who is coming back for ${G.year}. Until free agency opens, letting a player go costs nothing against the cap, and you can change your mind.</p>
-    <p>Bringing back <b>${r.length-gone.length}</b> of ${r.length} · payroll <b>${money(after)}</b> (floor ${money(FLOOR)}, cap ${money(CAP)}).</p>
-    ${r.map(n=>{ const go=!!G.fa.cut?.[n]; return `<div class="li" style="flex-wrap:wrap">${face(P(n))}<span class="nm">${pl(n)}<small>${ovr(n)} overall ${ovrMove(n)} · ${money(cost(P(n)))} · ${moodWord(mor(n))}</small></span><span class="row"><button data-a="keep" data-p="${esc(n)}" data-k="1" class="${go?'':'pri'}" aria-pressed="${!go}">Bring back</button><button data-a="keep" data-p="${esc(n)}" data-k="0" class="${go?'pri':''}" aria-pressed="${go}">Let go</button></span></div>`; }).join('')}`;
+  if(m.y!==G.year||!freeCuts()) return `<p>Free agency has started, so these decisions are made.</p>`;
+  const gone=marked(), r=[...new Set([...G.teams[G.me],...gone])].sort(by(ovr)), after=payroll(G.me), on=G.teams[G.me].length;
+  return `<p>Decide who is coming back for ${G.year}. Until you play the first day of free agency, letting a player go costs nothing against the cap, and you can change your mind.</p>
+    <p>Bringing back <b>${on}</b> of ${r.length} · payroll <b>${money(after)}</b> (floor ${money(FLOOR)}, cap ${money(CAP)}).</p>
+    ${r.map(n=>{ const go=!G.teams[G.me].includes(n); return `<div class="li" style="flex-wrap:wrap">${face(P(n))}<span class="nm">${pl(n)}<small>${ovr(n)} overall ${ovrMove(n)} · ${money(cost(P(n)))} · ${moodWord(mor(n))}</small></span><span class="row"><button data-a="keep" data-p="${esc(n)}" data-k="1" class="${go?'':'pri'}" aria-pressed="${!go}">Bring back</button><button data-a="keep" data-p="${esc(n)}" data-k="0" class="${go?'pri':''}" aria-pressed="${go}">Let go</button></span></div>`; }).join('')}`;
 }
-function release(n,sure){ if(freeCuts()) return markCut(n,!G.fa.cut?.[n]); const r=G.teams[G.me]; if(!signOpen()||r.length<=MIN) return; const owed=cost(P(n)); if(!sure) return askOk(`Release ${n}? Their ${money(owed)} salary stays on your payroll until the ${G.year} season is over.`,()=>release(n,true)); dropped(n); cut(G.me,n); delete G.role[n]; r.forEach(x=>bump(x,-2)); bump(n,-20); cleanSheet(G.me); G.news.unshift(`${G.year}: you released ${n}. ${money(owed)} stays on the books.`); (G.txHint=G.txHint||{})[n]=`Released by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} release ${n}.`); save(); render(); }
+function release(n,sure){ if(freeCuts()) return markCut(n,G.teams[G.me].includes(n)); const r=G.teams[G.me]; if(!signOpen()||r.length<=MIN) return; const owed=cost(P(n)); if(!sure) return askOk(`Release ${n}? Their ${money(owed)} salary stays on your payroll until the ${G.year} season is over.`,()=>release(n,true)); dropped(n); cut(G.me,n); delete G.role[n]; r.forEach(x=>bump(x,-2)); bump(n,-20); cleanSheet(G.me); G.news.unshift(`${G.year}: you released ${n}. ${money(owed)} stays on the books.`); (G.txHint=G.txHint||{})[n]=`Released by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} release ${n}.`); save(); render(); }
 
 /* ================= you and your players ================= */
 function talk(n,kind){
@@ -1973,9 +1984,9 @@ const pick1=a=>a[rnd()*a.length|0], fname=n=>n.split(' ')[0], addRel=(n,d)=>{ G.
 function genRequests(){
   if(!G.teams||!G.teams[G.me]||G.draft||G.offseason||G.champ) return;
   G.req=G.req||[]; G.wantOut=G.wantOut||{}; G.walk=G.walk||{}; G.core=G.core||{}; G.sn=(G.sn||0)+1;
-  /* ignored requests cost you */
-  G.req=G.req.filter(r=>{ if(!G.teams[G.me].includes(r.n)) return false; if(G.sn-r.s<2) return true;
-    bump(r.n,-5); addRel(r.n,-4); if(r.type==='trade') G.wantOut[r.n]=1; if(r.type==='release') G.walk[r.n]=true;
+  /* an unanswered message costs you each series it sits there, and more when the player gives up waiting */
+  G.req=G.req.filter(r=>{ if(!G.teams[G.me].includes(r.n)) return false; if(G.sn-r.s<2){ if(G.sn>r.s&&r.nag!==G.sn){ r.nag=G.sn; bump(r.n,-6); addRel(r.n,-3); G.news.unshift(`${G.year}: ${r.n} is still waiting to hear from you.`); } return true; }
+    bump(r.n,-10); addRel(r.n,-8); if(r.type==='trade') G.wantOut[r.n]=1; if(r.type==='release') G.walk[r.n]=true;
     G.news.unshift(`${G.year}: you never got back to ${r.n} about ${TOPIC[r.type]}. ${r.type==='release'?'He says he will walk.':''}`); return false; });
   const sitting=n=>G.games>=2&&!G.out[n]&&!G.played[n]&&idealRole(n)!=='bench';
   let made=0;
@@ -2155,7 +2166,7 @@ function talkMenu(n){
   [['form','How they’re playing'],['time','Playing time'],['club','The clubhouse'],...(feudFor(n)?[['feud','A problem with a teammate']]:[]),['future','Their future here'],['contract','Their contract'],['life','Life outside wiffle ball']].forEach(([k,l])=>{ const b=document.createElement('button'); b.innerHTML='<b></b>'; b.querySelector('b').textContent=l; b.onclick=()=>{ d.remove(); G.talks--; G.talked[n]=true; (G.chatAt=G.chatAt||{})[n]=G.sn||0; showConvo(n,k,null); }; o.appendChild(b); });
   const x=document.createElement('button'); x.className='cv-x'; x.textContent='Cancel'; x.onclick=()=>d.remove(); o.appendChild(x); document.body.appendChild(d);
 }
-const reqCard=()=>{ const l=(G.req||[]).filter(r=>G.teams[G.me].includes(r.n)); return l.length?`<div class="w12"><section class="card alert"><h2>💬 Players want a word</h2>${l.map(r=>`<div class="li">${face(P(r.n))}<span class="nm">${pl(r.n)}<small>Wants to talk about ${TOPIC[r.type]} · ${moodWord(mor(r.n))}${r.type==='trade'||r.type==='release'?' · <b>serious</b>':''}</small></span><button class="pri" data-a="convo" data-p="${esc(r.n)}" data-k="${r.type}">Talk</button></div>`).join('')}</section></div>`:''; };
+const reqCard=()=>{ const l=(G.req||[]).filter(r=>G.teams[G.me].includes(r.n)); return l.length?`<div class="w12"><section class="card alert"><h2>💬 Players want a word</h2><p class="mute">Unanswered messages cost morale.</p>${l.map(r=>`<div class="li">${face(P(r.n))}<span class="nm">${pl(r.n)}<small>Wants to talk about ${TOPIC[r.type]} · ${moodWord(mor(r.n))}${r.type==='trade'||r.type==='release'?' · <b>serious</b>':''}</small></span><button class="pri" data-a="convo" data-p="${esc(r.n)}" data-k="${r.type}">Talk</button></div>`).join('')}</section></div>`:''; };
 
 /* ================= what's on their mind ================= */
 const winPct=()=>{const t=G.rec?.[G.me]; return t&&t.w+t.l?t.w/(t.w+t.l):.5;};
@@ -2755,7 +2766,7 @@ function profile(n){
     return box('Accolades',accHTML||'<p class="mute">No accolades yet.</p>')+box('History · batting by season',seasonTable(n,'bat'),'wide')+(p.arm?box('History · pitching by season',seasonTable(n,'pit'),'wide'):''); }
   const years=[...new Set(reg.map(r=>r.y))], out=G.out[n];
   return `<div class="pgrid">
-    ${box('Personal details',facts([['Team',t?esc(M(t).nick):'Free agent'],['Position',p.arm?'Pitcher / Outfield':'Outfield'],['Role',role(n)||'Player'],['Salary',money(cost(p))],['BWB debut',years[0]||'—'],['Seasons',years.length],['Morale',mood(n)],...(t===G.me?[['With you',relWord(rel(n))],['Promised role',G.role[n]?ROLES[G.role[n]][0]:'None']]:[]),['Personality',TRAITS[p.pers][0]]]))}
+    ${box('Personal details',facts([['Team',t?esc(M(t).nick):'Free agent'],['Position',p.arm?'Pitcher / Outfield':'Outfield'],['Role',role(n)||'Player'],['Salary',money(cost(p))],['BWB debut',years[0]||'—'],['Seasons',years.length],['Morale',mood(n)],...((G.ovrh||{})[n]?.[G.year-2]!=null?[['Trend',(d=>d>=3?`<span class="up">▲ Trending up (+${d})</span>`:d<=-3?`<span class="dn">▼ Trending down (${d})</span>`:'Holding steady')(ovr(n)-G.ovrh[n][G.year-2])]]:[]),...(t===G.me?[['With you',relWord(rel(n))],['Promised role',G.role[n]?ROLES[G.role[n]][0]:'None']]:[]),['Personality',TRAITS[p.pers][0]]]))}
     ${box('Basic ratings',tools)}
     ${box('Summary',facts([['Overall',`<strong class="num">${ovr(n)}</strong>`],['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form]])+`<h3>Positions</h3>${bar('Batter',rat.bat(p))}${mound('Pitcher',rat.pit(p),p.arm)}${bar('Outfield',rat.fld(p))}<h3>Personality</h3><p>${esc(p.why||'')}</p><p class="quote">${mind(n)}</p><div>${traitTags(n)}</div>`)}
     ${pctBox(n)}
@@ -3225,7 +3236,7 @@ function mailItem(m){
   else if(m.kind==='recap'){ title=`Series recap: ${nick(m.opp)}`; body=recapBody(m); }
   else if(m.kind==='reply'){ title=`${m.n}: ${m.yes?'I’m in':'can’t make it'}`; body=`<p>${esc(m.text)}</p>`; }
   else if(m.kind==='player'){ const open=(G.req||[]).some(r=>r.n===m.n&&r.type===m.type); title=`${m.n} wants to talk about ${TOPIC[m.type]}`;
-    body=`<p>${pl(m.n)} asked for a word about ${TOPIC[m.type]}.</p>${open?`<p><button class="pri" data-a="convo" data-p="${esc(m.n)}" data-k="${m.type}">Talk</button></p>`:'<p class="mute">This one is closed.</p>'}`; }
+    body=`<p>${pl(m.n)} asked for a word about ${TOPIC[m.type]}.</p>${open?`<p class="mute">Leave this unanswered and their morale drops, then drops further when they stop waiting.</p><p><button class="pri" data-a="convo" data-p="${esc(m.n)}" data-k="${m.type}">Talk</button></p>`:'<p class="mute">This one is closed.</p>'}`; }
   else return '';
   return {title,sub,body};
 }
@@ -3416,7 +3427,7 @@ const screens={
     const btn=(a,n,label,off,on)=>`<button data-a="${a}" data-p="${esc(n)}" ${off?'disabled':''} class="${on?'on':''}">${label}</button>`;
     const views=`<div class="row" style="margin:0 0 10px">${[['cards','Cards'],['rows','Compact rows']].map(([k,l])=>`<button data-a="rview" data-p="${k}" class="${(G.rview||'cards')===k?'on':''}">${l}</button>`).join('')}</div>`;
     const num=(p,k)=>{ const v=rat[k](p); return !p.arm&&['stf','ctl','sta'].includes(k)?`<span class="r" style="color:${v<40?'#f87171':'#facc15'}">${v}</span>`:chip(v); };
-    const rows=()=>`<div class="card rrows" style="overflow-x:auto"><style>.rrows td{padding-left:4px;padding-right:4px;white-space:nowrap}.rrows td:first-child,.rrows td:first-child *{max-width:none;overflow:visible;text-overflow:clip}.rrows table{width:max-content;min-width:100%;table-layout:auto}</style>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Stam','Field','Comm','Salary','Mood','Role','Work on',''],[...r].sort(by(ovr)).map(n=>{const p=P(n), no=!canChat(n);return tr([`<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:max-content">${who(n)}${role(n)?`<small class="mute">${role(n)}</small>`:''}</span>`,chip(rat.ovr(p)),...['con','pow','eye','stf','ctl','sta','fld'].map(k=>num(p,k)),commit(n),money(cost(p)),mood(n),`<select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''} ${noCore(n,k,G.role[n])}>${l}</option>`).join('')}</select>`,focusSelect(n),`<span style="white-space:nowrap">${btn('talkmenu',n,chatWord(n),no)} ${btn('shopone',n,'Shop',!tradeOpen())} ${btn('rel',n,'Release',!signOpen()||r.length<=MIN)}</span>`])}))}</div>`;
+    const rows=()=>`<div class="card rrows" style="overflow-x:auto"><style>.rrows td{padding-left:4px;padding-right:4px;white-space:nowrap}.rrows td:first-child,.rrows td:first-child *{max-width:none;overflow:visible;text-overflow:clip}.rrows table{width:max-content;min-width:100%;table-layout:auto}</style>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Stam','Field','Comm','Salary','Mood','Role','Work on',''],[...r].sort(by(ovr)).map(n=>{const p=P(n), no=!canChat(n);return tr([`<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:max-content">${who(n)}${role(n)?`<small class="mute">${role(n)}</small>`:''}</span>`,chip(rat.ovr(p)),...['con','pow','eye','stf','ctl','sta','fld'].map(k=>num(p,k)),commit(n),money(cost(p)),mood(n),`<select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''} ${noCore(n,k,G.role[n])}>${l}</option>`).join('')}</select>`,focusSelect(n),`<span style="white-space:nowrap">${btn('talkmenu',n,chatWord(n),no)} ${btn('shopone',n,'Shop',!tradeOpen())} ${btn('rel',n,freeCuts()?'Let go (free)':'Release',!freeCuts()&&(!signOpen()||r.length<=MIN))}</span>`])}))}</div>`;
     return `<div class="card"><h2>Roster · payroll ${money(payroll(G.me))} · floor ${money(FLOOR)} · cap ${money(CAP)} · ${G.talks} chats left this series</h2><div class="mute">Ratings are out of 100 (65 is league average). ${payroll(G.me)<FLOOR?`<b>You are under the floor. Sign players before next season.</b> `:''}<details style="display:inline"><summary style="display:inline;cursor:pointer">How this works</summary> Commitment comes from games played in past seasons; morale and your relationship nudge it, and it decides how often someone misses a series. <b>Work on</b> sets what a player practices over the winter; you see the results in the offseason report. <b>Chat</b> picks a topic, and how you answer moves their mood. Underpaid players sour. Salaries reset each offseason toward market value. One talk per player each series. A good relationship keeps players happy and patient. A captain softens bad stretches.</details></div></div>
     ${views}`+(G.rview==='rows'?rows():`<div class="players">${[...r].sort(by(ovr)).map(n=>{const p=P(n), x=G.stats[n], no=!canChat(n);return `<div class="pc"><div class="top">${face(p)}<div class="nm">${pl(n)}<small>${role(n)?`<b>${role(n)}</b> · `:''}${money(cost(p))} (market ${money(market(p))}) · ${mood(n)}</small></div><div class="ovr">${rat.ovr(p)}<small>OVR</small></div></div>
       <div class="meters"><div>${tags(n)}${traitTags(n)}</div><div class="why"><span class="mute">${esc(p.why||'')}</span> · <b>Wants:</b> ${ROLEWORD[idealRole(n)]} · <i style="all:unset;font-style:italic">${esc(mind(n))}</i></div><div class="mg">${[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Stam','sta'],['Field','fld']].map(([l,k])=>meter(l,rat[k](p))).join('')}
@@ -3425,7 +3436,7 @@ const screens={
       <small class="mute">${x&&x.pa?`${avg(x.h,x.ab)} AVG · ${x.hr} HR · ${x.rbi} RBI`:'No at-bats yet'}${x&&x.outs?` · ${era(x).toFixed(2)} ERA`:''}${G.promise[n]?' · you promised playing time':''}</small></div>
       <div class="acts"><label class="mute" style="flex:1">Role <select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''} ${noCore(n,k,G.role[n])}>${l}</option>`).join('')}</select></label>${btn('talkmenu',n,chatWord(n),no)}</div>
       <div class="acts"><label class="mute" style="flex:1">Work on ${focusSelect(n)}</label></div>
-      <div class="acts">${btn('shopone',n,'Shop',!tradeOpen())}${btn('cap',n,'Captain',false,c.cap===n)}${btn('co',n,'Co-cap',false,c.co===n)}${btn('rel',n,'Release',!signOpen()||r.length<=MIN)}</div></div>`}).join('')}</div>`);
+      <div class="acts">${btn('shopone',n,'Shop',!tradeOpen())}${btn('cap',n,'Captain',false,c.cap===n)}${btn('co',n,'Co-cap',false,c.co===n)}${btn('rel',n,freeCuts()?'Let go (free)':'Release',!freeCuts()&&(!signOpen()||r.length<=MIN))}</div></div>`}).join('')}</div>`);
   },
   trade(){
     if(!tradeOpen()) return `<div class="card">${G.po||G.champ?'Rosters are frozen until the playoffs end.':`The trade deadline passed when week ${DEADLINE/3+1} began. Trading reopens in the offseason.`}</div>`;
@@ -3449,7 +3460,8 @@ const screens={
     return `<style>.salrow{display:flex;gap:22px;flex-wrap:wrap}.salstat b{display:block;font:700 26px var(--disp)}.salstat small{opacity:.7}</style>
       <div class="card"><h2>${G.year} salaries</h2><div class="salrow">${stat(money(total),'total payroll',total>CAP||total<FLOOR)}${stat(money(live_),'on the roster')}${stat(money(sunk),'buried')}${stat(money(Math.max(0,CAP-total)),`room under the ${money(CAP)} cap`)}${stat(money(FLOOR),'floor')}</div>
       ${total>CAP?`<p class="dn">You are ${money(total-CAP)} over the cap.</p>`:total<FLOOR?`<p class="dn">You are ${money(FLOOR-total)} under the floor.</p>`:''}</div>
-      <div class="card"><h2>Active salaries</h2>${table(['Player','OVR','Role','Salary','Share of cap',''],r.map(n=>tr([who(n),chip(ovr(n)),G.role[n]?ROLES[G.role[n]][0]:'—',`<b>${money(cost(P(n)))}</b>`,`${Math.round(cost(P(n))/CAP*100)}%`,`<button data-a="rel" data-p="${esc(n)}" ${stuck?'disabled':''}>${freeCuts()?(G.fa.cut?.[n]?'Keep':'Let go (free)'):'Release'}</button>`])))}</div>
+      <div class="card"><h2>Active salaries</h2>${table(['Player','OVR','Role','Salary','Share of cap',''],r.map(n=>tr([who(n),chip(ovr(n)),G.role[n]?ROLES[G.role[n]][0]:'—',`<b>${money(cost(P(n)))}</b>`,`${Math.round(cost(P(n))/CAP*100)}%`,`<button data-a="rel" data-p="${esc(n)}" ${stuck?'disabled':''}>${freeCuts()?'Let go (free)':'Release'}</button>`])))}</div>
+      ${freeCuts()&&marked().length?`<div class="card"><h2>Let go, not yet final</h2>${marked().filter(n=>!G.teams[G.me].includes(n)).map(n=>`<div class="li">${face(P(n))}<span class="nm">${pl(n)}<small>${ovr(n)} overall · was ${money(G.fa.cut[n].sal??cost(P(n)))}</small></span><button data-a="keep" data-p="${esc(n)}" data-k="1">Bring back</button></div>`).join('')}</div>`:''}
       <div class="card"><h2>Buried salaries</h2>${dead.length?table(['Released player','Still owed','Comes off','Now with'],dead.map(d=>{ const t=G.players[d.n]&&teamOf(d.n); return tr([G.players[d.n]?who(d.n):esc(d.n),`<b>${money(d.amt)}</b>`,`After the ${d.y} season`,t?esc(nick(t)):'<span class="mute">Unsigned</span>']); })):'<p class="mute">Nothing buried. If you release a player, their salary counts here until the season is over.</p>'}</div>
       <div class="card"><h2>Around the league</h2>${table(['Club','Roster','Buried','Total','Room','Released players still being paid'],Object.keys(G.teams).sort((a,b)=>payroll(b)-payroll(a)).map(t=>tr([tname(t),money(payOf(G.teams[t])),money(buried(t)),`<b>${money(payroll(t))}</b>`,money(Math.max(0,CAP-payroll(t))),`<span class="mute">${owedBy(t).map(d=>`${esc(d.n)} ${money(d.amt)}`).join(', ')||'—'}</span>`],t===G.me?'me':'')))}</div>`;
   },
