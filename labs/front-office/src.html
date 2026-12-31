@@ -116,6 +116,7 @@ tr.me td{background:color-mix(in srgb,var(--tm) 30%,var(--card))}tr.me td:first-
 #pitchlog{margin:8px auto;max-width:560px;text-align:center}.pl-h{font-size:13px;opacity:.8}.pl-c{font:800 34px var(--disp)}.pl-l{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pl-l span{background:#ffffff14;border-radius:6px;padding:3px 8px;font-size:13px}.pl-l span.fin{background:var(--tm,#c33);color:#fff;font-weight:700}.pl-l i{font-style:normal;opacity:.6;margin-right:5px}
 details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>summary{cursor:pointer;padding:4px 0}
 .cl{display:inline-block;min-width:1.1em;text-align:center;border-radius:4px;padding:0 4px;font-size:12px;color:#fff;background:#4b8}.cl.x{background:#3a7bd5}.cl.z{background:#c9a227;color:#111}.cl.e{background:#777}.legend{font-size:12px;margin-top:8px}.card.alert{border:1px solid #ffcc33}.al{margin:4px 0;font-weight:600}.al.good{color:#5fd68a}.al.bad{color:#ff7a70}.al.warn{color:#ffcc33}
+.sb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;margin-top:10px}.sbg{background:#ffffff0a;border-radius:10px;padding:10px 12px}.sbg.me{outline:1px solid #ffffff44}.sbt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-bottom:4px}.sbrow{display:flex;align-items:center;gap:10px;padding:3px 0}.sbrow img{width:30px;height:30px;object-fit:contain}.sbn{flex:1;font-weight:600;display:flex;flex-direction:column;line-height:1.15}.sbn small{font-weight:400;opacity:.6;font-size:12px}.sbrow b{font:800 24px var(--disp)}.sbrow:not(.w) b{opacity:.6}.sbrow.w .sbn{font-weight:800}.sbd{font-size:12px;opacity:.75;margin-top:4px}
 /* player cards */
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px}
 .pc{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px #1018280f,0 4px 16px #10182808;display:flex;flex-direction:column}
@@ -1059,7 +1060,7 @@ function boxHTML(b){
   return `${line(b.sides)}${b.sides.map(q=>`<h3>${esc(nick(q.t))}</h3>`+table(bt,Object.entries(q.box).filter(([n,x])=>x.pa).map(([n,x])=>tr([pl(n),x.ab,x.r,x.h,x.hr,x.rbi,x.bb,x.k])))+table(pt,Object.entries(q.pbox).map(([n,x])=>tr([pl(n),ip(x.outs),x.ha,x.r,x.pbb,x.pk])))).join('')}
   ${b.win?`<p class="mute">W: ${pl(b.win)} · L: ${pl(b.lose)}${b.save?' · SV: '+pl(b.save):''}</p>`:''}<details><summary>Play by play</summary>${plays(b.log)}</details>`;
 }
-let boxFilter='all';
+let boxFilter='all', sbDay=null;
 function boxList(limit){
   let l=[...(G.boxes||[])].reverse(); if(boxFilter!=='all') l=l.filter(b=>b.sides.some(q=>q.t===boxFilter));
   const n=l.length; if(limit) l=l.slice(0,limit);
@@ -1148,7 +1149,7 @@ function playerActions(n){
 const onColor=h=>{const n=parseInt(h.slice(1),16); return (.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))>150?'#111':'#fff';};
 const MENU=[['Home',[['home','Home']]],['Organization',[['roster','Roster'],['teams','All teams'],['players','Players']]],['Pitching',[['pitching','Pitching staff']]],
   ['Lineups',[['lineup','Batting order & outfield']]],['Strategy',[['style','Playstyle']]],['Front office',[['trade','Trade'],['free','Free agents']]],
-  ['League',[['standings','Standings'],['leaders','League leaders'],['awards','Awards & All-Stars'],['teamstats','Team stats']]],
+  ['League',[['standings','Standings'],['scoreboard','Scoreboard'],['leaders','League leaders'],['awards','Awards & All-Stars'],['teamstats','Team stats']]],
   ['Info',[['schedule','Schedule'],['news','News'],['history','History']]]];
 const ordinal=n=>n+(['th','st','nd','rd'][n%10>3||(n%100>10&&n%100<14)?0:n%10]);
 function place(t){ const s=standings(), r=G.rec[t], top=G.rec[s[0]], gp=r.w+r.l, gb=((top.w-r.w)+(r.l-top.l))/2;
@@ -1425,6 +1426,16 @@ const screens={
     const past=G.history.filter(h=>h.awards&&h.year!==G.awards?.year).map(h=>awCard(h.year,h.awards)+(h.asg?asgCard(h.asg):'')).join('');
     return cur+now+past;
   },
+  scoreboard(){
+    const days=[...new Set((G.boxes||[]).map(b=>b.wk))], cur=days.includes(sbDay)?sbDay:days.at(-1), i=days.indexOf(cur);
+    const rec=t=>G.rec[t]?`${G.rec[t].w}-${G.rec[t].l}`:'';
+    const side=(q,win)=>`<div class="sbrow ${win?'w':''}">${logo(q.t,'')}<span class="sbn">${esc(nick(q.t))}</span><b>${q.r}</b></div>`;
+    const games=(G.boxes||[]).filter(b=>b.wk===cur).map(b=>{ const [a,h]=b.sides, mine=b.sides.some(q=>q.t===G.me);
+      return `<div class="sbg ${mine?'me':''}"><div class="sbt">Final${a.line.length>3?' · '+a.line.length+' innings':''}${mine?' · <span class="tag">Yours</span>':''}</div>${side(a,a.r>h.r)}${side(h,h.r>a.r)}${b.win?`<div class="sbd">W: ${pl(b.win)} · L: ${pl(b.lose)}${b.save?' · SV: '+pl(b.save):''}</div>`:''}<details class="bx"><summary>Box score</summary>${boxHTML(b)}</details></div>`; }).join('');
+    const up=!G.champ&&!G.offseason&&G.sched?nextGames():[];
+    const next=up.length?`<div class="card"><h2>Up next${G.po?' · '+esc(G.po.round):` · Week ${Math.floor(G.day/3)+1}, game ${G.day%3+1}`}</h2><div class="sb">${up.map(x=>`<div class="sbg ${[x.a,x.h].includes(G.me)?'me':''}"><div class="sbt">${[x.a,x.h].includes(G.me)?'<span class="tag">Yours</span>':'Scheduled'}</div>${[x.a,x.h].map(t=>`<div class="sbrow">${logo(t,'')}<span class="sbn">${esc(nick(t))}<small>${rec(t)}</small></span></div>`).join('')}</div>`).join('')}</div></div>`:'';
+    return `${next}<div class="card"><h2>Scoreboard</h2>${days.length?`<div class="row"><button data-a="sbstep" data-d="-1" ${i<=0?'disabled':''} aria-label="Earlier">‹</button><select data-a="sbday" aria-label="Day">${days.map(d=>`<option value="${esc(d)}" ${d===cur?'selected':''}>${esc(d)}</option>`).reverse().join('')}</select><button data-a="sbstep" data-d="1" ${i>=days.length-1?'disabled':''} aria-label="Later">›</button></div><div class="sb">${games}</div>`:'<p class="mute">No games have been played yet.</p>'}</div>`;
+  },
   standings(){ return `<div class="card">${standTables()}</div>`; },
   leaders(){ return leaderCard(`${G.year} batting leaders`,'bat')+leaderCard(`${G.year} pitching leaders`,'pit')+screens.fld(); },
   bat(){ return leaderCard(`${G.year} batting leaders`,'bat'); },
@@ -1481,6 +1492,7 @@ document.addEventListener('click',e=>{
   if(a==='noop') return;
   if(a==='live') return startLive();
   if(a==='playball') return playBall();
+  if(a==='sbstep'){ const d=[...new Set((G.boxes||[]).map(b=>b.wk))], k=d.indexOf(d.includes(sbDay)?sbDay:d.at(-1))+ +b.dataset.d; sbDay=d[Math.max(0,Math.min(d.length-1,k))]; return render(); }
   if(a==='annview'){ const an=G.ann.shift(); if(an.to) tab=an.to; save(); return render(); }
   if(a==='anndismiss'){ G.ann.shift(); save(); return render(); }
   if(a==='precancel'){ pre=null; tab='home'; return render(); }
@@ -1521,6 +1533,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{ const a=e.target.dataset.a, v=e.target.value;
   if(a==='boxteam'){ boxFilter=v; return render(); }
+  if(a==='sbday'){ sbDay=v; return render(); }
   if(a==='rot'){ const rot=G.cfg[G.me].rot, i=+e.target.dataset.n, j=rot.indexOf(v); if(j>=0&&j!==i) rot[j]=rot[i]; rot[i]=v; cleanSheet(G.me); save(); render(); }
   if(a==='of'){ const c=G.cfg[G.me], k=e.target.dataset.k, o=k==='lf'?'rf':'lf', was=c[k]||depth(G.me)[k==='lf'?0:1], other=c[o]||depth(G.me)[o==='lf'?0:1]; c[k]=v; c[o]=other===v?was:other; save(); render(); }
   if(a==='scout'){ scouting=v; render(); }
