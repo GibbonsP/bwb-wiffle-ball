@@ -47,7 +47,7 @@ function startSeries(){
     const taken=new Set(), a=makeClub(pick.ay,pick.at,taken), b=makeClub(pick.by,pick.bt,taken);
     for(const t of [a,b]){ const r=G.teams[t];
       let style={}; try{ style=histStyle(t.slice(5)); }catch(e){}
-      G.cfg[t]={bat:'balanced',pit:'balanced',pen:'balanced',...style,lineup:[...r].sort(by(n=>rat.bat(P(n)))),rot:[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3),of:[],games:[0,1,0]};
+      G.cfg[t]={bat:'balanced',pit:'balanced',pen:'balanced',...style,lineup:[...r].sort(by(n=>rat.bat(P(n)))),rot:[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3),of:[],games:[0,1,2]};
       setCaptains(t); G.cfg[t].of=autoOF(t,G.cfg[t].rot[0]);
       r.forEach(n=>G.sal[n]=market(P(n))); }
     Object.assign(G,{me:pick.side==='b'?b:a,rec:{[a]:{w:0,l:0,rf:0,ra:0},[b]:{w:0,l:0,rf:0,ra:0}},stats:{},pst:{},h2h:{},streak:{},prior:{},out:{},sOuts:{},played:{},batted:{},started:{},sw:{},req:[],grv:[],col:[],inbox:[],news:[],wire:[],ann:[],gl:{},res:[],log:[],boxes:[],day:0,po:null,champ:null,offseason:false,draft:null,fa:null,offers:[],
@@ -71,24 +71,26 @@ function record(g){
 function play(how){
   if(over()) return; const x=nextGame();
   if(how==='sim'){ record(runSim(gameSim(x.a,x.h,x.no,x))); return; }
+  /* a single simmed game counts at once, then lands on the same postgame screen as a played one */
+  if(how==='simshow'){ const g=runSim(gameSim(x.a,x.h,x.no,x)); record(g); live={x,talked:false,spec:false,recorded:true,post:true,cur:{done:true,value:g}}; pauseMsg=''; tab='live'; scrollTo(0,0); return; }
   const spec=how==='watch'||S.side==='none';
   G.me=S.side==='b'?S.b:S.a; live={x,talked:false,spec}; live.it=gameSim(x.a,x.h,x.no,x); live.cur=live.it.next(); pauseMsg=''; tab='live';
   if(spec){ G.specMe=G.me; G.me=''; }
 }
 endLive=function(){
   if(!inSD()) return origEnd();
-  watching=false; busy=false; record(live.cur.value); if(live.spec) G.me=G.specMe; live=null; tab='home'; scrollTo(0,0); render();
+  watching=false; busy=false; if(!live.recorded) record(live.cur.value); if(live.spec) G.me=G.specMe; live=null; tab='home'; scrollTo(0,0); render();
 };
 
 /* ---------- screens ---------- */
 const bar=(label,back)=>`<div class="top"><div class="in"><button data-sd="${back}">‹ ${back==='menu'?'Main menu':'Series'}</button><button disabled>${label}</button></div></div>`;
 function menuHTML(){
-  const f=G, clubs=Object.keys(DATA.teams), crest=t=>M(t).logo?`<img src="${M(t).logo}" alt="">`:'';
+  const f=G, used=SLOTS.filter(n=>n===SLOT&&G?true:peek(n)).length, clubs=Object.keys(DATA.teams), crest=t=>M(t).logo?`<img src="${M(t).logo}" alt="">`:'';
   const total=Object.values(SD_DATA).reduce((s,y)=>s+Object.keys(y).length,0);
   return `<div class="sdmenu">
     <header><img src="${DATA.bwb}" alt="BWB Wiffleball league logo"><p class="sdscript">BWB Wiffleball</p><h1>Front Office</h1></header>
     <div class="sdmodes">
-      <button data-sd="franchise"><div class="sdart" style="--c:#b3261e">${crest(f?f.me:'Brookside Panthers')}</div><b>Franchise</b><span>Manage one club season after season.</span><em>${f?`Continue · ${esc(M(f.me).nick)} ${f.year}`:'New franchise'}</em></button>
+      <button data-sd="franchise"><div class="sdart" style="--c:#b3261e">${crest(f?f.me:'Brookside Panthers')}</div><b>Franchise</b><span>Manage one club season after season.</span><em>${used?`${used} of ${SLOTS.length} saves`:'New franchise'}</em></button>
       <button data-sd="setup"><div class="sdart" style="--c:#1f5f8b">${crest('Brookside Kraken')}<i>vs</i>${crest('Brentwood Gladiators')}</div><b>Showdown</b><span>Any two teams, any season. One game to best of 9.</span><em>${total} teams · ${years.at(-1)}–${years[0]}</em></button>
     </div>
     <div class="sdclubs">${clubs.map(t=>`<img src="${M(t).logo}" alt="${esc(t)}">`).join('')}</div></div>`;
@@ -110,7 +112,7 @@ const mini=n=>`<svg viewBox="0 0 420 330" preserveAspectRatio="xMidYMid slice" a
 function setupHTML(){
   return `<div class="sdpick">
     <div class="sdhead"><h1>Showdown</h1><button data-sd="random">Random matchup</button></div>
-    <div class="sdface">${teamBox('a',pick.home==='a'?'Home-field advantage':'Road team')}<div class="sdvs" aria-hidden="true">VS</div>${teamBox('b',pick.home==='b'?'Home-field advantage':'Road team')}</div>
+    <div class="sdface">${teamBox('a','Team 1')}<div class="sdvs" aria-hidden="true">VS</div>${teamBox('b','Team 2')}</div>
     <h3>Series</h3><div class="sdseg">${opts('len',[[1,'1 game'],[3,'Best of 3'],[5,'Best of 5'],[7,'Best of 7'],[9,'Best of 9']])}</div>
     <h3>You</h3><div class="sdseg">${opts('side',[['a',`Manage the ${esc(pick.ay+' '+franchise(pick.at).nick)}`],['b',`Manage the ${esc(pick.by+' '+franchise(pick.bt).nick)}`],['none','Spectate']])}</div>
     <h3>Home-field advantage</h3><div class="sdseg">${opts('home',[['a',esc(pick.ay+' '+franchise(pick.at).nick)],['b',esc(pick.by+' '+franchise(pick.bt).nick)]])}</div>
@@ -125,8 +127,7 @@ function clubCard(t){
   return `<div class="card" style="--tm:${M(t).c[0]}"><h2>${tag}</h2><p class="mute">${S.side!=='none'&&t===(S.side==='a'?S.a:S.b)?'Your club':'Set it up or leave it as is'} · next starter <b>${esc(sheet.order[0]||'—')}</b></p>
     <h3>Batting order</h3>${sheet.lu.map((n,i)=>`<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${esc(n)}<small style="white-space:normal">${esc(quick(n,'bat'))}</small></span>${chip(rat.bat(P(n)))}<span class="row">${b('up',n,'▲',!i)}${b('down',n,'▼',i===sheet.lu.length-1)}${b('sit',n,n===sheet.order[0]?'Pitching':'Sit',n===sheet.order[0]||sheet.lu.length<=Math.min(LUMIN,G.teams[t].length))}</span></div>`).join('')}
     ${bench.length?`<h3>Bench</h3>${bench.map(n=>`<div class="li">${face(P(n))}<span class="nm">${esc(n)}</span>${chip(rat.bat(P(n)))}${b('start',n,'Start',false)}</div>`).join('')}`:''}
-    <h3>Rotation</h3>${c.rot.map((n,i)=>`<div class="li"><span class="nm">${['Ace','No. 2','No. 3'][i]}<small style="white-space:normal">${esc(quick(n,'pit'))}</small></span><select data-sdrot="${i}" data-t="${tag}">${G.teams[t].map(q=>`<option value="${esc(q)}" ${q===n?'selected':''}>${esc(q)} (${rat.pit(P(q))})</option>`).join('')}</select></div>`).join('')}
-    <h3>Who starts</h3>${[0,1,2].map(g=>`<div class="li"><span class="nm">Games ${g+1}, ${g+4}, ${g+7}</span><select data-sdplan="${g}" data-t="${tag}">${c.rot.map((n,i)=>`<option value="${i}" ${c.games[g]===i?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`).join('')}
+    <h3>Rotation</h3><p class="mute">They start in this order, then go round again.</p>${c.rot.map((n,i)=>`<div class="li"><span class="nm">${['Ace','No. 2','No. 3'][i]}<small style="white-space:normal">${esc(quick(n,'pit'))}</small></span><select data-sdrot="${i}" data-t="${tag}">${G.teams[t].map(q=>`<option value="${esc(q)}" ${q===n?'selected':''}>${esc(q)} (${rat.pit(P(q))})</option>`).join('')}</select></div>`).join('')}
     <h3>Style</h3><div class="sdform">${Object.entries(STYLES).map(([k,s])=>`<label>${s.name}<select data-sdstyle="${k}" data-t="${tag}">${Object.entries(s.opts).map(([o,[l]])=>`<option value="${o}" ${c[k]===o?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div></div>`;
 }
 function seriesHTML(){
@@ -154,11 +155,13 @@ const FEATURES=[
   ['absences','Absences','Players sometimes miss a series, and you can try to talk them into coming.'],
   ['offers','Trade offers','Other clubs come to you with offers during the season.']];
 /* pitching comes straight from each player's recent seasons. Franchises saved while unproven arms were marked down get their numbers back */
-if(G&&G.players){ let fixed=false; for(const n in G.players){ const p=G.players[n]; if(!p.wild) continue;
+function salFix(){ if(G&&G.players&&G.salv!==2){ for(const n in G.players) G.sal[n]=market(G.players[n]); G.salv=2; save(); } }
+function fixSave(){ if(G&&G.players){ let fixed=false; for(const n in G.players){ const p=G.players[n]; if(!p.wild) continue;
     const src=(G.sw&&G.sw.yr&&DATA.hp[n+'|'+G.sw.yr])||DATA.players[n]||DATA.old[n];
     if(src&&src.p){ p.p={...src.p}; if(p.base) p.base.p={...src.p}; }
     delete p.wild; if(G.ovrh) delete G.ovrh[n]; fixed=true; }
-  if(fixed) save(); }
+  if(fixed) save(); } }
+fixSave();
 /* ratings follow the real record on bwbwiffleball.com. REC: name -> [hitting rates, never homered, pitching rates from real appearances].
    Everyone has a pitching rating; non-pitchers' stay in the yellow and red, and their overall is not pulled down by it (p.po) */
 const REC={"Austin Corvino":[[0.3491,0.2739,0.1348,0.0042,0.0,0.0366],0,[0.104,0.4352,0.1716,0.0883],85],"Jake Meyler":[[0.2682,0.2351,0.1632,0.0152,0.0001,0.032],0,[0.0342,0.2444,0.2765,0.1425],90],"Christian Harris":[[0.2512,0.2618,0.1117,0.0034,0.0001,0.045],0,[0.1291,0.3854,0.1374,0.0773],27],"Daniel Cochrane":[[0.3204,0.2577,0.1223,0.012,0.0,0.0529],0,[0.1144,0.4314,0.1335,0.0676],65],"James Duffelmeyer":[[0.2332,0.2289,0.0994,0.0125,0.0,0.174],0,[0.2236,0.2557,0.1572,0.0786],93],"Vincent Salvatore":[[0.181,0.2237,0.1296,0.0335,0.0001,0.0425],0,[0.0559,0.325,0.2354,0.1242],26],"John-Luke Viti":[[0.2492,0.2351,0.104,0.0013,0.0001,0.0479],0,[0.0942,0.3296,0.235,0.1177],60],"Jake Quigley":[[0.3301,0.2644,0.1258,0.0065,0.0,0.0681],0,[0.2576,0.2843,0.1439,0.0719],63],"Parker Gibbons":[[0.2103,0.2138,0.1881,0.0102,0.0006,0.0708],0,[0.3536,0.1791,0.145,0.0718],96],"Vinny Spoto":[[0.3007,0.2505,0.1214,0.0071,0.0001,0.0787],0,[0.2215,0.3678,0.1221,0.0606],92],"Brandon Gibbons":[[0.3038,0.1875,0.1447,0.0092,0.0001,0.0727],0,[0.2987,0.1603,0.1727,0.0855],77],"Theo Canning":[[0.2609,0.2751,0.139,0.0055,0.0,0.1201],0,[0.2515,0.3498,0.1399,0.0735],50],"Luke Burden":[[0.2253,0.2806,0.1265,0.0024,0.0001,0.0558],0,[0.0693,0.4535,0.1458,0.0792],27],"Dan Brady":[[0.2407,0.3012,0.2019,0.0092,0.0,0.0537],0,[0.1976,0.3272,0.1573,0.0788],81],"Kyle Moretzky":[[0.3914,0.2141,0.1,0.008,0.0,0.0704],0,[0.1149,0.3137,0.1834,0.0911],40],"Peter Rinello":[[0.2592,0.2776,0.1212,0.0042,0.0001,0.0292],1,0,25],"Paulie Shmemo":[[0.2736,0.3069,0.0866,0.0017,0.0001,0.0476],0,[0.1154,0.2836,0.2467,0.1304],25],"Evan Wilkins":[[0.2371,0.2418,0.1741,0.0059,0.0001,0.0955],0,[0.298,0.2806,0.1383,0.0685],76],"Raff Greco":[[0.3305,0.2713,0.079,0.0051,0.0001,0.0237],1,[0.0709,0.437,0.1366,0.0786],29],"Matt Maida":[[0.2097,0.3183,0.0936,0.008,0.0015,0.0696],0,[0.0832,0.4297,0.1549,0.085],48],"Reed Hakim":[[0.2711,0.4599,0.1115,0.001,0.0001,0.007],1,[0.0615,0.4617,0.1618,0.091],57],"Robert Hughes":[[0.2496,0.2683,0.1316,0.0096,0.0001,0.0555],0,[0.1157,0.3434,0.17,0.0864],76],"Peter Sposato":[[0.3473,0.2446,0.1127,0.0047,0.0,0.0684],0,[0.1837,0.3283,0.1724,0.0894],87],"Marco Angarano":[[0.3398,0.2722,0.0884,0.0014,0.0001,0.0237],0,[0.324,0.2825,0.1177,0.0613],56],"Frank Lynch":[[0.2697,0.311,0.0907,0.0021,0.0001,0.0537],0,[0.1484,0.3638,0.1488,0.0777],56],"Nate Rosen":[[0.2955,0.194,0.1573,0.0019,0.0001,0.068],0,[0.1238,0.44,0.1866,0.105],56],"Anthony Palatucci":[[0.2792,0.2885,0.1389,0.0088,0.0001,0.0503],0,[0.1338,0.3183,0.2176,0.1107],38],"Danny Eljamal":[[0.2627,0.2582,0.1325,0.0018,0.0001,0.0663],0,[0.0541,0.4778,0.1428,0.0803],84],"Anthony Engongoro":[[0.2939,0.242,0.128,0.0025,0.0001,0.042],0,[0.0747,0.4195,0.1715,0.0901],49],"Jake Cabral":[[0.2796,0.2717,0.0715,0.0034,0.0001,0.045],0,[0.076,0.4399,0.1816,0.0975],31],"Tommy Peck":[[0.3806,0.1486,0.1758,0.0005,0.0,0.121],0,[0.0612,0.3932,0.2647,0.1418],59],"Tom Giandomenico":[[0.3149,0.2924,0.1117,0.009,0.0001,0.0054],1,[0.1934,0.2649,0.1853,0.0919],65],"Dustin Lee":[[0.277,0.2473,0.1321,0.0031,0.0001,0.0698],0,0,26],"Brandon McDowell":[[0.2524,0.2509,0.1659,0.0121,0.0,0.0677],0,[0.2287,0.497,0.0749,0.0381],94],"Christian Rossi":[[0.2279,0.4224,0.0745,0.0035,0.0001,0.0451],0,[0.0942,0.4778,0.1156,0.0669],31],"Cal McCarthy":[[0.2469,0.2109,0.172,0.0027,0.0001,0.0833],0,0,49],"Peter Fasciglione":[[0.2769,0.3751,0.0662,0.0032,0.0001,0.0215],1,[0.1238,0.3511,0.1679,0.088],43],"Liam Rosengren":[[0.2298,0.2323,0.1304,0.0021,0.0001,0.1014],0,[0.1805,0.5012,0.0826,0.0455],56],"Victor Cottini":[[0.2255,0.2363,0.1883,0.0121,0.0007,0.0765],0,[0.1598,0.314,0.1657,0.0826],84],"Joey Santarelli":[[0.4072,0.264,0.0973,0.0008,0.0001,0.0222],0,[0.1392,0.3011,0.2428,0.1221],83],"Trevor Meyler":[[0.3569,0.3041,0.0995,0.0015,0.0,0.048],0,[0.1195,0.3959,0.1652,0.0834],87],"Cameron Coyle":[[0.1943,0.2663,0.0829,0.0019,0.0001,0.034],0,[0.0347,0.3453,0.2502,0.1297],70],"TJ Ciafone":[[0.3014,0.2882,0.1304,0.0017,0.0,0.0642],0,[0.177,0.2779,0.1528,0.0764],84],"Chris Canno":[[0.2405,0.1958,0.1832,0.0106,0.0,0.099],0,[0.1052,0.2115,0.2241,0.1109],67],"AJ Cefaloni":[[0.3039,0.2146,0.1929,0.0052,0.0,0.0613],0,[0.1512,0.2843,0.1831,0.0904],86],"Peter Fraioli":[[0.3582,0.194,0.1556,0.0073,0.0003,0.0833],0,[0.297,0.3109,0.1251,0.0619],96],"Alex Homem":[[0.4147,0.1915,0.117,0.0054,0.0002,0.0757],0,[0.1659,0.3431,0.1475,0.0744],50],"Alex Schwartz":[[0.2512,0.3097,0.1049,0.0045,0.0001,0.0342],1,0,18],"Anthony Pasqua":[[0.2836,0.2089,0.1063,0.0005,0.0,0.1123],0,[0.4241,0.3382,0.0723,0.0369],87],"Carlos Gomez":[[0.2518,0.3866,0.0981,0.0029,0.0001,0.0217],1,[0.1247,0.5109,0.1479,0.0856],27],"Constantine Katsoris":[[0.2615,0.2011,0.1329,0.0024,0.0001,0.0952],0,[0.1936,0.3046,0.2462,0.1236],84],"David Pizzutello":[[0.3085,0.2596,0.1329,0.0053,0.0,0.1065],0,[0.1052,0.2696,0.2165,0.1074],83],"Dean Corvino":[[0.2902,0.3353,0.0791,0.001,0.0,0.0253],0,[0.0819,0.3122,0.2484,0.1311],60],"Dennis Heffernan":[[0.2424,0.318,0.0829,0.0009,0.0001,0.1],0,[0.2041,0.2238,0.2354,0.1172],84],"Dom Miano":[[0.1707,0.2558,0.194,0.0102,0.0,0.0989],0,[0.1269,0.3968,0.1612,0.0847],50],"Frankie Feola":[[0.3494,0.1355,0.1372,0.0015,0.0001,0.0668],0,[0.2406,0.3354,0.1495,0.0798],66],"JT Shmemo":[[0.2743,0.3524,0.0897,0.002,0.0001,0.0392],0,[0.0529,0.46,0.1295,0.0698],31],"Jack Leary":[[0.2855,0.2992,0.0815,0.0094,0.0,0.1288],0,[0.0418,0.4036,0.1893,0.1008],65],"James Choi":[[0.2781,0.29,0.1431,0.0079,0.0,0.0625],0,[0.0903,0.3053,0.1802,0.0899],51],"James Mayor":[[0.2731,0.3732,0.0604,0.0028,0.0001,0.021],1,[0.0886,0.3641,0.247,0.1305],27],"Justin Nardo":[[0.2482,0.2142,0.1953,0.0007,0.0,0.0187],0,[0.4141,0.2356,0.1209,0.0613],90],"Michael Feola":[[0.1385,0.1965,0.1556,0.0192,0.0001,0.1026],0,[0.2985,0.2444,0.187,0.0995],66],"Michael Sullivan":[[0.244,0.2503,0.1334,0.0104,0.0,0.0995],0,[0.1908,0.2638,0.2055,0.1023],44],"Mike Marotta":[[0.2426,0.3694,0.0895,0.0037,0.0001,0.0288],1,0,22],"Nick Gabie":[[0.2863,0.2319,0.1369,0.0219,0.0001,0.0174],1,0,49],"Nick Lucas":[[0.3207,0.3976,0.0689,0.0047,0.0,0.0414],0,[0.1534,0.2698,0.1769,0.0882],74],"Nikolas Sabino":[[0.2543,0.2832,0.154,0.0228,0.0001,0.0582],0,[0.2116,0.3059,0.172,0.0874],81],"Nima Khodakhah":[[0.3921,0.2544,0.1158,0.0158,0.0,0.0127],1,[0.1018,0.4282,0.1899,0.1081],27],"Ryan Bochenski":[[0.2197,0.2758,0.1175,0.0025,0.0001,0.078],0,0,84],"Ted Arkansas":[[0.2836,0.29,0.1204,0.0027,0.0001,0.0202],1,[0.0406,0.4425,0.1757,0.0935],27],"Tochi Onwuasoanya":[[0.255,0.3471,0.1367,0.0065,0.0,0.0204],0,[0.1582,0.3694,0.1768,0.091],36],"Zach Pearson":[[0.2405,0.2892,0.1448,0.0005,0.0001,0.0295],0,[0.2927,0.306,0.1519,0.0783],41],"Darien Sharpe":[[0.2439,0.2957,0.1623,0.0058,0.0,0.0508],0,[0.1309,0.2791,0.1759,0.0886],24],"Bennett Breig":[[0.1466,0.2296,0.1836,0.0107,0.0023,0.092],0,[0.121,0.2471,0.1992,0.0998],18],"Aidan Targett":[[0.215,0.3573,0.1256,0.001,0.0,0.0237],1,0,22],"Lucas Snider":[[0.2584,0.2704,0.101,0.0057,0.0,0.0399],0,[0.137,0.4257,0.1811,0.1019],21],"Mathew Wilkins":[[0.2442,0.2795,0.119,0.0021,0.0001,0.0319],1,0,16],"Nou Matsushita":[[0.2529,0.272,0.1444,0.0074,0.0,0.0349],0,0,21],"Pat Rucci":[[0.2525,0.2795,0.0952,0.0021,0.0001,0.0416],0,0,16],"Tarif Sabur":[[0.2023,0.2444,0.1427,0.0041,0.0,0.042],0,[0.1563,0.4065,0.1554,0.0847],15],"Peter Thomas":[[0.3333,0.2427,0.0772,0.0011,0.0001,0.0874],0,[0.2143,0.474,0.132,0.0709],65],"Louis Belfiore":[[0.2977,0.1189,0.0831,0.0148,0.0001,0.0331],0,[0.0741,0.4735,0.2,0.1125],51],"Joey Cardascia":[[0.2889,0.2504,0.1104,0.0072,0.0002,0.0758],0,[0.2257,0.3141,0.1533,0.0767],38],"Tristan An":[[0.258,0.2628,0.1549,0.0036,0.0,0.0762],0,[0.1969,0.3645,0.1449,0.0729],61],"Michael Connors":[[0.2456,0.2782,0.122,0.0019,0.0,0.0296],1,0,15],"Griffin Krueger":[[0.3879,0.2522,0.1012,0.0066,0.0,0.0626],0,[0.1981,0.4018,0.1412,0.07],93],"Donne Pizzutello":[[0.2167,0.2954,0.1259,0.0066,0.0,0.0453],0,[0.0721,0.4136,0.1835,0.097],16],"Landon Krueger":[[0.2441,0.2777,0.1354,0.0059,0.0,0.0245],1,0,13],"Dylan Silber":[[0.2076,0.3897,0.0841,0.0016,0.0,0.0274],1,0,16],"Ben Groothius":[[0.2546,0.2794,0.1054,0.0065,0.0,0.0279],1,[0.1531,0.3977,0.1779,0.0961],19],"Troy Straus":[[0.19,0.216,0.1644,0.0036,0.0,0.0645],0,[0.2002,0.3327,0.1582,0.0827],24],"Victor Arcara":[[0.2695,0.2483,0.101,0.008,0.0,0.0797],0,[0.2184,0.2986,0.1691,0.0851],50],"Matthew Rosmarin":[[0.2891,0.2579,0.0879,0.0099,0.0,0.0169],1,[0.1039,0.4261,0.1633,0.0881],16],"Owen Tyler":[[0.2142,0.2003,0.1449,0.007,0.0,0.0449],0,[0.1697,0.2619,0.1919,0.0959],84],"Ben Jacobson":[[0.3183,0.2457,0.1305,0.0064,0.0,0.0337],0,[0.2156,0.3208,0.1843,0.0915],72],"Zach Lieberman":[[0.2599,0.2836,0.1105,0.006,0.0001,0.0867],0,[0.3526,0.3421,0.1057,0.0534],84],"Ava Cefaloni":[[0.1898,0.2963,0.1424,0.0083,0.0,0.0593],0,[0.128,0.4204,0.1751,0.0989],25],"Christian Cefaloni":[[0.2555,0.275,0.1274,0.0049,0.0,0.0654],0,[0.1823,0.3782,0.1592,0.0847],17],"David Cross":[[0.2635,0.2687,0.0764,0.0068,0.0,0.0441],0,[0.1857,0.3243,0.1851,0.0936],24],"Mark Scocchera":[[0.2522,0.2903,0.077,0.0012,0.0,0.0417],0,[0.1594,0.4112,0.165,0.0903],20],"Ryan Becton":[[0.2535,0.2778,0.0795,0.0064,0.0,0.027],1,[0.1337,0.4173,0.1732,0.0974],20]};
@@ -185,6 +188,7 @@ const rated=rerate; rerate=function(p,n,bats){ rated(p,n,bats); tone(p); lift(p)
 const weakAll=()=>{ if(G&&G.players) for(const n in G.players) rerate(G.players[n],n,!inSD()&&!(G.sw&&G.sw.yr)); };
 for(const set of [DATA.players,DATA.old]) for(const n in set) rerate(set[n],n,true);
 if(G&&G.players){ weakAll(); save(); }
+salFix();
 let pendingNew=null, choosing=null, chosen=Object.fromEntries(FEATURES.map(f=>[f[0],true]));
 const on=k=>{ const o=choosing||(G&&G.opt); return !o||o[k]!==false; };
 const gate=(k,fn,off)=>function(...a){ return on(k)?fn.apply(this,a):off&&off(...a); };
@@ -205,7 +209,7 @@ const realNewGame=newGame;
 newGame=function(...args){ if(building) return realNewGame(...args); pendingNew=args; scrollTo(0,0); render(); };
 function beginFranchise(){
   const args=pendingNew; pendingNew=null; choosing={...chosen};
-  try{ realNewGame(...args); if(G){ G.opt=choosing; save(); } }finally{ choosing=null; }
+  try{ realNewGame(...args); if(G){ G.opt=choosing; G.salv=2; save(); } }finally{ choosing=null; }
   scrollTo(0,0); render();
 }
 function optionsHTML(){
@@ -219,14 +223,30 @@ render=function(){ weakAll();
   applyFeatures();
   if(mode==='franchise'&&pendingNew){ document.body.classList.add('sdretro','sdfr'); document.body.classList.remove('sdgame'); return paint('<div class="top"><div class="in"><button data-sd="optback">‹ Back to the clubs</button></div></div>',optionsHTML()); }
   const picking=mode==='franchise'&&!G;
+  if(mode==='slots'){ document.body.classList.add('sdretro','sdfr'); document.body.classList.remove('sdgame'); return paint('<div class="top"><div class="in"><button data-sd="menu">‹ Main menu</button></div></div>',slotsHTML()); }
   document.body.classList.toggle('sdretro',mode!=='franchise'||picking); document.body.classList.toggle('sdgame',mode==='series'); document.body.classList.toggle('sdfr',picking);
-  if(mode==='franchise'){ origRender(); const bar_=$q('#chrome .top .in'); if(bar_&&!(live&&!live.cur.done)&&!bar_.querySelector('[data-sd]')) bar_.insertAdjacentHTML('afterbegin','<button data-sd="menu">Main menu</button>'); return; }
+  if(mode==='franchise'){ origRender(); const bar_=$q('#chrome .top .in'); if(bar_&&!(live&&!live.cur.done)&&!bar_.querySelector('[data-sd="menu"]')) bar_.insertAdjacentHTML('afterbegin','<button data-sd="menu">Main menu</button>'); return; }
   if(mode==='menu') return paint('',menuHTML());
   if(mode==='setup') return paint(bar('Showdown','menu'),setupHTML());
   /* the game itself looks the same as it does in a franchise; the retro styling is for the menus around it */
   if(live){ document.body.classList.remove('sdretro','sdgame'); $q('#chrome').innerHTML=bar('Showdown','quit'); $q('#app').innerHTML=screens.live(); return; }
   paint(bar('Showdown','menu'),seriesHTML(),M(S.a).c[0]);
 };
+/* ---------- franchise saves ---------- */
+const peek=n=>{ try{ const g=JSON.parse(localStorage.getItem(slotKey(n))); return g&&g.teams&&g.me?g:null; }catch(e){ return null; } };
+function useSlot(n){
+  SLOT=n; try{ localStorage.setItem(KEY+'_slot',n); }catch(e){}
+  neg=null; live=null; pre=null; watching=false; busy=false; tradeWith=null; picks={give:new Set(),get:new Set()}; tab='home'; note=''; mailSel=null; mailKind='all'; tsYear=null; lbOver=null; LINK_KEY=''; pendingNew=null;
+  G=load(); fixSave(); if(G&&G.players){ weakAll(); save(); } salFix();
+}
+function slotsHTML(){
+  return `<div class="sdpick sdopts sdsaves"><div class="hero"><h2>Franchise saves</h2><p class="mute">Keep up to three franchises. Each one saves on its own, in this browser.</p></div>
+    ${SLOTS.map(n=>{ const g=n===SLOT&&G&&!inSD()?G:peek(n);
+      if(!g) return `<div class="card sdslot"><span class="nm"><b>Save ${n}</b><small>Empty</small></span><button class="pri" data-sd="slot" data-n="${n}">New franchise</button></div>`;
+      const r=g.rec?.[g.me], logo=M(g.me).logo;
+      return `<div class="card sdslot">${logo?`<img src="${logo}" alt="">`:''}<span class="nm"><b>${esc(g.me)}</b><small>Save ${n} · ${g.year} season${r?` · ${r.w}-${r.l}`:''}${g.gmName?` · GM ${esc(g.gmName)}`:''}</small></span><button class="pri" data-sd="slot" data-n="${n}">Continue</button><button data-sd="slotdel" data-n="${n}">Delete</button></div>`; }).join('')}</div>`;
+}
+document.head.insertAdjacentHTML('beforeend','<style>#askok p{color:#1c2a4a}body:not(.sdretro) #askok p{color:inherit}#app .sdsaves .hero h2{line-height:1.2;margin:8px 0}#app .sdsaves .hero h2::before{display:block;position:static;margin-bottom:4px}.sdslot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sdslot img{width:52px;height:52px;object-fit:contain}.sdslot .nm{flex:1;min-width:150px;display:flex;flex-direction:column}</style>');
 function leave(){ watching=false; busy=false; live=null; pre=null; tab='home'; S=null; G=saved; }
 
 document.addEventListener('click',e=>{
@@ -236,7 +256,9 @@ document.addEventListener('click',e=>{
   if(a==='optstart') return beginFranchise();
   if(a==='optback'){ pendingNew=null; render(); return; }
   if(a==='menu'){ pendingNew=null; if(mode!=='franchise'){ if(inSD()) leave(); } else { watching=false; live=null; pre=null; tab='home'; } mode='menu'; }
-  else if(a==='franchise'){ mode='franchise'; }
+  else if(a==='franchise'||a==='slots'){ if(inSD()) leave(); watching=false; live=null; pre=null; tab='home'; mode='slots'; }
+  else if(a==='slot'){ useSlot(+el.dataset.n); mode='franchise'; }
+  else if(a==='slotdel'){ const k=+el.dataset.n, g=peek(k); return askOk(`Delete the ${g?M(g.me).nick+' ':''}franchise in save ${k}? This cannot be undone.`,()=>{ try{ localStorage.removeItem(slotKey(k)); }catch(e){} if(k===SLOT) G=null; render(); }); }
   else if(a==='setup'){ if(inSD()) leave(); mode='setup'; }
   else if(a==='start'){ if(pick.ay===pick.by&&pick.at===pick.bt) return alert_('Pick two different teams.'); mode='series'; return startSeries(); }
   else if(a==='opt'){ pick[el.dataset.k]=el.dataset.k==='len'?+el.dataset.v:el.dataset.v; }
@@ -244,7 +266,7 @@ document.addEventListener('click',e=>{
   else if(a==='again'){ return startSeries(); }
   else if(a==='quit'){ watching=false; busy=false; if(live&&live.spec) G.me=G.specMe; live=null; }
   else if(a==='manage'||a==='watch') play(a);
-  else if(a==='sim') play('sim');
+  else if(a==='sim') play('simshow');
   else if(a==='simall'){ while(!over()) play('sim'); }
   else { const c=G.cfg[t], lu=gameSheet(t,S.games.length%3).lu, i=lu.indexOf(n);
     if(a==='up'||a==='down'){ const other=lu[i+(a==='up'?-1:1)], x=c.lineup.indexOf(n), y=c.lineup.indexOf(other); [c.lineup[x],c.lineup[y]]=[c.lineup[y],c.lineup[x]]; }
