@@ -391,8 +391,11 @@ const role=n=>{const t=teamOf(n), c=t&&G.cfg[t]; return !c?'':c.cap===n?'Captain
 
 /* ================= commitment: how often they turn up, from games played in the past ================= */
 const EVER=['Reed Hakim'];   // always there, whatever the record says
-const commit=n=>EVER.includes(n)?99:clamp(Math.round((P(n).com??60)+(mor(n)-65)*.15+(t=>t===G.me?(rel(n)-50)*.12:0)(teamOf(n))),5,99);
-const missChance=n=>EVER.includes(n)||(P(n).com??60)>=90?0:clamp((96-commit(n))*.0055,.02,.45);   // the ever-presents never miss
+/* how a player is treated decides whether they turn up: mood weighs heavily, and on your club so does how they feel about you */
+const moodPull=n=>Math.round((mor(n)-65)*.5+(teamOf(n)===G.me?(rel(n)-50)*.2:0));
+const commit=n=>EVER.includes(n)?99:clamp(Math.round((P(n).com??60)+moodPull(n)),5,99);
+/* the ever-presents never miss, and the very committed only start to when they are unhappy */
+const missChance=n=>EVER.includes(n)||((P(n).com??60)>=90&&mor(n)>=55)?0:clamp((96-commit(n))*.0055+Math.max(0,45-mor(n))*.004,.02,.55);
 const comTag=n=>{const c=commit(n); return `<span class="mo ${c<45?'low':c<70?'mid2':''}" title="Chance of missing a series: ${Math.round(missChance(n)*100)}%">${c}</span>`};
 
 /* ================= playstyles ================= */
@@ -742,7 +745,7 @@ function newSeries(){ markDown();
   checkPromises(); checkRoles(); grvTick(); quirkTick(); try{ chemSeries(); }catch(e){} G.bond=G.bond||{}; for(const t in G.bond) G.bond[t]=Math.max(0,G.bond[t]*.8-1); G.bonded=false; genRequests(); G.sw={}; G.batted={}; G.started={}; G.games=0; G.nego={}; G.promise={}; G.played={}; G.talked={}; G.talks=2; G.asked={}; G.reason={}; G.shop=null; G.shopped={};
   if(!G.po&&!G.offseason&&!G.draft&&G.day>0&&G.day<=DEADLINE) tidyLeague(false,1);
   G.sOuts={}; G.out={}; G.meeting=false; G.meetN=Math.max(0,(G.meetN||0)-.5);
-  Object.keys(G.teams).forEach(t=>{ G.teams[t].forEach(n=>{ if(rnd()<missChance(n,t)){ G.out[n]=true; G.reason[n]=pickExcuse(n); } }); });
+  Object.keys(G.teams).forEach(t=>{ G.teams[t].forEach(n=>{ if(rnd()<missChance(n,t)){ G.out[n]=true; G.reason[n]=mor(n)<40&&rnd()<.6?pick1(['is fed up and stayed home','did not feel like showing up','is not in the mood to play for this club']):pickExcuse(n); } }); });
   const away=G.teams[G.me].filter(n=>G.out[n]); if(away.length) G.news.unshift(`${G.year}, ${G.po?G.po.round:'week '+(Math.floor(G.day/3)+1)}: missing for you: ${away.map(n=>`${n} (${excuse(n)})`).join(', ')}.`);
   absences(); try{ colAbsences(); }catch(e){} try{ columnWeek(); }catch(e){}
   G.offers=[]; if(!G.po&&G.day<DEADLINE&&G.day>0&&rnd()<.55) makeOffer();
@@ -945,7 +948,7 @@ function crown(t){
   G.awards={year:G.year,list}; try{ colSeason(t,list); }catch(e){} list.forEach(a=>{ if(!a.team){ bump(a.n,a.k==='PMVP'||a.k==='MVP'?8:5); txn(a.n,`Won the ${G.year} ${a.label} award.`); } });
   const mineA=list.filter(a=>a.t===G.me);
   announce(`${G.year} awards`,`${list.filter(a=>!a.team).slice(0,3).map(a=>`${a.label}: ${a.n}`).join(' · ')}${mineA.length?`. From your club: ${mineA.map(a=>a.n+' ('+a.label+')').join(', ')}`:''}.`,'awards');
-  G.history.unshift({year:G.year,champ:t,pl:[...G.teams[t]],cap:(G.cfg[t]||{}).cap||'',rec:`${G.rec[t].w}–${G.rec[t].l}`,mvp,poy,awards:list,asg:G.asg,me:`${me.w}-${me.l}`,won:t===G.me,hr:top(all,n=>G.stats[n].hr),hrN:Math.max(...all.map(n=>G.stats[n].hr))});
+  G.history.unshift({year:G.year,champ:t,pl:[...G.teams[t]],cap:(G.cfg[t]||{}).cap||'',rec:`${G.rec[t].w}–${G.rec[t].l}`,mvp,poy,awards:list,asg:G.asg,me:`${me.w}-${me.l}`,won:t===G.me,hr:top(all,n=>G.stats[n].hr),hrN:Math.max(...all.map(n=>G.stats[n].hr)),st:standings().map(t=>[t,G.rec[t].w,G.rec[t].l,G.rec[t].rf,G.rec[t].ra]),po:[...semiSeries(),G.po.series[0]].map(q=>q.slice(0,4))});
   all.forEach(n=>{ G.log_=G.log_||{}; (G.log_[n]||(G.log_[n]=[])).push({year:G.year,team:teamOf(n)||'',...G.stats[n]}); const px=(G.pst||{})[n]; if(px&&(px.pa||px.outs)){ G.plog_=G.plog_||{}; (G.plog_[n]||(G.plog_[n]=[])).push({year:G.year,team:teamOf(n)||'',...px}); } });
   all.forEach(n=>{const c=G.career[n]||(G.career[n]={yrs:0,hr:0,h:0,rbi:0,w:0,pk:0,rings:0}); const x=G.stats[n]; if(G.players[n]) G.players[n].last=2026; c.yrs++; for(const k of ['hr','h','rbi','w','pk']) c[k]+=x[k]||0;});
   all.forEach(n=>{ const p=G.players[n]; if(p) p.com=Math.round((p.com??60)*.75+Math.min(100,(Math.max(G.stats[n].g,G.stats[n].gp)/15)*100)*.25); });
@@ -967,7 +970,7 @@ function newGame(team,draft,gmName,sw){
   Object.keys(teams).forEach(t=>{ const s=histStyle(t); G.cfg[t]={lineup:[],rot:[],of:[],...s}; });
   if(draft){
     const names=Object.keys(teams); names.forEach(t=>teams[t]=[]);
-    G.free=Object.keys(players); G.draft={order:[...names].sort(()=>rnd()-.5),size:Math.min(7,Math.floor(G.free.length/names.length)),pick:0};
+    G.free=Object.keys(players); G.draft={order:draftOrder(names,sw),sw:sw?{fr:sw.fr,rep:sw.rep}:null,size:Math.min(7,Math.floor(G.free.length/names.length)),pick:0};
   }
   Object.values(players).forEach(p=>G.sal[p.n]=market(p));
   if(draft) runDraft(); else begin();
@@ -1413,7 +1416,7 @@ function homeNews(){ const l=newsFeed().slice(0,6);
 /* ================= the offseason center ================= */
 let offScope='mine';
 /* everyone's overall, season by season, so changes can be followed year to year */
-function snapOvr(){ G.ovrh=G.ovrh||{}; for(const n in G.players) (G.ovrh[n]=G.ovrh[n]||{})[G.year]=ovr(n); }
+function snapOvr(){ G.ovrh=G.ovrh||{}; G.rth=G.rth||{}; for(const n in G.players){ (G.ovrh[n]=G.ovrh[n]||{})[G.year]=ovr(n); (G.rth[n]=G.rth[n]||{})[G.year]=Object.fromEntries(['con','pow','eye','stf','ctl','sta','fld'].map(k=>[k,rat[k](P(n))])); } }
 const ovrMove=n=>{ const a=(G.ovrh||{})[n]?.[G.year-1]; if(a==null) return '—'; const d=ovr(n)-a; return d>0?`<span class="up">▲ ${d}</span>`:d<0?`<span class="dn">▼ ${-d}</span>`:'—'; };
 /* league leaders on the home page: pick the stat */
 let ldStat='avg';
@@ -1514,12 +1517,54 @@ const onClock=()=>{const d=G.draft, n=d.order.length, rd=Math.floor(d.pick/n), i
 function take(t,n){G.teams[t].push(n); G.free.splice(G.free.indexOf(n),1);}
 function canAdd(t,n){ if(G.teams[t].length>=MAX||joining(t,n)>=STAR_MAX) return false;
  const left=G.draft?G.draft.size-G.teams[t].length-1:0; return payOf([...G.teams[t],n])+buried(t)+Math.max(0,left)*6<=CAP;}
-function bestFree(t){return [...G.free].sort(by(ovr)).find(n=>canAdd(t,n));}
+/* ---- the fantasy draft: worst 2026 record picks first, the order snakes, and every club drafts its own way ---- */
+const last26=t=>(REALSEASONS['2026']?.d||[]).flatMap(x=>x[1]).find(r=>r[0]===t);
+function draftOrder(names,sw){ const row=t=>last26(t)||(sw&&t===sw.fr&&last26(sw.rep))||[t,'',0,1,0,0], pct=r=>r[2]/Math.max(1,r[2]+r[3]);
+  return [...names].sort((a,b)=>{ const x=row(a), y=row(b); return pct(x)-pct(y)||(x[4]-x[5])-(y[4]-y[5]); }); }
+/* how a player's strengths suit the way a club hits and pitches: 0 is neutral, roughly -1 to 1 */
+function styleFit(n,t){ const p=P(n), c=G.cfg[t]||{}; let f=0;
+  const lean=(want,keys)=>want?clamp((rat[want](p)-keys.reduce((a,k)=>a+rat[k](p),0)/keys.length)/14,-1,1):0;
+  f+=lean({patient:'eye',power:'pow',contact:'con'}[c.bat],['con','pow','eye']);
+  if(p.arm) f+=lean({attack:'ctl',strikeout:'stf',nibble:'ctl'}[c.pit],['stf','ctl']);
+  return clamp(f,-1,1); }
+function draftScore(t,n){ const p=P(n), style=GM_STYLE[t]||'fair', com=p.com??60, o=ovr(n), r=G.teams[t];
+  let v=Math.pow(Math.max(1,o-38),1.7)*(.65+.35*com/80)*(1+styleFit(n,t)*.14);
+  if(style==='winnow') v*=(o>=75?1.18:.94)*(p.clutch?1.08:1);
+  else if(style==='builder') v*=(.75+com/220)*(p.yrs<=4?1.18:p.yrs>=9?.82:1);
+  else if(style==='loyal') v*=(DATA.teams[t]?.includes(n)?1.4:p.home===t?1.22:1)*(p.pers==='loyal'?1.08:1);
+  else if(style==='dealer') v*=p.yrs<=3?1.16:1;
+  else if(style==='hardball') v*=(p.pers==='competitor'||p.pers==='winner'?1.16:1)*(rat.pow(p)>=65?1.08:1);
+  else v*=DATA.teams[t]?.includes(n)?1.08:1;
+  const arms=r.filter(x=>P(x).arm).length;
+  if(p.arm&&arms<2&&r.length) v*=1.3; else if(p.arm&&arms>=4) v*=.92;
+  return v*(.95+rnd()*.1); }
+function bestFree(t){ const open=G.free.filter(n=>canAdd(t,n)).map(n=>[draftScore(t,n),n]).sort((a,b)=>b[0]-a[0]); return open[0]?.[1]; }
+function draftPick(t,n){ const d=G.draft; (d.log=d.log||[]).push([d.pick,t,n,ovr(n)]); take(t,n); d.pick++; }
+/* the order can be redrawn at any time; once you have picked, that means starting the draft over */
+function reorderDraft(random,sure){ const d=G.draft; if(!d) return;
+  if(!sure&&G.teams[G.me].length) return askOk('Start the draft over with a new order? Every pick so far, including yours, goes back into the pool.',()=>reorderDraft(random,true));
+  Object.keys(G.teams).forEach(t=>{ [...G.teams[t]].forEach(n=>{ G.teams[t].splice(G.teams[t].indexOf(n),1); G.free.push(n); if(G.txn) delete G.txn[n]; }); });
+  const names=Object.keys(G.teams), was=d.order.join();
+  if(random){ do{ d.order=[...names].map(t=>[rnd(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }while(d.order.join()===was); } else d.order=draftOrder(names,d.sw);
+  d.random=random; d.pick=0; d.log=[]; G.where=null; runDraft(); save(); render(); scrollTo(0,0); }
+function draftScreen(){ const d=G.draft, len=d.order.length, rd=Math.floor(d.pick/len), log=d.log||[], on=onClock();
+  const teamAt=i=>{ const r=Math.floor(i/len), k=i%len; return d.order[r%2?len-1-k:k]; };
+  const next=[]; for(let i=d.pick;i<len*d.size&&next.length<3;i++) if(teamAt(i)===G.me) next.push(i+1);
+  const orderRows=d.order.map((t,i)=>{ const r=last26(t), c=G.cfg[t]||{}; return tr([i+1,logo(t)+esc(nick(t))+(t===on?' <span class="tag">On the clock</span>':''),r?`${r[2]}-${r[3]}`:'—',t===G.me?'<b>You</b>':esc((GMS[GM_STYLE[t]||'fair']||{}).name),`${STYLES.bat.opts[c.bat||'balanced'][0]} · ${STYLES.pit.opts[c.pit||'balanced'][0]}`],t===G.me?'me':''); });
+  let mineAt=-1; log.forEach(([,t],i)=>{ if(t===G.me) mineAt=i; }); const recent=log.slice(mineAt+1);
+  const cell=(t,r)=>{ const x=log.find(l=>l[1]===t&&Math.floor(l[0]/len)===r); return x?`${pl(x[2])} <small class="mute">${x[3]}</small>`:'<span class="mute">—</span>'; };
+  const board=table(['Round',...d.order.map(t=>esc(nick(t)))],Array.from({length:d.size},(_,r)=>tr([`${r+1} ${r%2?'←':'→'}`,...d.order.map(t=>cell(t,r))])));
+  const fit=n=>{ const f=styleFit(n,G.me); return f>.25?'<span class="up">▲ Suits you</span>':f<-.25?'<span class="dn">▼ Poor fit</span>':'<span class="mute">Neutral</span>'; };
+  return `<div class="card"><h2>Fantasy draft · round ${rd+1} of ${d.size} · pick ${d.pick+1}</h2><p>Your team: ${G.teams[G.me].map(esc).join(', ')||'nobody yet'}. Payroll ${money(payroll(G.me))} of ${money(CAP)}. ${next.length>1?`After this one you pick at ${next.slice(1).map(x=>'#'+x).join(' and ')}.`:'This is your last pick.'}</p><div class="row"><button data-a="draftorder" data-p="random">Randomize draft order</button></div>
+    ${recent.length?`<div class="news">${recent.map(([i,t,n])=>`<div><b>#${i+1}</b> · ${esc(nick(t))} took ${esc(n)}</div>`).join('')}</div>`:''}</div>
+  <div class="card"><h2>Available players</h2>${table(['Player','OVR','Bat','Pit','Field','Your style','Commit','Salary',''],[...G.free].sort(by(ovr)).map(n=>{const p=P(n);return tr([who(n),chip(rat.ovr(p)),chip(rat.bat(p)),chip(rat.pit(p)),chip(rat.fld(p)),fit(n),comTag(n),money(cost(p)),`<button data-a="draft" data-p="${esc(n)}" ${canAdd(G.me,n)?'':'disabled'}>Draft</button>`])}))}</div>
+  <div class="card"><h2>Draft order</h2><p class="mute">${d.random?'Random order.':'Worst 2026 record picks first.'} The order reverses every round.</p><div class="row"><button data-a="draftorder" data-p="random">Randomize draft order</button>${d.random?'<button data-a="draftorder" data-p="">Use 2026 standings order</button>':''}</div>${table(['Pick','Team','2026','Manager','Playstyle'],orderRows)}</div>
+  <div class="card"><h2>Draft board</h2>${board}</div>`; }
 function runDraft(){
   const d=G.draft;
   while(d.pick<d.order.length*d.size){
     if(onClock()===G.me) return; const t=onClock();
-    take(t,bestFree(t)||[...G.free].sort((a,b)=>cost(P(a))-cost(P(b)))[0]); d.pick++;
+    draftPick(t,bestFree(t)||[...G.free].sort((a,b)=>cost(P(a))-cost(P(b)))[0]);
   }
   delete G.draft; tab='home'; begin();
 }
@@ -2743,7 +2788,7 @@ const statTables=(rows,title)=>{ const b=rows.filter(x=>x.pa), q=rows.filter(x=>
   const line_=(x,f)=>f(x.label??x.y,x.tm,x);
   return `<div class="card"><h2>${title}</h2>${b.length?table(BH,b.map(x=>line_(x,bRow)).concat(b.length>1?bRow('<b>Total</b>','',total(b)):[])):''}${b.length&&q.length?'<br>':''}${q.length?table(PH,q.map(x=>line_(x,pRow)).concat(q.length>1?pRow('<b>Total</b>','',total(q)):[])):''}</div>`; };
 let pTab='profile', pPost=false;
-const PTABS=[['profile','Profile'],['ratings','Ratings'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['ptx','Transactions'],['phist','Accolades & History']];
+const PTABS=[['profile','Profile'],['ratings','Ratings'],['pprog','Career progression'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['ptx','Transactions'],['phist','Accolades & History']];
 const realRows=n=>(P(n).hist||[]).map(unpack).sort((a,b)=>a.y-b.y);
 const simRows=n=>{const t=teamOf(n), sim=(G.log_?.[n]||[]).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
   if(G.stats[n]&&!sim.some(r=>r.y===statYear())) sim.push({...G.stats[n],y:statYear(),tm:t?M(t).nick:''}); return sim;};
@@ -2817,8 +2862,46 @@ function postTable(n,kind){
   const sim=[...logged,...(cur&&(kind==='bat'?cur.pa:cur.outs)&&!logged.some(r=>r.year===G.year)&&!G.champ?[{...cur,year:G.year,team:teamOf(n)||''}]:[])].filter(r=>kind==='bat'?r.pa:r.outs).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
   const f=kind==='bat'?bRow:pRow, head=kind==='bat'?BH:PH, rows=real.map(x=>f(x.y,x.tm,x)).concat(sim.map(x=>f(`${x.y} <span class="tag">Franchise</span>`,x.tm,x)));
   return rows.length?table(head,rows.concat(f('<b>Career</b>','',total([...real,...sim])))):'<p class="mute">No postseason games on record.</p>'; }
+/* ---- league history: every season's standings and playoff bracket, real ones first, then this franchise's own ---- */
+const REALSEASONS={"2012":{"d":[["",[["Davenport Sox","x",12,3,null,null],["Brookside Capitals","x",10,5,null,null],["Brookside Jackals","x",9,6,null,null],["Beaver Brook Tornadoes","x",8,7,null,null],["Brookside Bears","",7,8,null,null],["Brookside Boulders","",6,9,null,null]]]],"po":[["Davenport Sox","Beaver Brook Tornadoes",0,0,0],["Brookside Capitals","Brookside Jackals",0,0,0],["Davenport Sox","Brookside Capitals",0,0,0]]},"2013":{"d":[["North",[["Brookside Panthers","z",23,17,null,null],["Brentwood Aces","x",22,18,null,null],["Beaver Brook Warriors","",21,19,null,null],["Gleason Devils","",17,23,null,null]]],["South",[["Brookside Eagles","z",40,0,null,null],["Brookside Ducks","x",27,13,null,null],["Downtown Angels","",26,14,null,null],["Brookside Royals","",25,15,null,null]]]],"po":[["Brookside Panthers","Brentwood Aces",0,0,0],["Brookside Eagles","Brookside Ducks",0,0,0],["Brookside Panthers","Brookside Eagles",0,0,1]]},"2014":{"d":[["North",[["Brookside Panthers","z",30,10,null,null],["Beaver Brook Warriors","x",26,14,null,null],["Brentwood Aces","",9,31,null,null],["Gleason Devils","",2,38,null,null]]],["South",[["Brookside Eagles","z",38,2,null,null],["Brookside Royals","x",25,15,null,null],["Downtown Angels","",14,26,null,null],["Brookside Squirrels","",13,27,null,null]]]],"po":[["Brookside Panthers","Beaver Brook Warriors",0,0,0],["Brookside Eagles","Brookside Royals",0,0,1],["Brookside Panthers","Brookside Royals",0,0,0]]},"2015":{"d":[["North",[["Brookside Panthers","z",24,16,396,345],["Brentwood Aces","x",21,19,238,271],["Beaver Brook Manatees","",15,25,203,208]]],["South",[["Brookside Eagles","z",30,10,222,187],["Brookside Squirrels","x",20,20,210,194],["Brentwood Mustangs","",7,33,153,217]]]],"po":[["Brookside Panthers","Brentwood Aces",1,0,0],["Brookside Eagles","Brookside Squirrels",1,0,0],["Brookside Panthers","Brookside Eagles",0,2,1]]},"2016":{"d":[["North",[["Brookside Panthers","z",26,9,281,175],["Brookside Eagles","x",20,15,255,230],["Brentwood Aces","",6,29,195,242]]],["South",[["Beaver Brook Hotdoggers","z",24,11,280,221],["Brentwood Dashers","x",18,17,269,348],["Brentwood Bulldogs","",11,24,222,286]]]],"po":[["Brookside Panthers","Brookside Eagles",1,0,0],["Beaver Brook Hotdoggers","Brentwood Dashers",1,0,0],["Brookside Panthers","Beaver Brook Hotdoggers",2,0,0]]},"2017":{"d":[["North",[["Brookside Panthers","z",22,2,295,217],["Glenwood Wildcats","x",13,12,276,254],["Brentwood Mustangs","",12,13,282,286]]],["South",[["Brentwood Dashers","z",13,11,215,202],["Brookside Bluefish","x",9,16,166,195],["Beaver Brook Hogriders","",5,20,149,229]]]],"po":[["Brookside Panthers","Glenwood Wildcats",1,0,0],["Brentwood Dashers","Brentwood Mustangs",1,0,0],["Brookside Panthers","Brentwood Dashers",0,0,0]]},"2018":{"d":[["North",[["Brookside Panthers","z",16,8,270,230],["Brookside Kraken","x",13,11,185,180],["Beaver Brook Sea Thieves","",10,14,193,204]]],["South",[["Glenwood Process","z",16,8,229,194],["Harris Special K's","x",15,9,209,169],["Brentwood Mustangs","",2,22,116,225]]]],"po":[["Brookside Panthers","Brookside Kraken",0,1,1],["Glenwood Process","Harris Special K's",0,1,1],["Brookside Kraken","Harris Special K's",0,2,1]]},"2019":{"d":[["North",[["Beaver Brook Lavahogs","z",16,8,218,144],["Brookside Panthers","x",14,10,258,259],["Harris Special K's","",6,18,117,180]]],["South",[["Glenwood Process","z",20,4,206,155],["Brookside Kraken","x",16,8,175,158],["Purchase PawSox","",0,24,98,176]]]],"po":[["Beaver Brook Lavahogs","Brookside Panthers",1,0,0],["Glenwood Process","Brookside Kraken",1,0,0],["Beaver Brook Lavahogs","Glenwood Process",0,2,1]]},"2020":{"d":[["North",[["Brookside Panthers","z",6,9,164,177],["Harris Special K's","x",3,12,91,120],["Beaver Brook Lavahogs","",3,12,81,134]]],["South",[["Brookside Kraken","z",11,4,135,110],["Glenwood Process","x",11,4,155,105],["Purchase PawSox","",11,4,119,99]]]],"po":[["Brookside Panthers","Harris Special K's",0,1,1],["Brookside Kraken","Glenwood Process",0,1,1],["Harris Special K's","Glenwood Process",2,1,0]]},"2021":{"d":[["Brookside",[["Brookside Panthers","z",10,5,118,75],["Brentwood Gladiators","x",10,5,90,77],["Harris Special K's","",0,15,14,65]]],["Brentwood",[["Brookside Kraken","z",10,5,74,76],["Glenwood Process","x",10,5,101,76],["Purchase Dragons","",5,10,58,86]]]],"po":[["Brookside Panthers","Brentwood Gladiators",1,0,0],["Brookside Kraken","Glenwood Process",1,0,0],["Brookside Panthers","Brookside Kraken",2,0,0]]},"2022":{"d":[["Brookside",[["Shelton Shock","z",9,6,70,66],["Brookside Panthers","x",8,7,90,72],["Brentwood Bananas","",4,11,49,81]]],["Brentwood",[["Brookside Kraken","z",10,5,62,45],["Brentwood Gladiators","x",9,6,59,50],["Purchase Dragons","",5,10,78,94]]]],"po":[["Shelton Shock","Brookside Panthers",1,0,0],["Brookside Kraken","Brentwood Gladiators",0,1,1],["Shelton Shock","Brentwood Gladiators",0,2,1]]},"2023":{"d":[["Brookside",[["Brentwood Bananas","z",8,7,57,44],["Purchase Dragons","x",6,9,114,109],["Shelton Shock","",4,11,48,104]]],["Brentwood",[["Brentwood Gladiators","z",11,4,90,53],["Brookside Kraken","x",10,5,66,47],["Brookside Panthers","",6,9,49,67]]]],"po":[["Brentwood Bananas","Purchase Dragons",1,0,0],["Brentwood Gladiators","Brookside Kraken",1,0,0],["Brentwood Bananas","Brentwood Gladiators",1,2,1]]},"2024":{"d":[["Brookside",[["Brookside Panthers","z",9,6,61,43],["Brentwood Braves","x",8,7,70,78],["Brentwood Bananas","",0,15,6,52]]],["Brentwood",[["Brookside Kraken","z",12,3,50,19],["Shelton Shock","x",11,4,59,24],["Brentwood Gladiators","",5,10,54,84]]]],"po":[["Brookside Panthers","Brentwood Braves",0,1,1],["Brookside Kraken","Shelton Shock",1,0,0],["Brentwood Braves","Brookside Kraken",0,2,1]]},"2025":{"d":[["Brookside",[["Brookside Panthers","z",7,8,97,99],["Brentwood Braves","x",3,12,56,87],["Silver Lake Snapping Turtles","",2,13,43,98]]],["Brentwood",[["Brookside Kraken","z",11,4,92,58],["Brentwood Gladiators","x",11,4,86,72],["Downtown Titans","",11,4,72,32]]]],"po":[["Brookside Panthers","Brentwood Braves",2,1,0],["Brookside Kraken","Brentwood Gladiators",2,0,0],["Brookside Panthers","Brookside Kraken",2,1,0]]},"2026":{"d":[["Brookside",[["Brookside Panthers","z",8,7,81,60],["Brentwood Gladiators","x",8,7,71,84],["Silver Lake Snapping Turtles","",2,13,42,137]]],["Brentwood",[["Brookside Kraken","z",11,4,94,69],["Shelton Shock","x",10,5,100,58],["Harris Kings","",6,9,114,94]]]],"po":[["Brookside Panthers","Brentwood Gladiators",2,1,0],["Brookside Kraken","Shelton Shock",0,2,1],["Brookside Panthers","Shelton Shock",0,2,1]]}};
+let lhKey=null;
+/* a franchise saved before standings were kept can still recover the season just ended */
+function lhBackfill(){ const h=G.history?.[0]; if(h&&!h.st&&G.offseason&&h.year===G.year-1&&G.rec&&standings().some(t=>G.rec[t].w)&&standings()[0]) h.st=standings().map(t=>[t,G.rec[t].w,G.rec[t].l,G.rec[t].rf,G.rec[t].ra]); }
+const lhName=t=>`${DATA.meta[t]?logo(t):''}${esc(t)}`;
+function lhBracket(po,label){ if(!po||!po.length) return '<p class="mute">No bracket was saved for this season.</p>';
+  const side=(t,wins,won,score)=>`<div class="bk-t ${won?'win':'out'}${t===G.me?' me':''}" style="--tm:${DATA.meta[t]?.c[0]||'#8a93a3'}"><i></i>${DATA.meta[t]?logo(t,'slg'):''}<span>${esc(t)}</span><b>${score?wins:won?'✓':''}</b></div>`;
+  const tie=(title,q)=>{ const [a,b,wa,wb]=q, w=q[4]??(wa>wb?0:1); return `<div class="bk-m"><small>${title}</small>${side(a,wa,w===0,wa||wb)}${side(b,wb,w===1,wa||wb)}</div>`; };
+  const fin=po[po.length-1], champ=fin[(fin[4]??(fin[2]>fin[3]?0:1))];
+  return `<div class="bk"><div class="bk-col">${po.slice(0,-1).map(q=>tie(label,q)).join('')}</div><div class="bk-col final">${tie('World Series',fin)}<div class="bk-champ">${DATA.meta[champ]?logo(champ,''):''}<b>${esc(champ)}</b><small>Champions</small></div></div></div>`; }
+function lhTable(rows,cut){ const top=rows[0]; const runs=rows.some(r=>r[3]!=null);
+  return table(['Team','W','L','GB',...(runs?['RF','RA','DIFF']:[])],rows.map(([t,w,l,rf,ra,mk],i)=>{ const gb=((top[1]-w)+(l-top[2]))/2, d=rf-ra;
+    return tr([lhName(t)+(mk?` <b class="cl ${mk}">${mk}</b>`:''),w,l,gb>0?(gb%1?gb.toFixed(1):gb):'—',...(runs?[rf,ra,d>0?`<span class="up">+${d}</span>`:d<0?`<span class="dn">${d}</span>`:'0']:[])],(t===G.me?'me ':'')+(i===cut?'cut':'')); })); }
+function leagueHistory(){ lhBackfill();
+  const mine=G.history.map(h=>['f'+h.year,h]), real=Object.keys(REALSEASONS).sort((a,b)=>b-a);
+  if(!lhKey||!(lhKey[0]==='f'?mine.some(x=>x[0]===lhKey):REALSEASONS[lhKey])) lhKey=mine[0]?.[0]||real[0];
+  const chip_=(k,l)=>`<button data-a="lh" data-p="${k}" class="${lhKey===k?'on':''}">${l}</button>`;
+  const picker=`${mine.length?`<p class="mute">Your franchise</p><div class="row">${mine.map(([k,h])=>chip_(k,h.year)).join('')}</div>`:''}<p class="mute">BWB record books</p><div class="row">${real.map(y=>chip_(y,y)).join('')}</div>`;
+  let body;
+  if(lhKey[0]==='f'){ const h=mine.find(x=>x[0]===lhKey)[1];
+    body=`<h3>${h.year} standings</h3>${h.st?lhTable(h.st,3):'<p class="mute">Standings were not saved for this season. Every season from here on is kept.</p>'}<h3>${h.year} playoffs</h3>${h.po?lhBracket(h.po,'Semifinal'):`<p>${lhName(h.champ)} won the World Series.</p><p class="mute">No bracket was saved for this season.</p>`}`;
+  } else { const s=REALSEASONS[lhKey];
+    body=`<h3>${lhKey} standings</h3>${s.d.map(([dn,rows])=>`${dn?`<p><b>${esc(dn)} Division</b></p>`:''}${lhTable(rows.map(([t,mk,w,l,rf,ra])=>[t,w,l,rf,ra,mk]),-1)}`).join('')}<h3>${lhKey} playoffs</h3>${lhBracket(s.po,+lhKey>=2025?'Divisional Series':'First round')}`; }
+  return `<div class="card"><h2>League history</h2>${picker}${body}</div>`; }
+/* ---- career progression: where each rating stood, season by season ---- */
+const PROG=[['ovr','Overall'],['con','Contact'],['pow','Power'],['eye','Eye'],['stf','Stuff'],['ctl','Control'],['sta','Stamina'],['fld','Fielding']];
+const progNow=n=>Object.fromEntries(PROG.map(([k])=>[k,k==='ovr'?ovr(n):rat[k](P(n))]));
+function progRows(n){ const ys=[...new Set([...Object.keys(G.ovrh?.[n]||{}),...Object.keys(G.rth?.[n]||{})].map(Number))].filter(y=>y<G.year).sort((a,b)=>a-b);
+  return ys.map(y=>[y,{ovr:G.ovrh?.[n]?.[y],...(G.rth?.[n]?.[y]||{})}]).concat([[G.year,progNow(n)]]); }
+function progView(n){ const rows=progRows(n), delta=d=>d>0?`<span class="up">▲ ${d}</span>`:d<0?`<span class="dn">▼ ${-d}</span>`:'—';
+  let chart='';
+  if(rows.length>1){ const v=rows.map(r=>r[1].ovr), lo=Math.min(...v)-4, hi=Math.max(...v)+4, W=600, H=180, x=i=>30+i*(W-60)/(rows.length-1), y=o=>H-28-(o-lo)/(hi-lo)*(H-52);
+    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:700px;height:auto" role="img" aria-label="Overall rating by season"><polyline fill="none" stroke="#4c9dff" stroke-width="3" points="${v.map((o,i)=>x(i)+','+y(o)).join(' ')}"/>${rows.map(([yr,r],i)=>`<circle cx="${x(i)}" cy="${y(r.ovr)}" r="5" fill="#4c9dff"/><text x="${x(i)}" y="${y(r.ovr)-11}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${r.ovr}</text><text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".65">${yr}</text>`).join('')}</svg>`; }
+  const t=table(['Season',...PROG.map(p=>p[1]),'Change'],rows.map(([y,r],i)=>tr([y===G.year?`${y} <span class="tag">Now</span>`:y,...PROG.map(([k])=>r[k]!=null?chip(r[k]):'—'),i&&rows[i-1][1].ovr!=null?delta(r.ovr-rows[i-1][1].ovr):'—'])));
+  const first=rows[0][1].ovr, last=rows[rows.length-1][1].ovr;
+  return box('Career progression',`${rows.length>1?`<p><b>${delta(last-first)}</b> overall since ${rows[0][0]}. Career high ${Math.max(...rows.map(r=>r[1].ovr))}.</p>`:'<p class="mute">This fills in as seasons pass in your franchise.</p>'}${chart}${t}`,'wide'); }
 function profile(n){
   const p=P(n), t=teamOf(n), x=scoutLine(n), real=realRows(n), reg=real.filter(r=>!r.po);
+  if(pTab==='pprog') return progView(n);
   if(pTab==='pgames'){ const g=[...(G.gl?.[n]||[])].reverse();
     if(!g.length) return box('Game log',`<p class="mute">No ${statYear()} games on record yet.</p>`);
     const bats=g.filter(x=>x.b), arms=g.filter(x=>x.p&&x.p.outs>0), tot=(l,k)=>l.reduce((a,x)=>a+(x[k]||0),0);
@@ -2852,7 +2935,7 @@ function profile(n){
     ${box('Basic ratings',tools)}
     ${box('Summary',facts([['Overall',`<strong class="num">${ovr(n)}</strong>`],['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form]])+`<h3>Positions</h3>${bar('Batter',rat.bat(p))}${mound('Pitcher',rat.pit(p),p.arm)}${bar('Outfield',rat.fld(p))}<h3>Personality</h3><p>${esc(p.why||'')}</p><p class="quote">${mind(n)}</p><div>${traitTags(n)}</div>`)}
     ${pctBox(n)}
-    ${box('Status',facts([['This series',out?`<span class="mo low">Out</span> · ${esc(excuse(n))}`:'<span class="mo">Available</span>'],['Attendance',`${x.show}`],['Miss chance',Math.round(missChance(n)*100)+'% a series']]),'side')}
+    ${box('Status',facts([['This series',out?`<span class="mo low">Out</span> · ${esc(excuse(n))}`:'<span class="mo">Available</span>'],['Attendance',`${x.show}`],['Miss chance',Math.round(missChance(n)*100)+'% a series'],['Mood effect',EVER.includes(n)?'Always shows up':(v=>v>0?`<span class="up">▲ ${v} attendance</span>`:v<0?`<span class="dn">▼ ${-v} attendance</span>`:'None')(moodPull(n))]]),'side')}
     <div class="pstats">${gameRows(n)}${(ev=>ev.length?box('In the news',`<div class="news">${ev.slice(0,12).map(x=>`<div>${esc(x)}</div>`).join('')}</div>`):'')([...new Set([...(G.wire||[]),...G.news].filter(x=>x.includes(n)))])}</div>
   </div>`;
 }
@@ -3679,13 +3762,11 @@ const screens={
   news(){ return newsView(); },
   history(){
     const car=Object.keys(G.career).sort(by(n=>G.career[n].hr*3+G.career[n].h+G.career[n].w*4)).slice(0,12);
-    return `<div class="card"><h2>Franchise history · ${G.history.filter(h=>h.won).length} titles</h2>${G.history.length?table(['Season','Champion','Your record','MVP','CY Young','HR leader'],G.history.map(h=>tr([h.year,tname(h.champ),h.me,esc(h.mvp||'—'),esc(h.poy||'—'),h.hr?`${esc(h.hr)} (${h.hrN})`:'—'],h.won?'me':''))):'<span class="mute">Finish a season to start your history.</span>'}</div>
+    return leagueHistory()+`<div class="card"><h2>Franchise history · ${G.history.filter(h=>h.won).length} titles</h2>${G.history.length?table(['Season','Champion','Your record','MVP','CY Young','HR leader'],G.history.map(h=>tr([h.year,tname(h.champ),h.me,esc(h.mvp||'—'),esc(h.poy||'—'),h.hr?`${esc(h.hr)} (${h.hrN})`:'—'],h.won?'me':''))):'<span class="mute">Finish a season to start your history.</span>'}</div>
     ${car.length?`<div class="card"><h2>Career totals in this franchise</h2>${table(['Player','Seasons','Hits','HR','RBI','Wins','Strikeouts','Rings'],car.map(n=>{const c=G.career[n];return tr([G.players[n]?pl(n):esc(n),c.yrs,c.h,c.hr,c.rbi,c.w,c.pk,c.rings])}))}</div>`:''}`+champsList();
   },
   draft(){
-    const d=G.draft;
-    return `<div class="card"><h2>Fantasy draft · round ${Math.floor(d.pick/d.order.length)+1} of ${d.size}</h2><p>Your team: ${G.teams[G.me].map(esc).join(', ')||'nobody yet'}. Payroll ${money(payroll(G.me))} of ${money(CAP)}.</p>
-    ${table(['Player','OVR','Bat','Pit','Field','Commit','Salary',''],[...G.free].sort(by(ovr)).map(n=>{const p=P(n);return tr([who(n),chip(rat.ovr(p)),chip(rat.bat(p)),chip(rat.pit(p)),chip(rat.fld(p)),comTag(n),money(cost(p)),`<button data-a="draft" data-p="${esc(n)}" ${canAdd(G.me,n)?'':'disabled'}>Draft</button>`])}))}</div>`;
+    return draftScreen();
   }
 };
 const mood0=()=>{const r=G.teams[G.me], v=Math.round(r.reduce((a,n)=>a+mor(n),0)/r.length); return `<span class="mo ${v<45?'low':v<65?'mid2':''}">${moodWord(v)} ${v}</span>`};
@@ -3812,6 +3893,7 @@ document.addEventListener('click',e=>{
   if(a==='target'){ tradeView='propose'; tradeWith=teamOf(p); picks={give:new Set(),get:new Set([p])}; tab='trade'; render(); return scrollTo(0,0); }
   if(a==='negotiate'){ tab='free'; if(G.fa&&!G.fa.done){ aucStart(p); return scrollTo(0,0); } openTalks(p); return scrollTo(0,0); }
   if(a==='ptab'){ pTab=p; return render(); }
+  if(a==='lh'){ lhKey=p; return render(); }
   if(a==='tab-roster'){ tab='roster'; return render(); }
   if(a==='back'){ if(live&&!live.cur.done&&tab==='live') return; if(tab==='player'||(tab==='teams'&&viaTeam)){ if(tab==='teams') viaTeam=false; tab=from||'home'; } else tab='home'; return render(); }
   if(a==='month'){ month=n; return render(); }
@@ -3891,7 +3973,8 @@ document.addEventListener('click',e=>{
   if(a==='shop') return shop($('[data-a=shoppick]').value);
   if(a==='shopone'){ tab='trade'; return shop(p); }
   if(a==='takeoffer') return takeOffer(p);
-  if(a==='draft'){ take(G.me,p); G.draft.pick++; runDraft(); save(); return render(); }
+  if(a==='draftorder') return reorderDraft(p==='random');
+  if(a==='draft'){ if(!G.draft||onClock()!==G.me||!G.free.includes(p)||!canAdd(G.me,p)) return; draftPick(G.me,p); runDraft(); save(); scrollTo(0,0); return render(); }
 });
 document.addEventListener('change',e=>{ const a=e.target.dataset.a, v=e.target.value;
   if(a==='tsyear'){ tsYear=+v; return render(); }
