@@ -1,0 +1,186 @@
+"""Builds index.html for BWB Front Office from ../../players.json and src.html. Run: python3 build.py"""
+import json, os, io, base64
+from PIL import Image
+here = os.path.dirname(os.path.abspath(__file__)); root = os.path.join(here, '..', '..')
+D = json.load(open(os.path.join(root, 'players.json'))); P = D['players']
+BK = ['BB','K','1B','2B','3B','HR']
+SPLITS = ('Regular', 'Playoffs')
+def pitch_counts(s):
+    bf = sum((s.get(k) or 0) for k in ('IPouts','pH','pBB','pHB'))
+    hr = s.get('pHR') or (s.get('pH') or 0) * .33
+    return bf, dict(k=s.get('pK') or 0, bb=(s.get('pBB') or 0) + (s.get('pHB') or 0), h=(s.get('pH') or 0) - hr, hr=hr)
+def bat_counts(s):
+    c = {k: s.get(k) or 0 for k in BK}; c['BB'] += s.get('HBP') or 0
+    return (s.get('PA') or 0), c
+
+# what the league did in every season on file, so each player is judged against their own era
+YB, YP = {}, {}
+for p in P.values():
+    for s in p['seasons']:
+        if s['type'] != 'Regular': continue
+        y = int(s['year'])
+        for store, (n, c) in ((YB, bat_counts(s)), (YP, pitch_counts(s))):
+            t = store.setdefault(y, dict(n=0)); t['n'] += n
+            for k, v in c.items(): t[k] = t.get(k, 0) + v
+def recent(store, k): return sum(store[y][k] for y in range(2023, 2027)) / sum(store[y]['n'] for y in range(2023, 2027))
+NAMES = dict(bb='BB', k='K', b1='1B', b2='2B', b3='3B', hr='HR')
+LG = {k: round(recent(YB, v), 4) for k, v in NAMES.items()}           # the game is played at 2023-26 levels
+PLG = {k: round(recent(YP, k), 4) for k in ('k','bb','h','hr')}
+
+# someone who has hardly played is assumed to be a below-average player until the numbers say otherwise
+BPRIOR, BN = dict(bb=.88, k=1.14, b1=.86, b2=.8, b3=.8, hr=.62), 120
+PPRIOR, PN = dict(k=.8, bb=1.18, h=1.1, hr=1.2), 110
+
+def rates(p):
+    ba, be, pa_, pe = {}, {}, {}, {}; fld = [0, 0]; sample = [0, 0]
+    latest = max((int(s['year']) for s in p['seasons'] if s['type'] in SPLITS), default=2026)
+    for s in p['seasons']:
+        if s['type'] not in SPLITS: continue
+        y = int(s['year']); w = .85 ** (latest - y)
+        if y not in YB: continue
+        n, c = bat_counts(s)
+        for k, src in NAMES.items():
+            ba[k] = ba.get(k, 0) + w * c[src]; be[k] = be.get(k, 0) + w * n * YB[y][src] / YB[y]['n']
+        sample[0] += n
+        n, c = pitch_counts(s)
+        for k in PLG:
+            pa_[k] = pa_.get(k, 0) + w * c[k]; pe[k] = pe.get(k, 0) + w * n * YP[y][k] / YP[y]['n']
+        sample[1] += n
+        fld[0] += w * (s.get('TC') or 0); fld[1] += w * (s.get('E') or 0)
+    blend = lambda act, exp, lg, prior, n: round(lg * (act + n * lg * prior) / (exp + n * lg), 4)
+    b = {k: blend(ba.get(k, 0), be.get(k, 0), LG[k], BPRIOR[k], BN) for k in NAMES}
+    q = {k: blend(pa_.get(k, 0), pe.get(k, 0), PLG[k], PPRIOR[k], PN) for k in PLG}
+    # fielding stats only exist for recent years, so this leans hard on the average until there are chances
+    f = round(1 - (fld[1] + 3) / (fld[0] + 45), 3)
+    return b, q, f, sum(sample)
+
+def stamina(p):
+    o = sum((s.get('IPouts') or 0) for s in p['seasons'] if s['type'] == 'Regular' and int(s['year']) >= 2023)
+    g = sum((s.get('G_pit') or 0) for s in p['seasons'] if s['type'] == 'Regular' and int(s['year']) >= 2023)
+    return round(min(10, max(3, (o + 8) / (g + 2))), 1)
+
+# the most games anyone played for a club in a season stands in for that club's schedule
+SCHED = {}
+for p in P.values():
+    for s in p['seasons']:
+        if s['type'] != 'Regular': continue
+        g = max(s.get('G_bat') or 0, s.get('G_pit') or 0)
+        k = (s.get('team'), int(s['year'])); SCHED[k] = max(SCHED.get(k, 0), g)
+
+def commitment(p):
+    """0-100: how much of the schedule they have actually shown up for, recent seasons counting more."""
+    rows = [s for s in p['seasons'] if s['type'] == 'Regular']
+    latest = max((int(s['year']) for s in rows), default=2026)
+    by_year = {}
+    for s in rows:
+        y = int(s['year']); g = max(s.get('G_bat') or 0, s.get('G_pit') or 0)
+        a = by_year.setdefault(y, [0, 0]); a[0] += g; a[1] = max(a[1], SCHED.get((s.get('team'), y), 0))
+    got = sum(.8 ** (latest - y) * min(g, of) for y, (g, of) in by_year.items())
+    of = sum(.8 ** (latest - y) * of for y, (g, of) in by_year.items())
+    return round(100 * (got + .45 * 12) / (of + 12))      # a short history counts as doubtful
+
+def player(n):
+    p = P[n]; b, q, f, smp = rates(p)
+    ph = p.get('photo') or ''
+    reg = [s for s in p['seasons'] if s['type'] == 'Regular']
+    def split(kind):
+        rows = [s for s in p['seasons'] if s['type'] == kind]
+        t = lambda k: sum((s.get(k) or 0) for s in rows)
+        pa, ab, outs = t('PA'), t('AB'), t('IPouts')
+        ops = (t('H') + t('BB') + t('HBP')) / pa + t('TB') / max(ab, 1) if pa else 0
+        return pa, ops, outs, t('ER') * 9 / outs if outs else 99
+    r, o = split('Regular'), split('Playoffs')
+    clutch = (o[0] >= 20 and o[1] > r[1] * 1.08) or (o[2] >= 30 and o[3] < r[3] * .8)
+    return dict(arm=sum((s.get('IPouts') or 0) for s in p['seasons']) >= 15, com=commitment(p), last=max((int(s['year']) for s in p['seasons'] if s['type'] in SPLITS), default=2026), smp=int(smp), clutch=bool(clutch), n=n, b=b, p=q, f=f, st=stamina(p), yrs=len({int(s['year']) for s in reg}), ph='' if ph.startswith('data:') else ph)
+
+teams, used, games = {}, set(), {}
+for t, v in D['teams'].items():
+    if '2026' not in v['seasons']: continue
+    teams[t] = []
+    for r in v['seasons']['2026']['roster']:
+        n = r['name']
+        if n not in P: continue
+        g = sum((s.get('G_bat') or 0) for s in P[n]['seasons'] if int(s['year']) == 2026 and s.get('team') == t)
+        if n not in games or g > games[n][0]: games[n] = (g, t)
+for n, (g, t) in games.items(): teams[t].append(n); used.add(n)
+# everyone else with stats on file is a free agent, including players who have been away for years
+free = [n for n, p in P.items() if n not in used and any(x['type'] in ('Regular', 'Playoffs') and int(x['year']) >= 2023 for x in p['seasons'])]
+COL = {'Brookside Kraken':['#4dcfef','#f819a3'],'Brookside Panthers':['#c20f12','#0d0c0c'],'Harris Kings':['#ff2121','#60a7ff'],
+       'Brentwood Gladiators':['#4a09ac','#ffc039'],'Shelton Shock':['#4169e1','#393c73'],'Silver Lake Snapping Turtles':['#036a4f','#00d077']}
+meta = {t: dict(logo=D['teams'][t].get('logo') or '', nick=D['teams'][t].get('nick') or t.split()[-1], c=COL.get(t, ['#1f6b45','#b4532a'])) for t in teams}
+def thumb(path, px):
+    if not path or path.startswith('data:'): return path or ''
+    im = Image.open(os.path.join(root, path)).convert('RGBA'); im.thumbnail((px, px))
+    o = io.BytesIO(); im.save(o, 'WEBP', quality=80)
+    return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
+
+players = {n: player(n) for n in list(used) + free}
+for p in players.values(): p['ph'] = thumb(p['ph'] or P[p['n']].get('photo'), 128)
+for n, p in players.items():
+    p['hist'] = [[int(s['year']), s['type'][0], ((s.get('team') or '').split() or [''])[-1]] + [s.get(k) or 0 for k in
+        ('G_bat','PA','AB','H','HR','RBI','BB','K','HBP','TB','G_pit','IPouts','W','L','SV','pK','pBB','ER','TC','E')]
+        for s in P[n]['seasons'] if s['type'] in ('Regular', 'Playoffs')]
+for m in meta.values(): m['logo'] = thumb(m['logo'], 220)
+def history(t):
+    # how the club has really played, from every box score on file, set against the league in the same seasons
+    keys = ['g','bats','arms','pa','bb','k','hr','ab','h','pbb','pk']
+    years, mine = {}, {}
+    games = D['games'].values() if isinstance(D['games'], dict) else D['games']
+    for g in games:
+        if g['phase'] not in ('Regular', 'Playoffs'): continue
+        for s in ('home', 'away'):
+            x = g[s]; y = g['date'][:4]
+            c = dict.fromkeys(keys, 0); c['g'] = 1; c['bats'] = len(x['bat']); c['arms'] = len(x['pit'])
+            for r in x['bat']:
+                for k in ('ab','h','hr','bb','k'): c[k] += r.get(k) or 0
+                c['pa'] += (r.get('ab') or 0) + (r.get('bb') or 0) + (r.get('hbp') or 0)
+            for r in x['pit']: c['pbb'] += r.get('bb') or 0; c['pk'] += r.get('k') or 0
+            for store in [years] + ([mine] if x['team'] == t else []):
+                d = store.setdefault(y, dict.fromkeys(keys, 0))
+                for k in keys: d[k] += c[k]
+    if not t: mine = years
+    total = {k: sum(v[k] for v in mine.values()) for k in keys}
+    n = max(total['g'], 1); pa = max(total['pa'], 1)
+    out = dict(g=total['g'], bb=round(total['bb']/pa, 3), k=round(total['k']/pa, 3), hr=round(total['hr']/pa, 3),
+               bats=round(total['bats']/n, 2), arms=round(total['arms']/n, 2))
+    # each figure relative to what the league did in the seasons this club played (1.0 = average)
+    for k, per in (('bb','pa'), ('k','pa'), ('hr','pa'), ('bats','g'), ('arms','g'), ('pbb','g'), ('pk','g')):
+        exp = sum(v[per] * years[y][k] / max(years[y][per], 1) for y, v in mine.items())
+        out['r' + k] = round(total[k] / exp, 3) if exp else 1
+    return out
+
+for t in meta:
+    meta[t]['h'] = history(t)
+    l = D['leadership'].get(t) or {}
+    co = l.get('coCaptains') or []
+    now = [x for x in co if 'Present' in x.get('years', '')] or co[-1:]
+    meta[t]['cap'] = l.get('captain') or ''
+    meta[t]['co'] = now[0]['name'] if now else ''
+div = {}
+dv = D['playoffs'].get('2026', {})
+for i, k in enumerate(['brookside', 'brentwood']):
+    for x in dv.get(k, {}).get('seeds', []): div[x['full']] = i
+rest = [t for t in teams if t not in div]
+for i in (0, 1):
+    while sum(1 for v in div.values() if v == i) < 3 and rest: div[rest.pop()] = i
+# each player's personality comes from what their BWB history actually shows, with the evidence for it
+for n, p in players.items():
+    src = P[n]; h = src.get('honors') or {}
+    reg = [s for s in src['seasons'] if s['type'] == 'Regular']
+    years = sorted({int(s['year']) for s in reg}); clubs = [s.get('team') for s in reg]
+    rings = len(h.get('rings') or [])
+    home = max(set(clubs), key=clubs.count) if clubs else ''
+    skip = lambda k: k
+    if rings >= 3: pers, why = 'winner', f'{rings} titles in BWB'
+    elif len(years) >= 5 and clubs.count(home) >= len(clubs) * .9: pers, why = 'loyal', f'{len(years)} seasons, nearly all with the {home}'
+    elif p['com'] >= 80: pers, why = 'hungry', 'has shown up for almost everything'
+    elif p['com'] <= 35 and sum(map(ord, n)) % 3 == 0: pers, why = 'easy', 'has only ever played when it suits them'
+    elif p['clutch']: pers, why = 'competitor', 'raises their game in October'
+    elif len(set(clubs)) >= 3: pers, why = 'money', f'has suited up for {len(set(clubs))} clubs'
+    else: pers, why = ('team', 'competitor', 'money', 'easy')[sum(map(ord, n)) % 4], 'how they carry themselves'
+    p.update(pers=pers, why=why, home=home)
+
+data = dict(div=div, lghist=history(None), meta=meta, lg=LG, plg=PLG, teams=teams, players=players)
+out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
+open(os.path.join(here, 'index.html'), 'w').write(out)
+print(len(data['players']), 'players,', len(free), 'free agents,', len(out) // 1024, 'KB', {t: len(r) for t, r in teams.items()})
