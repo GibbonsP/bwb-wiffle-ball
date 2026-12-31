@@ -76,7 +76,8 @@ tr.cut td{border-bottom:2px dashed var(--mute)}
 .opp .row{justify-content:center;margin-top:auto}.opp button{background:#0005;border-color:#fff8;color:#fff}
 .calhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.calhead h2{margin:0;color:var(--mute);flex:1}
 .calhead button{background:none;border:0;padding:2px 7px;font-weight:700;font-size:13px}.calhead button.on{background:none!important;font-size:17px;border-bottom:2px solid var(--t2,#fff)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px;align-content:start}.cal>.day{aspect-ratio:1;min-height:0;height:auto;justify-content:flex-start;gap:1px;padding:4px 5px;line-height:1.15}.cal>.day img{width:28px;height:28px}.cal>.day .pair img{width:24px;height:24px}.cal>.day em{font-size:11px;line-height:1.15}.cal>.day>span{font-size:10.5px;opacity:.9}.cal>.day .pair{font-size:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px;align-content:start}.cmap{width:100%;max-width:700px;height:auto;display:block;border-radius:14px;margin:0 auto}.clg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:12px;color:var(--mute)}.clg i{display:inline-block;width:22px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.cal>.day{aspect-ratio:1;min-height:0;height:auto;justify-content:flex-start;gap:1px;padding:4px 5px;line-height:1.15}.cal>.day img{width:28px;height:28px}.cal>.day .pair img{width:24px;height:24px}.cal>.day em{font-size:11px;line-height:1.15}.cal>.day>span{font-size:10.5px;opacity:.9}.cal>.day .pair{font-size:10px}
 .cal>b{font:700 13px var(--disp);color:var(--mute);text-align:center;text-transform:uppercase}
 details.bx{overflow-x:auto}
 .day{background:#ffffff0a;border-radius:5px;min-height:92px;padding:5px 6px;text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
@@ -486,7 +487,7 @@ function atBat(bn,pn,off,def,pb,home,late,sign){
   const T=traits(bn), U=traits(pn), has_=(l,k)=>l.includes(k);
   const b=P(bn).b,p=P(pn).p,Q=DATA.plg,L=DATA.lg, bs=stack(stack(off.sty.bat,off.pk||{}),SIGNS.bat[sign]?.[2]), ps=stack(def.sty.pit,SIGNS.pit[sign]?.[2]), mix=(x,y,l)=>x*y/l;
   const over=Math.max(0,pb.outs-P(pn).st-(has_(U,'workhorse')?1:0)), spent=Math.max(0,(G.sOuts[pn]||0)+pb.outs-(pb.xo||0)-wind(pn)-(has_(U,'workhorse')?1:0)), tired=1+(over*.05+spent*.04)*(ps.tire||1);
-  const bf=(fit(bn)+snow(off.t)+emoAdj(off,bn)+((off.coh||60)-60)*.0004)*(home?1.015:1)*(late&&has_(T,'clutch')?1.06:1), pf=(fit(pn)+snow(def.t)+emoAdj(def,pn)+((def.coh||60)-60)*.0004)*(late&&has_(U,'clutch')?1.06:1);
+  const bf=(fit(bn)+snow(off.t)+emoAdj(off,bn)+((off.coh||60)-60)*.0004+chb(off,bn)*.03+((off.rh||70)-70)*.0004)*(home?1.015:1)*(late&&has_(T,'clutch')?1.06:1), pf=(fit(pn)+snow(def.t)+emoAdj(def,pn)+((def.coh||60)-60)*.0004+chp(def,pn)*.035+((def.rh||70)-70)*.0004)*(late&&has_(U,'clutch')?1.06:1);
   const o={k:mix(b.k,p.k,Q.k)*(bs.k||1)*(ps.k||1)*(pf/bf)/tired*CAL.k, bb:mix(b.bb,p.bb,Q.bb)*(bs.bb||1)*(ps.bb||1)*(bf/pf)*tired,
     hr:mix(b.hr,p.hr,Q.hr)*(bs.hr||1)*(ps.hr||1)*(bf/pf)*tired*CAL.hr};
   o.hr*=has_(T,'slugger')?1.07:1; o.bb*=(has_(T,'eagle')?1.07:1)*(has_(U,'pinpoint')?.9:1); o.k*=(has_(T,'contact')?.9:1)*(has_(U,'punch')?1.07:1);
@@ -508,9 +509,9 @@ const PARK_PF={'Silver Lake Park':{runs:127,hr:153,use:{hr:1.265,hit:1.135,k:.94
   'Downtown Metro':{runs:91,hr:86,use:{hr:.86,hit:.96,k:1.03,bb:.98}}};
 function* gameSim(away,home,gameNo,x){
   const park=PARK_PF[parkOf(x||{a:away,h:home,no:gameNo})]?.use||{};
-  const sides=[away,home].map(t=>Object.assign(gameSheet(t,gameNo),{i:0,r:0,h:0,e:0,line:[],box:{},pbox:{},subbed:[],pq:{},emo:{}}));
+  const sides=[away,home].map(t=>Object.assign(gameSheet(t,gameNo),{i:0,r:0,h:0,e:0,line:[],box:{},pbox:{},subbed:[],pq:{},emo:{},chb:{},chp:{}}));
   sides.forEach(s=>{s.pk=park; s.p=s.order[0]; s.used=[s.p]; s.pbox[s.p]=blankP();});
-  sides.forEach((s,i)=>{ s.coh=cohesion(s.t); initEmo(s,sides[1-i]); });
+  sides.forEach((s,i)=>{ s.coh=cohesion(s.t); s.rh=rhy(s.t); initEmo(s,sides[1-i]); });
   const g={sides,log:[],win:null,lose:null,save:null,inn:1,half:0,outs:0,b:[null,null,null]};
   const open_=n=>g.inn>3||(G.sOuts[n]||0)<lim(n);
   const nextArm=s=>{ const ok=n=>!s.used.includes(n)&&!s.subbed.includes(n), spent=g.inn<=3&&(G.sOuts[s.p]||0)+s.pbox[s.p].outs-(s.pbox[s.p].xo||0)>=lim(s.p);
@@ -604,6 +605,7 @@ function record(g,post){
     g.sides.forEach(s=>{ for(const n in s.fbox){ const x=pst(n); x.tc=(x.tc||0)+s.fbox[n].tc; x.e=(x.e||0)+s.fbox[n].e; } });
     if(g.win){ pst(g.win).w++; pst(g.lose).l++; } if(g.save) pst(g.save).sv++; }
   gameStory(g,post);
+  try{ chemUpdate(g,post); }catch(e){}
   (g.cl||[]).forEach(([n,d])=>{ if(G.players[n]) (G.clc=G.clc||{})[n]=(G.clc[n]||0)+d; });
   g.sides.forEach(s=>{ for(const n in (s.emo||{})){ const e=(G.emc=G.emc||{})[n]||(G.emc[n]={g:0,f:0,h:0}); e.g++; if(s.emo[n]==='frustrated'||s.emo[n]==='anxious') e.f++; if(s.emo[n]==='fired') e.h++; } });
   g.sides.forEach((s,i)=>{ const o=g.sides[1-i]; for(const n of new Set([...Object.keys(s.box).filter(n=>s.box[n].pa),...Object.keys(s.pbox)])){
@@ -700,7 +702,7 @@ function checkPromises(){ for(const n in G.promise){ if(!G.teams[G.me].includes(
     else { G.broke[n]=true; G.rel[n]=clamp(rel(n)-18,0,100); bump(n,-14); grv(n,'promise','You broke your word about playing time.',2); G.news.unshift(`${G.year}: ${n} did not get the playing time you promised.`); } } }
 function newSeries(){
   try{ syncInbox(); }catch(e){}
-  checkPromises(); checkRoles(); grvTick(); quirkTick(); G.bond=G.bond||{}; for(const t in G.bond) G.bond[t]=Math.max(0,G.bond[t]*.8-1); G.bonded=false; genRequests(); G.sw={}; G.batted={}; G.started={}; G.games=0; G.nego={}; G.promise={}; G.played={}; G.talked={}; G.talks=3; G.asked={}; G.reason={}; G.shop=null; G.shopped={};
+  checkPromises(); checkRoles(); grvTick(); quirkTick(); try{ chemSeries(); }catch(e){} G.bond=G.bond||{}; for(const t in G.bond) G.bond[t]=Math.max(0,G.bond[t]*.8-1); G.bonded=false; genRequests(); G.sw={}; G.batted={}; G.started={}; G.games=0; G.nego={}; G.promise={}; G.played={}; G.talked={}; G.talks=3; G.asked={}; G.reason={}; G.shop=null; G.shopped={};
   G.sOuts={}; G.out={}; G.meeting=false; G.meetN=Math.max(0,(G.meetN||0)-.5);
   Object.keys(G.teams).forEach(t=>{ G.teams[t].forEach(n=>{ if(rnd()<missChance(n,t)){ G.out[n]=true; G.reason[n]=pickExcuse(n); } }); });
   const away=G.teams[G.me].filter(n=>G.out[n]); if(away.length) G.news.unshift(`${G.year}, ${G.po?G.po.round:'week '+(Math.floor(G.day/3)+1)}: missing for you: ${away.map(n=>`${n} (${excuse(n)})`).join(', ')}.`);
@@ -970,10 +972,89 @@ function cohParts(t){ const r=G.teams[t]||[]; if(!r.length) return {mood:50,lead
   const gs=Object.keys(GROUPS).map(k=>{ const m=r.filter(n=>grpOf(n)===k); return m.length?m.reduce((a,n)=>a+mor(n),0)/m.length:null; }).filter(v=>v!=null);
   const spread=gs.length>1?Math.max(...gs)-Math.min(...gs):0, gr=(G.grv||[]).filter(g=>r.includes(g.n)).reduce((a,g)=>a+g.sev,0), bond=(G.bond||{})[t]||0;
   const harm=clamp(100-spread*2,0,100);
-  return {mood:avgm,lead:lm,harm,grv:gr,bond,total:clamp(Math.round(avgm*.5+lm*.3+harm*.2+bond*.25-gr*1.5),0,100)}; }
+  return {mood:avgm,lead:lm,harm,grv:gr,bond,chem:chemScore(t),total:clamp(Math.round(avgm*.5+lm*.3+harm*.2+bond*.25-gr*1.5+(chemScore(t)-50)*.12),0,100)}; }
 const cohesion=t=>cohParts(t).total;
 const streakOf=t=>(G.streak||{})[t]||0, streakTxt=t=>{ const k=streakOf(t); return k>=2?`W${k}`:k<=-2?`L${-k}`:''; };
 const momWord=k=>k>=5?'Rolling':k>=3?'Hot streak':k<=-5?'Spiraling':k<=-3?'Losing skid':'Even';
+
+/* ================= chemistry: who plays well next to whom ================= */
+const CH={green:30,yellow:10,red:-14}, KC={green:'#2fd35a',yellow:'#f1c232',red:'#e5484d'};
+const pkey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+const seasonTm=n=>{ const o={}; ((P(n)||{}).hist||[]).forEach(r=>{ if(r[1]!=='P') o[r[0]]=r[2]; }); return o; };
+const shared=(a,b)=>{ const A=seasonTm(a),B=seasonTm(b); return Object.keys(A).filter(y=>B[y]&&B[y]===A[y]).length; };
+let compatMemo={};
+/* how well two people are likely to get on, before they have played a game together */
+function compat(a,b){ const mk=pkey(a,b)+G.year; if(compatMemo[mk]) return compatMemo[mk];
+  const A=personality(a),B=personality(b),qa=quirks(a),qb=quirks(b),pa=P(a),pb=P(b),why=[]; let v=-8+((hsh(pkey(a,b),3)%11)-5); const add=(d,t)=>{ v+=d; why.push([d,t]); };
+  if(grpOf(a)===grpOf(b)) add(6,`Same crowd: ${GROUPS[grpOf(a)][0]}`); else if(qa.includes('cliquey')||qb.includes('cliquey')) add(-5,'Cliquey, keeps to his own group');
+  const sy=shared(a,b); if(sy) add(Math.min(8,sy*2),`${sy} season${sy>1?'s':''} as teammates`);
+  if(Math.abs(A.prof-B.prof)<=3&&A.prof>=12&&B.prof>=12) add(4,'Both true professionals');
+  if(A.temper<=7&&B.temper<=7) add(-12,'Two short fuses'); else if(Math.abs(A.temper-B.temper)>=8) add(-6,'Clashing temperaments');
+  if(A.contro>=14&&B.contro>=14) add(-6,'Both stir things up');
+  if(A.lead>=13&&pa.yrs>=5&&pb.yrs<=2) add(8,`${a.split(' ').pop()} mentors ${b.split(' ').pop()}`); else if(B.lead>=13&&pb.yrs>=5&&pa.yrs<=2) add(8,`${b.split(' ').pop()} mentors ${a.split(' ').pop()}`);
+  if(qa.includes('peacemaker')||qb.includes('peacemaker')) add(5,'A peacemaker keeps it smooth');
+  if(qa.includes('motivator')||qb.includes('motivator')) add(3,'A motivator lifts them both');
+  if((qa.includes('hothead')&&B.temper<=8)||(qb.includes('hothead')&&A.temper<=8)) add(-6,'A hothead rubs him the wrong way');
+  if(qa.includes('diva')&&ovr(b)>=ovr(a)||qb.includes('diva')&&ovr(a)>=ovr(b)) add(-6,'A prima donna sharing the spotlight');
+  if(qa.includes('gossip')||qb.includes('gossip')) add(-3,'Too much talk');
+  if(qa.includes('complainer')||qb.includes('complainer')) add(-3,'Complaints wear on people');
+  if(pa.pers===pb.pers) add(3,'Same outlook'); else if((pa.pers==='money'&&['team','loyal'].includes(pb.pers))||(pb.pers==='money'&&['team','loyal'].includes(pa.pers))) add(-5,'Different priorities');
+  const c=G.cfg[teamOf(a)]; if(c&&(c.cap===a||c.co===a||c.cap===b||c.co===b)) add(4,'Trusts the captain');
+  return compatMemo[mk]={v:clamp(v,-35,35),why:why.sort((x,y)=>Math.abs(y[0])-Math.abs(x[0]))}; }
+const linkKind=l=>l.v<=CH.red?'red':l.v>=CH.yellow&&!(l.v>=CH.green&&l.n>=8)?'yellow':l.v>=CH.green&&l.n>=8?'green':'none';
+/* the live link between two players; one not yet played together starts from how they are likely to get on and the seasons they have shared */
+function lk(a,b){ const e=(G.chem||{})[pkey(a,b)]; if(e) return e; return {v:compat(a,b).v*.5,n:Math.min(18,shared(a,b)*5),seed:1}; }
+function touch(a,b){ G.chem=G.chem||{}; const k=pkey(a,b); if(!G.chem[k]){ const e=lk(a,b); G.chem[k]={v:e.v,n:e.n,k:linkKind(e)}; } return G.chem[k]; }
+const lf=l=>clamp(l.v,-60,60)/60;
+const chemOf=(n,m)=>m.length?m.reduce((a,x)=>a+lf(lk(n,x)),0)/m.length:0;
+const chb=(s,n)=>s.chb[n]??(s.chb[n]=chemOf(n,[...s.lu,...s.of].filter(x=>x!==n)));
+const chp=(s,n)=>s.chp[n]??(s.chp[n]=chemOf(n,s.of.filter(x=>x!==n)));
+function chemScore(t){ const r=G.teams[t]||[]; let sum=0,k=0; for(let i=0;i<r.length;i++) for(let j=i+1;j<r.length;j++){ sum+=lf(lk(r[i],r[j])); k++; } return k?50+50*clamp(sum/k*1.15,-1,1):50; }
+const chemWord=v=>v>=70?'Clicking':v>=58?'Gelling':v>=45?'Building':v>=35?'Unsettled':'Strained';
+const rhy=t=>t===G.me?((G.rhy||{})[t]??70):70;
+const rhyWord=v=>v>=80?'In sync':v>=65?'Settled':v>=50?'Shuffling':v>=35?'Disrupted':'In disarray';
+/* how many spots changed from the last game: people in and out count most, a reshuffled slot a little, a new outfielder half */
+function lineChanges(prev,cur){ if(!prev) return 0; const a=new Set(prev.lu), b=new Set(cur.lu), ins=cur.lu.filter(n=>!a.has(n)).length, outs=prev.lu.filter(n=>!b.has(n)).length,
+  moved=cur.lu.filter((n,i)=>a.has(n)&&prev.lu.indexOf(n)!==i).length; return Math.max(ins,outs)+Math.min(3,moved)*.3; }
+/* after every game, everyone who took the field together gets a little closer or further apart */
+function chemUpdate(g,post){ G.chem=G.chem||{}; G.rhy=G.rhy||{}; const [a,h]=g.sides, w=post?1.5:1, winner=a.r>h.r?a:h;
+  g.sides.forEach(s=>{ const won=s===winner, unit=[...new Set([...s.lu,...s.of,s.order[0]])].filter(n=>P(n)&&G.teams[s.t].includes(n));
+    const good=n=>{ const b=s.box[n], p=s.pbox[n]; return !!((b&&b.pa>=2&&(b.h+b.bb)/b.pa>=.5)||(b&&b.rbi>=2)||(p&&p.outs>=3&&p.r<=1)); };
+    for(let x=0;x<unit.length;x++) for(let y=x+1;y<unit.length;y++){ const A=unit[x],B=unit[y], l=touch(A,B), c=compat(A,B).v; l.n++;
+      const target=(c>=0?c*1.2:c*1.7)+Math.min(l.n,20)*.95*(c>=0?1:c>=-10?.5:0)-(s.t===G.me&&(G.grv||[]).some(q=>q.n===A||q.n===B)?8:0);
+      l.v=clamp(l.v+(target-l.v)*.1*w+(won?.3:-.25)*w+(good(A)&&good(B)?.3:0),-100,100);
+      const k=linkKind(l); if(k!==l.k){ if(s.t===G.me&&l.k!=null){ if(k==='green') dlog(`${A} and ${B} have really clicked.`); else if(k==='red'){ dlog(`Bad blood: ${A} and ${B} are not getting along.`); bump(A,-2); bump(B,-2); } } l.k=k; } }
+    if(s.t===G.me){ const cur={lu:[...s.lu],of:[]}, ch=lineChanges(G.prevLu,cur); G.rhy[s.t]=clamp((G.rhy[s.t]??70)+(G.prevLu?(ch<.5?3:ch<1.5?-.5:-ch*3.5):0),15,100); G.prevLu=cur; } }); }
+/* once a series the room settles: good chemistry lifts a player's mood, bad blood drags it */
+function chemSeries(){ const r=G.teams[G.me]; r.forEach(n=>{ const ls=r.filter(x=>x!==n).map(x=>lk(n,x)); if(!ls.length) return; const avg=ls.reduce((a,l)=>a+lf(l),0)/ls.length, reds=ls.filter(l=>linkKind(l)==='red').length; bump(n,avg*1.6-Math.min(2,reds*.8)); }); }
+function chemOff(){ compatMemo={}; for(const k in (G.chem||{})){ const [a,b]=k.split('|'), e=G.chem[k]; e.v*=.75; e.n=Math.floor(e.n*.7); e.k=linkKind(e); if((Math.abs(e.v)<3&&e.n<3)||((!teamOf(a)||teamOf(a)!==teamOf(b))&&Math.abs(e.v)<10)) delete G.chem[k]; } G.rhy=G.rhy||{}; G.rhy[G.me]=60; G.prevLu=null; }
+
+/* ---- chemistry map: Football-Manager-style links across the field ---- */
+function chemSheet(){ try{ const sh=gameSheet(G.me,0); return {lu:sh.lu,of:sh.of||[],sp:sh.order[0]}; }catch(e){ const c=G.cfg[G.me]; return {lu:c.lineup.slice(0,LUMAX),of:[],sp:c.rot[0]}; } }
+function chemPairs(names){ const out=[]; for(let i=0;i<names.length;i++) for(let j=i+1;j<names.length;j++){ const l=lk(names[i],names[j]); out.push({a:names[i],b:names[j],l,k:linkKind(l)}); } return out; }
+const chemTip=(a,b,l,k)=>{ const w=compat(a,b).why.slice(0,2).map(x=>x[1]).join('; '); return `${a} ↔ ${b}: ${k==='green'?'Strong chemistry':k==='yellow'?'Budding chemistry':k==='red'?'Bad blood':'No real link'} (${l.v>0?'+':''}${Math.round(l.v)}) · ${l.n} game${l.n===1?'':'s'} together${w?' · '+w:''}`; };
+function chemMap(sh,small){ const sp=sh.sp, names=[...new Set([sp,...sh.of,...sh.lu])].filter(n=>n&&P(n)), W=600,H=430, pos={};
+  pos[sp]=[300,240]; if(sh.of[0]&&sh.of[0]!==sp) pos[sh.of[0]]=[105,135]; if(sh.of[1]&&sh.of[1]!==sp&&sh.of[1]!==sh.of[0]) pos[sh.of[1]]=[495,135];
+  const rest=names.filter(n=>!pos[n]), m=rest.length; rest.forEach((n,i)=>{ const t=m>1?i/(m-1):.5, x=70+t*460, y=345+Math.sin(t*Math.PI)*38-(Math.abs(t-.5)*0); pos[n]=[x,Math.min(398,y)]; });
+  const pairs=chemPairs(names).filter(p=>p.k!=='none'), order={red:0,yellow:1,green:2};
+  const lines=pairs.sort((x,y)=>order[x.k]-order[y.k]).map(p=>{ const [x1,y1]=pos[p.a],[x2,y2]=pos[p.b], w=p.k==='green'?2+Math.min(2.5,(p.l.v-30)/14):p.k==='yellow'?2.2:2.6;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${KC[p.k]}" stroke-width="${w.toFixed(1)}" stroke-linecap="round" opacity="${p.k==='yellow'?.85:.9}"${p.k==='yellow'?' stroke-dasharray="7 5"':''}><title>${esc(chemTip(p.a,p.b,p.l,p.k))}</title></line>`; }).join('');
+  const lab=n=>n===sp?'SP':n===sh.of[0]?'LF':n===sh.of[1]?'RF':'', bo=n=>{ const i=sh.lu.indexOf(n); return i<0?'':String(i+1); };
+  const nodes=names.map((n,i)=>{ const [x,y]=pos[n], p=P(n), ini=esc(n.split(' ').map(w=>w[0]).join('').slice(0,2)), tg=[lab(n),bo(n)?'#'+bo(n):''].filter(Boolean).join(' · '), cp=role(n)?(role(n)==='Captain'?' C':' CC'):'';
+    return `<g><clipPath id="cc${i}"><circle cx="${x}" cy="${y}" r="23"/></clipPath><circle cx="${x}" cy="${y}" r="26" fill="#0b1d12" stroke="#fff" stroke-width="2.5"/>${p.ph?`<image href="${IMG+p.ph}" x="${x-23}" y="${y-23}" width="46" height="46" preserveAspectRatio="xMidYMid slice" clip-path="url(#cc${i})"/>`:`<text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${ini}</text>`}
+      <text x="${x}" y="${y+43}" text-anchor="middle" fill="#fff" font-size="13" font-weight="700" stroke="#0b2a16" stroke-width="3" paint-order="stroke">${esc(n.split(' ').slice(-1)[0])}${cp}</text>${tg?`<text x="${x}" y="${y-31}" text-anchor="middle" fill="#ffe9a8" font-size="11" font-weight="700" stroke="#0b2a16" stroke-width="3" paint-order="stroke">${tg}</text>`:''}</g>`; }).join('');
+  return `<svg class="cmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chemistry links between the players on the field"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c7a3f"/><stop offset="1" stop-color="#1c5a2c"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" rx="14" fill="url(#cg)"/>${[0,1,2,3,4,5].map(i=>`<rect x="${i*100}" y="0" width="50" height="${H}" fill="#fff" opacity=".035"/>`).join('')}
+    <path d="M300 300 L40 40 M300 300 L560 40" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/><path d="M60 52 Q300 -40 540 52" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none"/>
+    <path d="M300 300 L225 235 L300 170 L375 235 Z" fill="#b98a55" fill-opacity=".35" stroke="#fff" stroke-opacity=".4"/><circle cx="300" cy="240" r="30" fill="#b98a55" fill-opacity=".4"/>
+    ${lines}${nodes}</svg>`; }
+const chemLegend=()=>`<div class="clg"><span><i style="background:${KC.green}"></i>Chemistry: they back each other up</span><span><i style="background:${KC.yellow};background:repeating-linear-gradient(90deg,${KC.yellow} 0 6px,transparent 6px 10px)"></i>Budding: still developing</span><span><i style="background:${KC.red}"></i>Bad blood: it hurts them</span><span><i style="background:#fff5"></i>No line: neutral</span></div>`;
+function rhythmLine(sh){ const cur={lu:sh.lu,of:sh.of}, ch=lineChanges(G.prevLu,cur), r=rhy(G.me); return {ch,r,txt:!G.prevLu?'No previous game to compare to.':ch<.5?'Same group as last game: the rhythm builds.':ch<1.5?'One spot changed: a small dip.':`${Math.round(ch)} spots changed from last game: the rhythm will drop.`}; }
+function chemCard(){ const sh=chemSheet(), rl=rhythmLine(sh), cs=chemScore(G.me), pairs=chemPairs([...new Set([sh.sp,...sh.of,...sh.lu])].filter(n=>n&&P(n))), c={green:0,yellow:0,red:0};
+  pairs.forEach(p=>{ if(c[p.k]!=null) c[p.k]++; });
+  return `<div class="card"><h2>Chemistry <span class="mo ${cs<45?'low':cs<60?'mid2':''}">${chemWord(cs)} ${Math.round(cs)}</span> <span class="mo ${rl.r<50?'low':rl.r<70?'mid2':''}">Rhythm: ${rhyWord(rl.r)} ${Math.round(rl.r)}</span></h2>
+    <p class="mute">Players who start together grow into each other. Swapping many spots at once costs rhythm, so change one or two at a time. ${rl.txt} <button class="link" data-a="dynview" data-p="chem" data-go="dyn">Full chemistry view</button></p>${chemMap(sh)}${chemLegend()}
+    <p class="mute" style="margin-top:6px">${c.green} strong · ${c.yellow} budding · ${c.red} bad blood among the ${[...new Set([sh.sp,...sh.of,...sh.lu])].length} on the field in Game 1.</p></div>`; }
 const cohWord=v=>v>=80?'Tight-knit':v>=65?'United':v>=50?'Steady':v>=35?'Tense':'Fractured';
 
 /* ---- emotions in a game ---- */
@@ -1343,7 +1424,7 @@ function offseason(){
   const was={}; Object.keys(G.teams).forEach(t=>G.teams[t].forEach(n=>was[n]=t));
   const mineWas=G.teams[G.me].map(n=>[n,ovr(n)]);
   const before={}; G.teams[G.me].forEach(n=>before[n]=ovr(n));
-  Object.keys(G.players).forEach(develop); try{ evolveTraits(notes); }catch(e){}
+  Object.keys(G.players).forEach(develop); try{ evolveTraits(notes); }catch(e){} try{ chemOff(); }catch(e){}
   [...Object.keys(G.teams),null].forEach(t=>{ const list=t?G.teams[t]:G.free;
     [...list].forEach(n=>{ const p=P(n);
       if(p.yrs>=10&&Object.keys(G.players).length>55&&rnd()<((p.com??60)<40?.06:(p.com??60)<70?.02:.004)){ list.splice(list.indexOf(n),1); delete G.players[n]; delete before[n]; G.retired=[{n,y:G.year},...(G.retired||[])].slice(0,80); notes.push(`${n} retired${t===G.me?' from your team':''} after ${p.yrs} seasons: ${(p.com??60)<55?'life got too busy to keep playing':'ready to hang up the bat'}.`); }
@@ -2859,7 +2940,7 @@ const screens={
       <h2 style="margin-top:14px">Who starts each game</h2>${[0,1,2].map(g=>`<div class="li"><span class="nm">Game ${g+1}</span><select data-a="plan" data-n="${g}" aria-label="Game ${g+1} starter">${c.rot.map((n,i)=>`<option value="${i}" ${(c.games||[0,1,0])[g]===i?'selected':''}>${['Ace','No. 2','No. 3'][i]} · ${esc(n)}</option>`).join('')}</select></div>`).join('')}<p class="mute">If your choice is away or out of innings, the next starter takes the ball.</p></div>
     <div class="card"><h2>Bullpen</h2><p class="mute">Add as many arms as you like, in the order you would call them. Nobody has to pitch.</p>${c.bp.map((n,i)=>li(n,i+1,'bp',`${quick(n,'pit')}<br>Pitching ${rat.pit(P(n))} · Stamina ${rat.sta(P(n))}`,mv('bp',i,c.bp.length)+`<button data-a="drop" data-k="bp" data-p="${esc(n)}">Remove</button>`)).join('')}${r.filter(n=>!c.bp.includes(n)&&!c.rot.includes(n)).map(n=>li(n,'–','bp',`Pitching ${rat.pit(P(n))}${P(n).arm?'':' · has barely pitched'}`,`<button data-a="add" data-k="bp" data-p="${esc(n)}">Add</button>`)).join('')}</div>
     </div>`;
-    return `${auto(`Everyone who shows up bats in all three games unless you bench them (at least ${LUMIN} must bat, at most ${LUMAX}). Whoever pitches always bats.`)}<div class="cols"><div class="card"><h2>Batting order</h2>${order}</div></div><div class="card"><h2>Fielding depth chart</h2><p class="mute">Set five for each spot; a player can be on both lists. The highest one who is here and not pitching takes the field.</p>${ofChart()}
+    return `${auto(`Everyone who shows up bats in all three games unless you bench them (at least ${LUMIN} must bat, at most ${LUMAX}). Whoever pitches always bats.`)}${chemCard()}<div class="cols"><div class="card"><h2>Batting order</h2>${order}</div></div><div class="card"><h2>Fielding depth chart</h2><p class="mute">Set five for each spot; a player can be on both lists. The highest one who is here and not pitching takes the field.</p>${ofChart()}
       <h2 style="margin-top:14px">Outfield by starter</h2>${c.rot.map((p,i)=>{const o=autoOF(G.me,p); return `<div class="li"><span class="nm">${['Ace','No. 2','No. 3'][i]} ${esc(p)} pitching<small style="white-space:normal">Left: ${esc(o[0]||'—')} · Right: ${esc(o[1]||'—')}</small></span></div>`}).join('')}</div>`;
   },
   pregame(){
@@ -3001,8 +3082,16 @@ const screens={
     ${prom.length?`<div class="card"><h2>Promises you made</h2>${prom.map(n=>`<div class="li">${face(P(n))}<span class="nm">${pl(n)}<small>Playing time: ${G.played[n]||0} of ${G.promise[n]} games so far this series${(G.played[n]||0)>=G.promise[n]?' · kept':''}</small></span></div>`).join('')}</div>`:''}
     <div class="card"><h2>What has been happening</h2>${(G.dyn||[]).length?G.dyn.slice(0,12).map(d=>`<div class="li"><span class="nm">${esc(d.t)}<small>${d.y}, week ${d.w}</small></span></div>`).join(''):'<span class="mute">Quiet so far. Replace a captain, release a leader or break a promise and this is where it shows up.</span>'}</div>`;
   },
-  dyn(){ const V=[['dyn','Overview'],['hier','Squad hierarchy'],['grp','Social groups'],['pers','Personalities']], v=V.some(x=>x[0]===dynView)?dynView:'dyn';
+  dyn(){ const V=[['dyn','Overview'],['chem','Chemistry'],['hier','Squad hierarchy'],['grp','Social groups'],['pers','Personalities']], v=V.some(x=>x[0]===dynView)?dynView:'dyn';
     return `<div class="card row"><div class="seg sm">${V.map(([k,l])=>`<button data-a="dynview" data-p="${k}" class="${v===k?'on':''}"><b>${l}</b></button>`).join('')}</div></div>${v==='dyn'?screens.dynOverview():screens[v]()}`; },
+  chem(){ const r=G.teams[G.me], sh=chemSheet(), cs=chemScore(G.me), rl=rhythmLine(sh), all=chemPairs(r).sort((x,y)=>y.l.v-x.l.v), grn=all.filter(p=>p.k==='green'), yel=all.filter(p=>p.k==='yellow'), red=all.filter(p=>p.k==='red').reverse();
+    const row=p=>{ const w=compat(p.a,p.b).why.slice(0,2).map(x=>x[1]).join(' · '); return `<div class="li"><span class="faces">${face(P(p.a))}${face(P(p.b))}</span><span class="nm">${pl(p.a)} &amp; ${pl(p.b)}<small>${p.l.v>0?'+':''}${Math.round(p.l.v)} · ${p.l.n} game${p.l.n===1?'':'s'} together${w?' · '+esc(w):''}</small></span></div>`; };
+    const sec=(t,k,list,txt)=>`<div class="card"><h2><i class="cdot" style="background:${KC[k]}"></i>${t} <span class="mute">(${list.length})</span></h2><p class="mute">${txt}</p>${list.length?list.slice(0,8).map(row).join(''):'<p class="mute">None right now.</p>'}</div>`;
+    return `<div class="card"><h2>Team chemistry</h2><div class="grs"><div class="gr"><span>Chemistry</span><i class="pbar"><b style="width:${cs}%" class="${cs<45?'lo':cs<60?'mid':'hi'}"></b></i><em>${Math.round(cs)}</em><small>${chemWord(cs)}: how well the whole roster gets on. It feeds the team's cohesion and every swing.</small></div>
+      <div class="gr"><span>Rhythm</span><i class="pbar"><b style="width:${rl.r}%" class="${rl.r<50?'lo':rl.r<70?'mid':'hi'}"></b></i><em>${Math.round(rl.r)}</em><small>${rhyWord(rl.r)}: ${rl.txt}</small></div></div>
+      <p class="mute">Links grow when players take the field together, win together and share the same crowd, outlook and history. Clashing temperaments, grudges and rivals pull them apart. The game engine gives a small boost to hitters surrounded by strong links, and to pitchers whose outfielders trust them, and a small penalty for bad blood.</p></div>
+    <div class="card"><h2>Game 1 on the field</h2>${chemMap(sh)}${chemLegend()}</div>`
+    +sec('Strong chemistry','green',grn,'They have played enough together to back each other up.')+sec('Budding','yellow',yel,'Promising, but not proven yet. Keep them in the same lineup.')+sec('Bad blood','red',red,'These two drag each other down. Separate them in the order, or find out why.'); },
   hier(){
     const r=[...G.teams[G.me]].sort(by(infl)), c=G.cfg[G.me];
     const row=n=>`<div class="li">${face(P(n))}<span class="nm">${pl(n)}${role(n)?` <span class="tag">${role(n)==='Captain'?'C':'CC'}</span>`:''}<small>${GROUPS[grpOf(n)][0]} · Leadership ${personality(n).lead} · ${P(n).yrs} yr${P(n).yrs===1?'':'s'} in the league · ${moodWord(mor(n))}</small></span><i class="pbar sm"><b style="width:${clamp(infl(n)/70*100,0,100)}%"></b></i></div>`;
@@ -3136,7 +3225,7 @@ document.addEventListener('click',e=>{
   if(a==='lbpost'){ lbPost=p==='1'; return render(); }
   if(a==='ppost'){ pPost=p==='1'; return render(); }
   if(a==='clearair') return clearAir(p);
-  if(a==='dynview'){ dynView=p; return render(); }
+  if(a==='dynview'){ dynView=p; if(b.dataset.go){ tab=b.dataset.go; pre=null; } return render(); }
   if(a==='bond'){ if(G.bonded||G.champ||G.offseason) return; G.bonded=true; G.bond=G.bond||{}; G.bond[G.me]=Math.min(40,(G.bond[G.me]||0)+(p==='dinner'?14:11));
     G.teams[G.me].forEach(n=>{ const g=grpOf(n); bump(n,(p==='dinner'?(g==='social'||g==='fresh'?4:2):(g==='old'||g==='grind'?4:2)+(personality(n).prof>=12?1:0))+(p==='dinner'&&hasQ(n,'clown')?2:0)+(p==='community'&&hasQ(n,'hothead')?2:0)); if(p==='community'&&has(n,'loyal')) G.rel[n]=clamp(rel(n)+2,0,100); });
     note=p==='dinner'?'The team dinner went well. The room is a little closer.':'The community day got everyone out of the clubhouse and thinking about something else.'; dlog(note); save(); return render(); }
