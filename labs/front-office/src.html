@@ -306,6 +306,10 @@ function rebuildFielding(g){
       for(const n in s.fbox){ const x=set[n]; if(!x) continue; x.tc=(x.tc||0)+s.fbox[n].tc; x.e=(x.e||0)+s.fbox[n].e; } }); });
   g.fld=2;
 }
+const FK=['tc','pu','a','dp','e'];
+const glv=(side,n)=>{ const f=side.fbox||(side.fbox={}); return f[n]||(f[n]={tc:0,pu:0,a:0,dp:0,e:0}); };
+function fillFielding(g){ const rows=[...Object.values(g.stats||{}),...Object.values(g.pst||{}),...Object.values(g.log_||{}).flat(),...Object.values(g.plog_||{}).flat()];
+  rows.forEach(x=>{ if(x.tc!=null&&x.pu==null){ x.pu=x.tc-(x.e||0); x.a=0; x.dp=0; } }); }
 function load(){try{const g=JSON.parse(localStorage.getItem(slotKey())); if(g){ for(const n in g.players){ const d=DATA.players[n]||DATA.old[n]; g.players[n].ph=d?d.ph:''; if(d) Object.assign(g.players[n],{hist:d.hist,arm:d.arm,pers:d.pers,why:d.why,home:d.home}); if(g.players[n].learned) g.players[n].arm=true; }
     g.role=g.role||{}; g.sw=g.sw||{}; g.nego=g.nego||{}; g.batted=g.batted||{}; g.started=g.started||{}; g.games=g.games||0; g.res=g.res||[];
     const gone=Object.keys(g.players).filter(n=>!DATA.players[n]&&!DATA.old[n]);   // retired since this franchise began
@@ -313,7 +317,7 @@ function load(){try{const g=JSON.parse(localStorage.getItem(slotKey())); if(g){ 
       for(const t in g.teams){ g.teams[t]=g.teams[t].filter(n=>g.players[n]); const c=g.cfg[t]; for(const k of ['lineup','rot','bp','dc']) if(c[k]) c[k]=c[k].filter(n=>g.players[n]); }
       g.news.unshift(mine.length?`${mine.join(', ')} retired and left your roster.`:'Players who have not played since 2022 have retired.'); g.offers=[]; }
     g.reason=g.reason||{}; g.broke=g.broke||{};
-    for(const t in g.cfg){ const c=g.cfg[t]; if(!c.bp){ c.bp=c.rot.slice(3); c.rot=c.rot.slice(0,3); } if(!c.games) c.games=c.g3==='third'?[0,1,2]:[0,1,0]; } if(g.fld!==2) rebuildFielding(g); newRoles(g); } return g}catch(e){return null}}
+    for(const t in g.cfg){ const c=g.cfg[t]; if(!c.bp){ c.bp=c.rot.slice(3); c.rot=c.rot.slice(0,3); } if(!c.games) c.games=c.g3==='third'?[0,1,2]:[0,1,0]; } if(g.fld!==2) rebuildFielding(g); fillFielding(g); newRoles(g); } return g}catch(e){return null}}
 
 /* ================= ratings (out of 100, 65 is league average) ================= */
 const woba=r=>.7*r.bb+.9*r.b1+1.2*r.b2+1.6*r.b3+2*r.hr, pwoba=r=>.7*r.bb+.95*r.h+2*r.hr;
@@ -567,7 +571,7 @@ function* gameSim(away,home,gameNo,x){
         let glove=null;
         if(res==='out'||res==='e'){ const men=[def.of[0],def.of[1],def.p].filter(Boolean), wt=men.map((n,i)=>(n===def.p?.3:.35)*(res==='e'?Math.max(.01,1.02-P(n).f):1));
           let r=rnd()*wt.reduce((a,b)=>a+b,0), who=men[0]; for(let i=0;i<men.length;i++){ if((r-=wt[i])<=0){ who=men[i]; break; } }
-          const f=(def.fbox=def.fbox||{}), x=f[who]||(f[who]={tc:0,e:0}); x.tc++; if(res==='e') x.e++; glove=who; }
+          const x=glv(def,who); x.tc++; if(res==='e') x.e++; else x.pu++; glove=who; }
         const score=n=>{ scored.push(n); (off.box[n]||(off.box[n]=blankB())).r++; };
         const walk=()=>{ if(g.b[0]){ if(g.b[1]){ if(g.b[2]) score(g.b[2]); g.b[2]=g.b[1]; } g.b[1]=g.b[0]; } g.b[0]=bn; };
         const advance=n=>{ const nb=[null,null,null]; for(let i=2;i>=0;i--) if(g.b[i]){ if(i+n>=3) score(g.b[i]); else nb[i+n]=g.b[i]; } if(n>=4) score(bn); else nb[n-1]=bn; g.b=nb; };
@@ -575,8 +579,8 @@ function* gameSim(away,home,gameNo,x){
         else{ s.ab++;
           if(res==='k'){ g.outs++; pb.outs++; s.k++; pb.pk++; txt=`${bn} strikes out.`; }
           else if(res==='out'){ rbi=false;
-            if(g.b[0]&&g.outs<2&&rnd()<CAL.dp){ dp=true; g.outs+=2; pb.outs+=2; g.b[0]=null; txt=`${bn} hits into a double play, started by ${glove}.`; }
-            else if(g.b[2]&&g.outs<2&&rnd()<CAL.sf){ res='sf'; rbi=true; g.outs++; pb.outs++; s.ab--; score(g.b[2]); g.b[2]=null; if(glove===def.p&&def.of[0]){ const f=def.fbox; if(!--f[glove].tc) delete f[glove]; glove=def.of[0]; (f[glove]||(f[glove]={tc:0,e:0})).tc++; } txt=`${bn} hits a sacrifice fly to ${glove}.`; }
+            if(g.b[0]&&g.outs<2&&rnd()<CAL.dp){ dp=true; g.outs+=2; pb.outs+=2; g.b[0]=null; txt=`${bn} hits into a double play, started by ${glove}.`; const by_=glv(def,glove), to=glove===def.p?def.of[0]:def.p; by_.dp++; if(to&&to!==glove){ const y=glv(def,to); by_.a++; by_.tc++; y.pu++; y.tc++; y.dp++; } else { by_.pu++; by_.tc++; } }
+            else if(g.b[2]&&g.outs<2&&rnd()<CAL.sf){ res='sf'; rbi=true; g.outs++; pb.outs++; s.ab--; score(g.b[2]); g.b[2]=null; if(glove===def.p&&def.of[0]){ const f=def.fbox; f[glove].pu--; if(!--f[glove].tc) delete f[glove]; glove=def.of[0]; const y=glv(def,glove); y.tc++; y.pu++; } txt=`${bn} hits a sacrifice fly to ${glove}.`; }
             else { g.outs++; pb.outs++; const hit=glove===def.p?['grounds out','lines out','pops out']:['flies out','lines out']; txt=`${bn} ${hit[rnd()*hit.length|0]} to ${glove}.`; } }
           else if(res==='e'){ rbi=false; def.e++; advance(1); txt=`${bn} reaches on an error by ${glove}.`; }
           else { const n={b1:1,b2:2,b3:3,hr:4}[res]; s.h++; pb.ha++; off.h++; if(n===2)s.d++; if(n===3)s.t++; if(n===4){s.hr++;pb.phr++;}
@@ -622,11 +626,11 @@ function record(g,post){
     g.sides.forEach((s,i)=>{G.rec[s.t].rf+=s.r; G.rec[s.t].ra+=g.sides[1-i].r;});
     g.sides.forEach(s=>{ for(const n in s.box){const x=st(n); if(s.box[n].pa) x.g++; for(const k in s.box[n]) x[k]+=s.box[n][k];}
       for(const n in s.pbox){const x=st(n),y=s.pbox[n]; x.gp++; x.outs+=y.outs; x.ha+=y.ha; x.er+=y.r; x.pbb+=y.pbb; x.pk+=y.pk; x.phr+=y.phr; } });
-    g.sides.forEach(s=>{ for(const n in s.fbox){ const x=st(n); x.tc=(x.tc||0)+s.fbox[n].tc; x.e=(x.e||0)+s.fbox[n].e; } });
+    g.sides.forEach(s=>{ for(const n in s.fbox){ const x=st(n); for(const k of FK) x[k]=(x[k]||0)+(s.fbox[n][k]||0); } });
     if(g.win){ st(g.win).w++; st(g.lose).l++; } if(g.save) st(g.save).sv++; }
   if(post){ g.sides.forEach(s=>{ for(const n in s.box){const x=pst(n); if(s.box[n].pa) x.g++; for(const k in s.box[n]) x[k]+=s.box[n][k];}
       for(const n in s.pbox){const x=pst(n),y=s.pbox[n]; x.gp++; x.outs+=y.outs; x.ha+=y.ha; x.er+=y.r; x.pbb+=y.pbb; x.pk+=y.pk; x.phr+=y.phr; } });
-    g.sides.forEach(s=>{ for(const n in s.fbox){ const x=pst(n); x.tc=(x.tc||0)+s.fbox[n].tc; x.e=(x.e||0)+s.fbox[n].e; } });
+    g.sides.forEach(s=>{ for(const n in s.fbox){ const x=pst(n); for(const k of FK) x[k]=(x[k]||0)+(s.fbox[n][k]||0); } });
     if(g.win){ pst(g.win).w++; pst(g.lose).l++; } if(g.save) pst(g.save).sv++; }
   gameStory(g,post);
   try{ chemUpdate(g,post); }catch(e){}
@@ -729,7 +733,10 @@ const roleRank=r=>r?ROLES[r][1]:0;
 function checkPromises(){ for(const n in G.promise){ if(!G.teams[G.me].includes(n)||G.out[n]) continue;
     if((G.played[n]||0)>=(+G.promise[n]||2)){ G.rel[n]=clamp(rel(n)+8,0,100); G.news.unshift(`${G.year}: you kept your word to ${n}.`); }
     else broke(n,'They did not get the playing time you promised.',18,18); } }
-function newSeries(){
+/* anyone still unsigned when a season opens stops holding out: they will take less until the next winter prices everyone again */
+const UNSIGNED=.7;
+function markDown(){ if(G.offseason||G.draft||G.discY===G.year) return; G.discY=G.year; G.disc={}; G.free.forEach(n=>{ G.disc[n]=1; G.sal[n]=Math.max(3,Math.round(market(P(n))*UNSIGNED)); }); }
+function newSeries(){ markDown();
   try{ syncInbox(); }catch(e){}
   checkPromises(); checkRoles(); grvTick(); quirkTick(); try{ chemSeries(); }catch(e){} G.bond=G.bond||{}; for(const t in G.bond) G.bond[t]=Math.max(0,G.bond[t]*.8-1); G.bonded=false; genRequests(); G.sw={}; G.batted={}; G.started={}; G.games=0; G.nego={}; G.promise={}; G.played={}; G.talked={}; G.talks=2; G.asked={}; G.reason={}; G.shop=null; G.shopped={};
   if(!G.po&&!G.offseason&&!G.draft&&G.day>0&&G.day<=DEADLINE) tidyLeague(false,1);
@@ -1422,7 +1429,7 @@ function teamLeadersPanel(){
   const obp=x=>x.pa?(x.h+x.bb)/x.pa:0, slg=x=>x.ab?(x.h+x.d+2*x.t+3*x.hr)/x.ab:0, arm=f=>x=>x.outs&&x.outs>=mo*.3?f(x):null;
   return card('Team hitting',[['AVG',rate(x=>x.h,x=>x.ab),pct],['OBP',rate(x=>x.h+x.bb,x=>x.pa),pct],['SLG',rate(slg,()=>1),pct],['OPS',rate(x=>obp(x)+slg(x),()=>1),pct],['HR',count('hr'),whole],['RBI',count('rbi'),whole],['Runs',count('r'),whole],['Hits',count('h'),whole],['Doubles',count('d'),whole],['Walks',count('bb'),whole]])
     +card('Team pitching',[['ERA',arm(era),dec,true,'outs'],['WHIP',arm(x=>((x.ha||0)+(x.pbb||0))*3/x.outs),dec,true,'outs'],['Strikeouts',count('pk'),whole],['Wins',count('w'),whole],['Saves',count('sv'),whole],['Innings',count('outs'),ip],['Appearances',count('gp'),whole]])
-    +card('Team fielding',[['FPCT',x=>x.tc&&x.tc>=mc*.35?(x.tc-(x.e||0))/x.tc:null,pct,false,'tc'],['Chances',count('tc'),whole],['Outs made',x=>x.tc?x.tc-(x.e||0):null,whole],['Errors',count('e'),whole]]);
+    +card('Team fielding',[['FPCT',x=>x.tc&&x.tc>=mc*.35?(x.tc-(x.e||0))/x.tc:null,pct,false,'tc'],['Total chances',count('tc'),whole],['Putouts',count('pu'),whole],['Assists',count('a'),whole],['Double plays',count('a'),whole],['Errors',count('e'),whole]]);
 }
 /* last season's team stats and where you ranked. 2027 is the first season a franchise plays, so before it that is the real 2026 */
 function teamNeeds(){
@@ -1563,6 +1570,27 @@ function evolveTraits(notes){ G.qx=G.qx||{}; G.clc=G.clc||{}; let said=0;
     if(x.add.length===0&&x.drop.length===0) delete G.qx[n];
     G.clc[n]=pts*.4; });
   G.emc={}; }
+/* a club keeping the same players never gets priced over the cap: raises give way first, then everyone takes a little less */
+const ROOM=CAP-12;
+function fitPayroll(t,old){ const r=G.teams[t], total=()=>r.reduce((a,n)=>a+cost(P(n)),0);
+  let over=total()-ROOM; if(over<=0) return;
+  const raises=r.reduce((a,n)=>a+Math.max(0,cost(P(n))-(old[n]??cost(P(n)))),0);
+  if(raises>0){ const k=Math.min(1,over/raises); r.forEach(n=>{ const up=cost(P(n))-(old[n]??cost(P(n))); if(up>0) G.sal[n]=Math.floor(cost(P(n))-up*k); }); }
+  const tot=total(); if(tot>ROOM) r.forEach(n=>G.sal[n]=Math.max(3,Math.floor(cost(P(n))*ROOM/tot))); }
+/* a few players leave every winter over a losing season, a flat clubhouse or teammates they cannot stand. Never many */
+function departures(notes,before){
+  const moodOf=t=>G.teams[t].reduce((a,n)=>a+mor(n),0)/Math.max(1,G.teams[t].length);
+  const pool=[]; Object.keys(G.teams).forEach(t=>{ const r=G.teams[t]; if(r.length<=MIN) return; const w=wpOf(t), tm=moodOf(t);
+    r.forEach(n=>{ if(tied(t,n)) return; const mates=r.filter(x=>x!==n);
+      const why=[[Math.max(0,.48-w)*3,`had enough of losing with the ${nick(t)}`],[Math.max(0,66-tm)/20+Math.max(0,60-mor(n))/20,`was not happy in the ${nick(t)} clubhouse`],[Math.max(0,-chemOf(n,mates))*3,`never clicked with his ${nick(t)} teammates`]].sort((a,b)=>b[0]-a[0]);
+      const sc=(why[0][0]+why[1][0]+why[2][0])*(has(n,'loyal')?.35:1)*(t===G.me&&rel(n)>=70?.5:1);
+      pool.push({t,n,sc,why:why[0][0]>0?why[0][1]:`wanted a change from the ${nick(t)}`}); }); });
+  let count=1+(rnd()<.6?1:0)+(rnd()<.25?1:0); const gone=new Set();
+  while(count-->0){ const open=pool.filter(q=>!gone.has(q.t)&&G.teams[q.t].length>MIN); if(!open.length) break;
+    const sum=open.reduce((a,q)=>a+q.sc*q.sc,0); let x=rnd()*sum, q=open.find(q=>(x-=q.sc*q.sc)<=0);
+    if(!sum||!q) q=[...open].sort((a,b)=>mor(a.n)-mor(b.n))[0];
+    gone.add(q.t); G.teams[q.t].splice(G.teams[q.t].indexOf(q.n),1); G.free.push(q.n); delete before[q.n]; notes.push(`${q.n} ${q.why} and is testing free agency.`); }
+}
 function offseason(){
   const notes=[]; snapOvr(); G.year++; G.broke={};
   const was={}; Object.keys(G.teams).forEach(t=>G.teams[t].forEach(n=>was[n]=t));
@@ -1576,7 +1604,10 @@ function offseason(){
       else if(t===G.me&&G.walk&&G.walk[n]&&!tied(t,n)&&list.length>MIN){ list.splice(list.indexOf(n),1); G.free.push(n); delete before[n]; notes.push(`${n} walked away from the ${t}, as promised. ${mind(n)}`); }
       else if(t&&mor(n)<35&&!tied(t,n)&&!has(n,'loyal')&&!(t===G.me&&rel(n)>=70)&&rnd()<.6&&list.length>MIN){ list.splice(list.indexOf(n),1); G.free.push(n); delete before[n]; notes.push(`${n} left the ${t}. ${t===G.me?mind(n):'They were unhappy there.'}`); }
     }); });
-  Object.values(G.players).forEach(p=>{ G.sal[p.n]=G.free.includes(p.n)?market(p):Math.round((G.sal[p.n]??market(p))*.35+market(p)*.65); });
+  departures(notes,before);
+  const paid={}; Object.values(G.players).forEach(p=>paid[p.n]=G.sal[p.n]??market(p));
+  Object.values(G.players).forEach(p=>{ G.sal[p.n]=G.free.includes(p.n)?market(p):Math.round((G.sal[p.n]??market(p))*.6+market(p)*.4); });
+  Object.keys(G.teams).forEach(t=>fitPayroll(t,paid));
   G.raised={};
   Object.keys(G.teams).forEach(t=>{ const stars=G.teams[t].filter(isStar).sort((a,b)=>ovr(b)-ovr(a)); stars.slice(2).forEach(n=>{ const c=G.cfg[t];
     if(n!==c.cap&&!has(n,'loyal')&&rnd()<.5&&G.teams[t].length>MIN){ G.teams[t].splice(G.teams[t].indexOf(n),1); G.free.push(n); delete before[n]; notes.push(`${n} left the ${t} to be the star somewhere else.`); }
@@ -2195,7 +2226,7 @@ const STAR=75, STAR_MAX=3, STAR_COST=[1,1.25,1.8,1.8];
 const isStar=n=>false, starsIn=list=>list.filter(isStar).length;
 const joining=(t,n)=>isStar(n)&&!G.teams[t].includes(n)?Math.min(3,starsIn(G.teams[t])):0;   // stars already there
 function asking(n){ const p=P(n); const t=G.rec?.[G.me], winning=t&&t.w+t.l?t.w/(t.w+t.l):.5;
-  return Math.max(3,Math.round(market(p)*STAR_COST[joining(G.me,n)]*(1.08-(rel(n)-50)*.002-(winning-.5)*.2+(mor(n)<45?.08:0)))); }
+  return Math.max(3,Math.round(market(p)*(G.disc?.[n]&&!G.offseason&&G.free.includes(n)?UNSIGNED:1)*STAR_COST[joining(G.me,n)]*(1.08-(rel(n)-50)*.002-(winning-.5)*.2+(mor(n)<45?.08:0)))); }
 /* each thing a player weighs, as a plus or minus, with what they would say about it */
 function factors(n,role,offer){
   const p=P(n), k=p.pers, cap=G.cfg[G.me].cap, f=[];
@@ -2711,8 +2742,8 @@ function profile(n){
   if(pTab==='ptx'){ const l=G.txn?.[n]||[]; return box('Transactions',l.length?`<div class="news">${l.map(x=>`<div><b>${esc(x.w)}</b> · ${esc(x.t)}</div>`).join('')}</div>`:'<p class="mute">No moves on record with this franchise yet. Trades, signings, releases, raises and honors will appear here.</p>'); }
   if(pTab==='pbat') return phaseSeg()+(pPost?box('Postseason batting',postTable(n,'bat')):box('Batting stats',seasonTable(n,'bat')));
   if(pTab==='ppit') return phaseSeg()+(pPost?box('Postseason pitching',postTable(n,'pit')):box('Pitching stats',seasonTable(n,'pit')));
-  if(pTab==='pfld'){ const f=reg.filter(r=>r.tc), a=total(f.map(r=>({...r,tc_:0}))), tc=f.reduce((s,r)=>s+r.tc,0), e=f.reduce((s,r)=>s+r.e,0), pct=(c,x_)=>c?((c-x_)/c).toFixed(3).replace(/^0/,''):'—';
-    return box('Fielding stats',f.length?table(['Season','Team','Chances','Errors','FPCT'],f.map(r=>tr([r.y,esc(r.tm),r.tc,r.e,pct(r.tc,r.e)])).concat(tr(['<b>Career</b>','',tc,e,pct(tc,e)]))):'<p class="mute">Nothing on record.</p>'); }
+  if(pTab==='pfld'){ const f=reg.concat(simRows(n)).filter(r=>r.tc), sum=k=>f.every(r=>r[k]!=null)?f.reduce((s,r)=>s+r[k],0):'—', tc=f.reduce((s,r)=>s+r.tc,0), e=f.reduce((s,r)=>s+r.e,0), pct=(c,x_)=>c?((c-x_)/c).toFixed(3).replace(/^0/,''):'—', v=x=>x??'—';
+    return box('Fielding stats',f.length?table(['Season','Team','TC','PO','A','DP','E','FPCT'],f.map(r=>tr([r.y,esc(r.tm),r.tc,v(r.pu),v(r.a),v(r.dp),r.e,pct(r.tc,r.e)])).concat(tr(['<b>Career</b>','',tc,sum('pu'),sum('a'),sum('dp'),e,pct(tc,e)])))+(f.some(r=>r.pu==null)?'<p class="mute">The real BWB record books keep only chances and errors.</p>':''):'<p class="mute">Nothing on record.</p>'); }
   const tools=`<h3>At the plate</h3>${[['con','Contact'],['pow','Power'],['eye','Eye']].map(([k,l])=>bar(l,rat[k](p))).join('')}
     <h3>On the mound</h3>${[['stf','Stuff'],['ctl','Control'],['sta','Stamina']].map(([k,l])=>mound(l,rat[k](p),p.arm)).join('')}${p.arm?'':'<p class="mute">Has barely pitched in BWB.</p>'}
     <h3>In the field</h3>${bar('Fielding',rat.fld(p))}`;
@@ -2882,14 +2913,14 @@ let lbPost=false, lbKind='bat', lbSort={bat:'ops',pit:'era',fld:'fp'}, lbDir={ba
 const LB={
   bat:[['Player',null],['Team',null],['G','g'],['PA','pa'],['AB','ab'],['H','h'],['2B','d'],['3B','t'],['HR','hr'],['RBI','rbi'],['R','r'],['BB','bb'],['K','k'],['TB','tb'],['AVG','avg'],['OBP','obp'],['SLG','slg'],['OPS','ops']],
   pit:[['Player',null],['Team',null],['G','gp'],['W','w'],['L','l'],['SV','sv'],['IP','outs'],['H','ha'],['ER','er'],['BB','pbb'],['K','pk'],['HR','phr'],['ERA','era'],['WHIP','whip'],['K/3','k3'],['W%','wp']],
-  fld:[['Player',null],['Team',null],['Rating','rt'],['Chances','tc'],['Errors','e'],['FPCT','fp']]};
+  fld:[['Player',null],['Team',null],['Rating','rt'],['TC','tc'],['PO','pu'],['A','a'],['DP','dp'],['E','e'],['FPCT','fp']]};
 let tsYear=null, lbOver=null;   // the stats tables can look back at an earlier season
 const LS=()=>lbOver||(lbPost?(G.pst||{}):G.stats);
 const lbVal=(kind,n,k)=>{ const x=LS()[n]||{};
   if(kind==='bat'){ const tb=x.tb??(x.h+x.d+2*x.t+3*x.hr), ob=x.pa?(x.h+x.bb)/x.pa:0, sl=x.ab?tb/x.ab:0; return ({tb,avg:x.ab?x.h/x.ab:0,obp:ob,slg:sl,ops:x.tb==null?ops(x):ob+sl})[k]??x[k]; }
   if(kind==='pit'){ return ({era:x.outs?era(x):99,whip:x.outs?(x.ha+x.pbb)*3/x.outs:99,k3:x.outs?x.pk*9/x.outs:0,wp:x.w+x.l?x.w/(x.w+x.l):-1})[k]??x[k]; }
   const tc=x.tc||0, e=x.e||0;
-  return ({rt:rat.fld(P(n)),tc,e,fp:tc?(tc-e)/tc:0})[k]; };
+  return ({rt:rat.fld(P(n)),tc,pu:x.pu,a:x.a,dp:x.dp,e,fp:tc?(tc-e)/tc:0})[k]; };
 const lbFmt=(kind,n,k)=>{ const v=lbVal(kind,n,k);
   if(v==null||v!==v) return '<span class="mute">—</span>';   // the old record books do not keep every column
   if(kind==='bat') return ['avg','obp','slg'].includes(k)?avg(Math.round(v*1e6),1e6):k==='ops'?v.toFixed(3):v;
@@ -3544,8 +3575,8 @@ const screens={
   bat(){ lbKind='bat'; return leadersScreen(); },
   pit(){ lbKind='pit'; return leadersScreen(); },
   fld(){
-    const rows=Object.keys(G.players).map(n=>({n,tc:G.stats[n]?.tc||0,e:G.stats[n]?.e||0,t:teamOf(n)})).sort(by(x=>rat.fld(P(x.n))));
-    return `<div class="card"><h2>Fielding</h2><p class="mute">Ratings, with each player's ${G.year} fielding.</p>${table(['Player','Team','Rating','Chances','Errors','FPCT'],rows.map(x=>tr([who(x.n),x.t?M(x.t).nick:'<span class="mute">Free agent</span>',chip(rat.fld(P(x.n))),x.tc,x.e,x.tc?((x.tc-x.e)/x.tc).toFixed(3).replace(/^0/,''):'—'],x.t===G.me?'me':'')))}</div>`;
+    const rows=Object.keys(G.players).map(n=>({n,tc:G.stats[n]?.tc||0,pu:G.stats[n]?.pu||0,a:G.stats[n]?.a||0,dp:G.stats[n]?.dp||0,e:G.stats[n]?.e||0,t:teamOf(n)})).sort(by(x=>rat.fld(P(x.n))));
+    return `<div class="card"><h2>Fielding</h2><p class="mute">Ratings, with each player's ${G.year} fielding.</p>${table(['Player','Team','Rating','TC','PO','A','DP','E','FPCT'],rows.map(x=>tr([who(x.n),x.t?M(x.t).nick:'<span class="mute">Free agent</span>',chip(rat.fld(P(x.n))),x.tc,x.pu,x.a,x.dp,x.e,x.tc?((x.tc-x.e)/x.tc).toFixed(3).replace(/^0/,''):'—'],x.t===G.me?'me':'')))}</div>`;
   },
   news(){ return newsView(); },
   history(){

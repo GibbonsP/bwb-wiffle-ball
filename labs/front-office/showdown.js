@@ -155,7 +155,9 @@ const FEATURES=[
   ['absences','Absences','Players sometimes miss a series, and you can try to talk them into coming.'],
   ['offers','Trade offers','Other clubs come to you with offers during the season.']];
 /* pitching comes straight from each player's recent seasons. Franchises saved while unproven arms were marked down get their numbers back */
-function salFix(){ if(G&&G.players&&G.salv!==2){ for(const n in G.players) G.sal[n]=market(G.players[n]); G.salv=2; save(); } }
+function salFix(){ if(G&&G.players&&G.salv!==2){ for(const n in G.players) G.sal[n]=market(G.players[n]); G.salv=2; save(); }
+  /* a franchise already priced over the cap by last winter's raises is brought back under it */
+  if(G&&G.players&&G.offseason&&G.salv!==3){ if(payroll(G.me)>CAP) fitPayroll(G.me,{}); G.salv=3; save(); } }
 function fixSave(){ if(G&&G.players){ let fixed=false; for(const n in G.players){ const p=G.players[n]; if(!p.wild) continue;
     const src=(G.sw&&G.sw.yr&&DATA.hp[n+'|'+G.sw.yr])||DATA.players[n]||DATA.old[n];
     if(src&&src.p){ p.p={...src.p}; if(p.base) p.base.p={...src.p}; }
