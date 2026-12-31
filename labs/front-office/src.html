@@ -15,7 +15,7 @@
 .when{font:600 12px/1.6 Barlow,sans-serif;text-transform:uppercase;text-align:right}
 .top input{background:#17181b;border:1px solid #000;border-radius:5px;color:var(--ink);padding:6px 10px;font:inherit;width:190px;margin-left:14px}
 .sp{flex:1}
-.head{display:flex;gap:22px;align-items:center;padding:12px 16px;flex-wrap:wrap}.head>div{min-width:0;max-width:100%}@media(max-width:600px){.head select{font-size:24px}}
+.head{display:flex;gap:22px;align-items:center;padding:12px 16px;flex-wrap:wrap}.head>div{min-width:0;max-width:100%}@media(max-width:600px){.head{flex-wrap:nowrap;gap:12px}.head>img{width:60px;height:60px;flex:none}.head select{font-size:20px}.dash .card h2 button.more{white-space:nowrap}}
 .head>img{width:96px;height:96px;object-fit:contain}
 .head select{appearance:none;background:none;border:0;padding:0 22px 0 0;font:800 32px/1.1 var(--disp);text-transform:uppercase;max-width:100%;background-image:linear-gradient(45deg,transparent 50%,#999 50%),linear-gradient(135deg,#999 50%,transparent 50%);background-position:right 8px center,right 2px center;background-size:6px 6px;background-repeat:no-repeat}
 .head option{background:#222}.head .sum{font:700 14px Barlow,sans-serif}
@@ -29,7 +29,8 @@ nav div:first-child{background:var(--tm);color:var(--t1)}nav div+div{background:
 nav button{border:1px solid transparent;background:none;color:inherit;border-radius:3px;padding:5px 16px;font:700 15px var(--disp);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;flex:none}
 nav button:hover:not(:disabled){border-color:currentColor}nav button.on{border-color:currentColor}
 main{margin:0 auto;padding:14px 16px 40px;max-width:1500px}
-.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:start}
+tr.cut td{border-bottom:2px dashed var(--mute)}
 .dash>*{margin:0!important;min-width:0}.w12{grid-column:span 12}.w4{grid-column:span 4}.stack{display:flex;flex-direction:column;gap:14px}.stack .card{margin:0}
 .dash .card h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .more{border:0;background:none;padding:0;font:600 12px Barlow,sans-serif;text-transform:none;letter-spacing:0;color:var(--mute)}
@@ -123,6 +124,7 @@ details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>s
 .ph{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
 /* player cards */
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}.mg .m{grid-template-columns:40px 1fr 24px!important;gap:6px;letter-spacing:.02em;font-size:12px}.mg .m.yo{grid-template-columns:40px 1fr 64px!important}.pc .acts{padding:6px 12px!important}.pc .acts label{display:flex;gap:6px;align-items:center;flex:1 1 150px;min-width:0}.pc .acts select{flex:1;min-width:0;font-size:12.5px}.mg .m span{font-size:12px}.why{font-size:12.5px;line-height:1.35;margin:2px 0 4px}
 .pc{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px #1018280f,0 4px 16px #10182808;display:flex;flex-direction:column}
 .pc .top{display:flex;gap:12px;align-items:center;padding:12px;background:color-mix(in srgb,var(--tm) 28%,var(--card))}
 .pc.bench .top{background:var(--soft)}
@@ -141,6 +143,8 @@ details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>s
 .emo{font:700 11px var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:#8884;white-space:nowrap}.e-fired{background:#e8782a;color:#fff}.e-composed{background:#3b7bd4;color:#fff}.e-anxious{background:#d9b100;color:#111}.e-complacent{background:#8a5bc7;color:#fff}.e-frustrated{background:#c4262e;color:#fff}
 .talk button.on{background:var(--tm)!important;border-color:var(--tm)!important;color:#fff!important}
 .cohbig{display:flex;align-items:baseline;gap:12px}.cohbig b{font:800 56px var(--disp);color:var(--tm);line-height:1}.cohbig span{font:700 22px var(--disp);text-transform:uppercase}
+.tg{display:flex;flex-wrap:wrap;gap:3px;max-width:480px;white-space:normal;margin-top:3px}
+.gg{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}@media(max-width:760px){.gg{grid-template-columns:1fr}}.seg.sm button{flex:0 0 auto;padding:6px 14px}.seg.sm button b{font-size:14px}
 .gr{display:grid;grid-template-columns:140px 1fr 36px;gap:4px 10px;align-items:center;margin:8px 0}.gr small{grid-column:2/4;color:var(--mute);font-size:12px}.gr em{font-style:normal;font-weight:700;text-align:right}
 .pbar{display:block;height:9px;border-radius:5px;background:var(--line);overflow:hidden;min-width:60px}.pbar b{display:block;height:100%;background:var(--tm)}.pbar b.lo{background:#c4262e}.pbar b.mid{background:#d9a441}.pbar b.hi{background:#2f9e5b}.pbar.sm{width:90px;flex:none}
 .acts button{flex:1 1 200px;text-align:left}.acts button small{display:block;font-weight:400;opacity:.8}.gmn input{flex:1;min-width:180px;max-width:320px}
@@ -1475,6 +1479,14 @@ function pitchHTML(){
   return `<div id="pitchlog" class="pitchlog"><div class="pl-h">${esc(pitchView.bn)} vs ${esc(pitchView.pn)}</div><div class="pl-c">${c.b}-${c.s}</div><div class="pl-l">${l.map((p,i)=>`<span class="${p.fin?'fin':''}"><i>${i+1}</i>${esc(p.t)}</span>`).join('')||'<span class="mute">Waiting for the first pitch.</span>'}</div></div>`;
 }
 const drawPitch=()=>{ const e=document.getElementById('pitchlog'); if(e) e.outerHTML=pitchHTML(); };
+/* every pitch is seen leaving the mound and reaching the plate; fouls glance off toward the stands */
+async function throwPitch(p,mode){
+  if(!$('#ball')||matchMedia('(prefers-reduced-motion:reduce)').matches||p.t==='Intentional ball') return;
+  const ms=(mode==='none'?170:280)/speed, ball=/^(Ball|Intentional)/.test(p.t), side=rnd()<.5?-1:1;
+  const to=ball?[HOME[0]+side*(16+rnd()*14),HOME[1]-4+(rnd()<.5?-10:6)]:[HOME[0]+(rnd()-.5)*10,HOME[1]-4-rnd()*4];
+  await fly(MOUND,to,ms,4);
+  if(p.t==='Foul ball') await fly(to,[HOME[0]+side*(50+rnd()*40),HOME[1]+10+rnd()*20],ms*.8,18);
+  const b=$('#ball'); if(b) b.setAttribute('opacity',0); }
 async function showPitches(seq,mode){
   for(let i=0;i<seq.length;i++){
     if(i&&mode!=='none'&&!revealAll){
@@ -1483,6 +1495,7 @@ async function showPitches(seq,mode){
       pitchGo=null; skipAnim=watching?skipAnim:false;
     }
     pitchView.list.push(seq[i]); drawPitch();
+    if(!seq[i].fin) await throwPitch(seq[i],mode);
   }
   if(mode!=='none'&&!revealAll) await nap(watching?450/speed:250);
 }
@@ -1528,7 +1541,7 @@ const tr=(cells,cls='')=>`<tr class="${cls}">${cells.map(c=>`<td>${c}</td>`).joi
 const colors=(x,y)=>`style="--a:${M(x).c[0]};--b:${M(y).c[0]}"`;
 const side=(t,sub)=>`<div class="side">${logo(t,'')}<b>${esc(M(t).nick)}</b><span>${sub}</span></div>`;
 const wl=t=>`${G.rec[t].w}-${G.rec[t].l}`;
-const standTables=()=>{ const cm=clinchMap(); return `<h2>Standings</h2>`+table(['Team','W','L','RF','RA'],standings().map((t,i)=>{const r=G.rec[t];return tr([tname(t)+(cm[t]?` <b class="cl ${cm[t]}" title="${{z:'Clinched the top seed',x:'Clinched a postseason berth',e:'Eliminated'}[cm[t]]}">${cm[t]}</b>`:'')+(i===3?' <span class="tag">Playoff line</span>':''),r.w,r.l,r.rf,r.ra],t===G.me?'me':'')}))+`<p class="mute legend"><b class="cl z">z</b> clinched the top seed · <b class="cl x">x</b> clinched a postseason berth · <b class="cl e">e</b> eliminated</p>`; };
+const standTables=()=>{ const cm=clinchMap(); return `<h2>Standings</h2>`+table(['Team','W','L','RF','RA'],standings().map((t,i)=>{const r=G.rec[t];return tr([logo(t)+esc(M(t).nick)+(cm[t]?` <b class="cl ${cm[t]}" title="${{z:'Clinched the top seed',x:'Clinched a postseason berth',e:'Eliminated'}[cm[t]]}">${cm[t]}</b>`:''),r.w,r.l,r.rf,r.ra],(t===G.me?'me ':'')+(i===3?'cut':''))}))+`<p class="mute legend">Top four make the postseason (dashed line). <b class="cl z">z</b> clinched the top seed · <b class="cl x">x</b> clinched a postseason berth · <b class="cl e">e</b> eliminated</p>`; };
 const line=(sides)=>{const n=Math.max(3,...sides.map(s=>s.line.length)); return table(['',...Array.from({length:n},(_,i)=>i+1),'R','H','E'],sides.map(s=>tr([tname(s.t),...Array.from({length:n},(_,i)=>s.line[i]??'—'),`<b>${s.r}</b>`,s.h,s.e],s.t===G.me?'me':'')));};
 const plays=(log,rev)=>{const l=rev?[...log].reverse():log; return `<div class="plays">${l.map(p=>`<div class="${p.c}">${esc(p.t)}</div>`).join('')}</div>`;};
 /* today's games around the league: watch one, or sim it to see the result */
@@ -1711,7 +1724,7 @@ function chrome(){
     <span class="sp"></span>${upcoming()}
     ${live?'':`<div class="go">${x?`<button class="play" data-a="live" title="Manage this game" aria-label="Manage this game">▶</button>`:''}<button class="cont" data-a="${act==='draft'?'noop':act}" data-n="1">Continue ›<small>${esc(what)}${x&&G.teams[G.me].some(n=>G.out[n]&&!G.asked?.[n])?` · ${G.teams[G.me].filter(n=>G.out[n]).length} out, ask them below`:''}</small></button></div>`}</div>
   ${tab==='player'?`<nav><div>${PTABS.map(([k,l])=>`<button data-a="ptab" data-p="${k}" class="${pTab===k?'on':''}">${l}</button>`).join('')}</div><div>${playerActions(viewing)}</div></nav>`:G.draft||live?'':`<nav><div>${MENU.map(([l,subs])=>`<button data-a="tab" data-p="${subs[0][0]}" class="${group&&group[0]===l?'on':''}">${l}</button>`).join('')}</div>
-    <div>${(group||MENU[0])[1].map(([k,l])=>`<button data-a="tab" data-p="${k}" class="${t===k?'on':''}">${l}</button>`).join('')}</div></nav>`}`;
+    ${(group||MENU[0])[1].length>1?`<div>${(group||MENU[0])[1].map(([k,l])=>`<button data-a="tab" data-p="${k}" class="${t===k?'on':''}">${l}</button>`).join('')}</div>`:''}</nav>`}`;
 }
 
 let month=null;
@@ -1861,13 +1874,13 @@ function lineupPanel(){
   const sheet=gameSheet(G.me,myGame()?.no||0), c=G.cfg[G.me], of_=autoOF(G.me,sheet.order[0]);
   const row=(n,i,x)=>`<div class="li"><span class="num">${i}</span>${face(P(n))}<span class="nm">${pl(n)}<small>${x}</small></span></div>`;
   return panel('Lineup',sheet.lu.map((n,i)=>row(n,i+1,quick(n,'bat'))).join('')
-    +`<h3>Rotation</h3>${c.rot.map((n,i)=>row(n,['SP','No.2','No.3'][i],`${G.out[n]?'Out this series · ':''}${quick(n,'pit')}`)).join('')}
+    +`<h3>Rotation</h3>${c.rot.map((n,i)=>row(n,['#1','#2','#3'][i],`${G.out[n]?'Out this series · ':''}${quick(n,'pit')}`)).join('')}
     <h3>In the field</h3><p>Pitcher: ${pl(sheet.order[0])}<br>Left: ${of_[0]?pl(of_[0]):'—'} · Right: ${of_[1]?pl(of_[1]):'—'}</p>`,['lineup','Edit'],4);
 }
 function moralePanel(){
   const r=[...G.teams[G.me]].sort((a,b)=>mor(a)-mor(b));
-  return panel('Morale report',`<p>Team average ${mood0()}</p>${r.map(n=>{const v=Math.round(mor(n));return `<div class="mrow"><span class="nm">${pl(n)}</span><i><b class="${v<45?'low':v<65?'mid2':''}" style="width:${v}%"></b></i>${mood(n)}<small>${mind(n)} · you: ${relWord(rel(n))}</small></div>`}).join('')}
-    <p>Dressing room: <b>${cohWord(cohesion(G.me))} ${cohesion(G.me)}</b> <button class="link" data-a="tab" data-p="dyn">Dynamics ›</button></p><p><button data-a="meet" ${G.meeting||G.champ?'disabled':''}>Hold a team meeting</button> <span class="mute">Once a week.</span></p>`,['roster','Talk to players'],4);
+  return panel('Morale report',`<p>Team average ${mood0()} <span class="mute">· lowest ${Math.min(5,r.length)} shown</span></p>${r.slice(0,5).map(n=>{const v=Math.round(mor(n));return `<div class="mrow"><span class="nm">${pl(n)}</span><i><b class="${v<45?'low':v<65?'mid2':''}" style="width:${v}%"></b></i>${mood(n)}<small>${mind(n)} · you: ${relWord(rel(n))}</small></div>`}).join('')}
+    <p>Dressing room: <b>${cohWord(cohesion(G.me))} ${cohesion(G.me)}</b> <button class="link" data-a="tab" data-p="dyn">Dynamics ›</button></p><p><button data-a="meet" ${G.meeting||G.champ?'disabled':''}>Hold a team meeting</button> <span class="mute">Once a series.</span></p>`,['roster','Talk to players'],4);
 }
 /* what a scout would say about one of your players, read off the ratings and recent form */
 function scoutLine(n){
@@ -1907,12 +1920,14 @@ const screens={
     const missing=gone.length?`<div class="card"><h2>Missing this series</h2>${gone.map(n=>{const tried=G.asked?.[n]; return `<div class="li" style="flex-wrap:wrap">${face(P(n))}<span class="nm">${pl(n)}<small>Why: ${esc(excuse(n))} · commitment ${commit(n)} · you: ${relWord(rel(n))}${tried?' · already asked this series':''}</small></span><span class="row">${Object.entries(ASKS).map(([k,[l]])=>`<button data-a="come" data-p="${esc(n)}" data-k="${k}" ${tried?'disabled':''}>${l} <small class="mute">${Math.round(comeChance(n,k)*100)}%</small></button>`).join('')}</span></div>`}).join('')}<p class="mute">One try per player each series.</p></div>`:'';
     const limit=overLimit()?`<div class="msg">Your roster has ${G.teams[G.me].length} players and the rulebook allows ${MAX}. Release or trade ${G.teams[G.me].length-MAX} before your first game.</div>`:'';
     const around=panel('League news',`<div class="news">${(G.wire||[]).slice(0,8).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Scores, signings and trades from every club appear here.</span>'}</div>`,['news','All news'],8);
-    const news=panel('Your club',`<div class="news">${G.news.slice(0,7).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Trades, signings and champions will show up here.</span>'}</div>`,['news','All news'],4);
+    const news=panel('Your club',`<div class="news">${G.news.filter(s=>!/wants a word with you|^\d+: missing for you/.test(s)).slice(0,7).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Trades, signings and champions will show up here.</span>'}</div>`,['news','All news'],4);
     const race=raceAlerts(), raceCard=race.length?`<div class="w12"><section class="card alert"><h2>⚠ Playoff race</h2>${race.map(([k,t])=>`<p class="al ${k}">${esc(t)}</p>`).join('')}<p><button data-a="tab" data-p="standings">Standings ›</button></p></section></div>`:'';
     return `${limit}<div class="dash">${reqCard()}${raceCard}${nextPanel()}${matchupPanel()}${slateGames().some(g=>[g.a,g.h].includes(G.me))?'':`<div class="w12">${slateCard()}</div>`}${missing?`<div class="w12">${missing}</div>`:''}${offers?`<div class="w12">${offers}</div>`:''}
-      ${colPanel()}${news}${panel('Standings',standTables().replace('<h2>Standings</h2>',''),['teamstats','Team stats'],4)}${leadersPanel()}
-      ${lineupPanel()}${moralePanel()}<div class="w4 stack">${panel('Front office',`<p>Payroll <b>${money(payroll(G.me))}</b> of ${money(CAP)}<br><span class="mute">Floor ${money(FLOOR)} · ${money(CAP-payroll(G.me))} of room</span></p><p>Roster ${G.teams[G.me].length} of ${MAX} · Stars ${starsIn(G.teams[G.me])} of ${STAR_MAX}<br>${G.history.filter(h=>h.won).length} titles</p><p class="row"><button data-a="tab" data-p="trade">Trade</button><button data-a="tab" data-p="free">Free agents</button><button data-a="tab" data-p="style">Strategy</button></p>`,null,12)}${panel('Captains',`<div class="li">${face(P(G.cfg[G.me].cap))}<span class="nm">${pl(G.cfg[G.me].cap)}<small>Captain</small></span></div><div class="li">${face(P(G.cfg[G.me].co))}<span class="nm">${pl(G.cfg[G.me].co)}<small>Co-captain</small></span></div>`,['roster','Change'],12)}</div>
-      ${scoutPanel()}<div class="w12">${boxCard(8)}</div></div>`;
+      ${colPanel()}${news}
+      <div class="w4 stack">${panel('Standings',standTables().replace('<h2>Standings</h2>',''),['teamstats','Team stats'],4)}${leadersPanel()}${panel('Front office',`<p>Payroll <b>${money(payroll(G.me))}</b> of ${money(CAP)}<br><span class="mute">Floor ${money(FLOOR)} · ${money(CAP-payroll(G.me))} of room</span></p><p>Roster ${G.teams[G.me].length} of ${MAX} · Stars ${starsIn(G.teams[G.me])} of ${STAR_MAX}<br>${G.history.filter(h=>h.won).length} titles</p><p class="row"><button data-a="tab" data-p="trade">Trade</button><button data-a="tab" data-p="free">Free agents</button><button data-a="tab" data-p="style">Strategy</button></p>`,null,12)}</div>
+      <div class="w4 stack">${moralePanel()}${panel('Captains',`<div class="li">${face(P(G.cfg[G.me].cap))}<span class="nm">${pl(G.cfg[G.me].cap)}<small>Captain</small></span></div><div class="li">${face(P(G.cfg[G.me].co))}<span class="nm">${pl(G.cfg[G.me].co)}<small>Co-captain</small></span></div>`,['roster','Change'],12)}</div>
+      <div class="w4 stack">${lineupPanel()}</div>
+      <div class="w12">${boxCard(4)}</div></div>`;
   },
   live(){
     if(!live) return screens.home();
@@ -1984,15 +1999,15 @@ const screens={
     const r=G.teams[G.me], c=G.cfg[G.me];
     const meter=(l,v)=>`<div class="m">${l}<i><b style="width:${v}%"></b></i><span>${v}</span></div>`;
     const btn=(a,n,label,off,on)=>`<button data-a="${a}" data-p="${esc(n)}" ${off?'disabled':''} class="${on?'on':''}">${label}</button>`;
-    return `<div class="card"><h2>Roster · payroll ${money(payroll(G.me))} · floor ${money(FLOOR)} · cap ${money(CAP)} · ${G.talks} talks left this series</h2><div class="mute">Ratings are out of 100; 65 is league average. Commitment comes from games played in past seasons; morale and your relationship nudge it, and it decides how often someone misses a series. ${payroll(G.me)<FLOOR?`<b>You are under the floor. Sign players or give raises before next season.</b> `:''}A raise adds $2K and lifts mood; underpaid players sour. Salaries reset each offseason toward market value. One talk per player each series. A good relationship keeps players happy, patient on the bench and around in the offseason. A captain softens bad stretches.</div></div>
+    return `<div class="card"><h2>Roster · payroll ${money(payroll(G.me))} · floor ${money(FLOOR)} · cap ${money(CAP)} · ${G.talks} talks left this series</h2><div class="mute">Ratings are out of 100 (65 is league average). ${payroll(G.me)<FLOOR?`<b>You are under the floor. Sign players or give raises before next season.</b> `:''}<details style="display:inline"><summary style="display:inline;cursor:pointer">How this works</summary> Commitment comes from games played in past seasons; morale and your relationship nudge it, and it decides how often someone misses a series. A raise adds $2K and lifts mood; underpaid players sour. Salaries reset each offseason toward market value. One talk per player each series. A good relationship keeps players happy and patient. A captain softens bad stretches.</details></div></div>
     <div class="players">${[...r].sort(by(ovr)).map(n=>{const p=P(n), x=G.stats[n], no=G.talks<1||G.talked[n];return `<div class="pc"><div class="top">${face(p)}<div class="nm">${pl(n)}<small>${role(n)?`<b>${role(n)}</b> · `:''}${money(cost(p))} (market ${money(market(p))}) · ${mood(n)}</small></div><div class="ovr">${rat.ovr(p)}<small>OVR</small></div></div>
-      <div class="meters"><div>${tags(n)}${traitTags(n)}</div><div><b>${TRAITS[p.pers][0]}</b> <span class="mute">· ${esc(p.why||'')}</span><br><i style="all:unset;font-style:italic">${esc(mind(n))}</i></div>${[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Stam','sta'],['Field','fld']].map(([l,k])=>meter(l,rat[k](p))).join('')}
-      <div class="m" style="grid-template-columns:44px 1fr 74px">Comm<i><b style="width:${commit(n)}%"></b></i><span>${commit(n)}</span></div>
-      <div class="m" style="grid-template-columns:44px 1fr 74px">You<i><b style="width:${rel(n)}%;background:#d9a441"></b></i><span>${relWord(rel(n))}</span></div>
+      <div class="meters"><div>${tags(n)}${traitTags(n)}</div><div class="why"><span class="mute">${esc(p.why||'')}</span> · <b>Wants:</b> ${ROLES[idealRole(n)][0].toLowerCase()} · <i style="all:unset;font-style:italic">${esc(mind(n))}</i></div><div class="mg">${[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Stam','sta'],['Field','fld']].map(([l,k])=>meter(l,rat[k](p))).join('')}
+      <div class="m">Comm<i><b style="width:${commit(n)}%"></b></i><span>${commit(n)}</span></div>
+      <div class="m yo" style="grid-column:span 2">You<i><b style="width:${rel(n)}%;background:#d9a441"></b></i><span>${relWord(rel(n))}</span></div></div>
       <small class="mute">${x&&x.pa?`${avg(x.h,x.ab)} AVG · ${x.hr} HR · ${x.rbi} RBI`:'No at-bats yet'}${x&&x.outs?` · ${era(x).toFixed(2)} ERA`:''}${G.promise[n]?' · you promised playing time':''}</small></div>
-      <div class="acts"><label class="mute" style="flex:1">Role <select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''}>${l}</option>`).join('')}</select><br><small>Wants: ${ROLES[idealRole(n)][0]}</small></label></div>
-      <div class="acts">${btn('chat',n,'Catch up',no)}${btn('praise',n,'Praise',no)}${btn('challenge',n,'Challenge',no)}${btn('promise',n,'Promise time',no)}${btn('talkmenu',n,'Talk…',no)}</div>
-      <div class="acts">${btn('raise',n,'Raise',payroll(G.me)+2>CAP)}${btn('shopone',n,'Shop',!tradeOpen())}${btn('cap',n,'Captain',false,c.cap===n)}${btn('co',n,'Co-captain',false,c.co===n)}${btn('rel',n,'Release',!signOpen()||r.length<=MIN)}</div></div>`}).join('')}</div>`;
+      <div class="acts"><label class="mute" style="flex:1">Role <select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''}>${l}</option>`).join('')}</select></label>${btn('talkmenu',n,'Talk…',no)}</div>
+      <div class="acts">${btn('chat',n,'Chat',no)}${btn('praise',n,'Praise',no)}${btn('challenge',n,'Challenge',no)}${btn('promise',n,'Promise',no)}</div>
+      <div class="acts">${btn('raise',n,'Raise',payroll(G.me)+2>CAP)}${btn('shopone',n,'Shop',!tradeOpen())}${btn('cap',n,'Captain',false,c.cap===n)}${btn('co',n,'Co-cap',false,c.co===n)}${btn('rel',n,'Release',!signOpen()||r.length<=MIN)}</div></div>`}).join('')}</div>`;
   },
   trade(){
     if(!tradeOpen()) return `<div class="card">${G.po||G.champ?'Rosters are frozen until the playoffs end.':`The trade deadline passed when week ${DEADLINE/3+1} began. Trading reopens in the offseason.`}</div>`;
@@ -2020,7 +2035,7 @@ const screens={
         ${bids.length?table(['Club','Offer',''],bids.map(([t,b])=>tr([esc(t),money(b),b>a.mine?'<b>ahead of you</b>':b===a.mine?'level':'behind you']))):'<p class="mute">Nobody else is bidding.</p>'}
         <p class="mute">${lead>a.mine?`The top rival offer is ${money(lead)}.`:'You hold the top bid.'} Interest in you: ${v>=1?'strong':v>=.85?'close':'cool'}. Bids can move when you raise.</p>
         <div class="row"><button class="pri" data-a="aucend" data-p="${esc(n)}" ${payroll(G.me)+a.mine>CAP||G.teams[G.me].length>=MAX?'disabled':''}>Close the bidding</button><button data-a="aucpull" data-p="${esc(n)}">Pull out</button></div></div>`; }).join(''); };
-    return `${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+traitTags(n),...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p))+(G.fa&&!G.fa.done?`<br><small>${suitors(n).length} rival club${suitors(n).length===1?'':'s'} in${suitors(n).length>1?' · bidding war':''}</small>`:''),(G.fa&&!G.fa.done?(G.fa.auc[n]?'<small>In talks</small>':`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled':''}>Weigh offers</button>`):`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`)])}))}</div>`;
+    return `${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+`<div class="tg">${traitTags(n)}</div>`,...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p))+(G.fa&&!G.fa.done?`<br><small>${suitors(n).length} rival club${suitors(n).length===1?'':'s'} in${suitors(n).length>1?' · bidding war':''}</small>`:''),(G.fa&&!G.fa.done?(G.fa.auc[n]?'<small>In talks</small>':`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled':''}>Weigh offers</button>`):`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`)])}))}</div>`;
   },
   schedule(){
     const tog=`<div class="card row"><div class="seg"><button data-a="schedview" data-p="mine" class="${schedView==='mine'?'on':''}"><b>My schedule</b></button><button data-a="schedview" data-p="league" class="${schedView==='league'?'on':''}"><b>Entire league</b></button></div></div>`;
@@ -2066,7 +2081,7 @@ const screens={
     const act=(k,l,d)=>`<button data-a="bond" data-p="${k}" ${bonded?'disabled':''}><b>${l}</b><small>${d}</small></button>`;
     return `<div class="card"><h2>Dressing room</h2><div class="cohbig"><b>${cp.total}</b><span>${w}</span></div>
       <p class="mute">Cohesion shapes how your players perform and how fast a problem spreads. It is built from everyone’s mood, how your leaders feel, whether your groups get along, grievances left open and recent team bonding.</p>
-      ${gauge('Team mood',cp.mood,'Average of every player')}${gauge('Leaders’ mood',cp.lead,'Captain, co-captain and the influential')}${gauge('Group harmony',cp.harm,'How far apart your social groups are')}${gauge('Team bonding',Math.min(100,cp.bond*2.5),'Fades each series')}<p>Momentum: <b>${momWord(streakOf(t))}</b>${streakOf(t)?` (${streakOf(t)>0?'won':'lost'} ${Math.abs(streakOf(t))} straight)`:''}. <span class="mute">Three straight wins start lifting everyone; three straight losses start souring the room, and it snowballs. ${Math.abs(snow(t))?`Right now it is worth <b>${snow(t)>0?'+':''}${(snow(t)*100).toFixed(1)}%</b> on every swing and pitch. `:''}The first win after a slump only lifts the room about 60% as much.</span></p>
+      <div class="gg">${gauge('Team mood',cp.mood,'Average of every player')}${gauge('Leaders’ mood',cp.lead,'Captain, co-captain and the influential')}${gauge('Group harmony',cp.harm,'How far apart your social groups are')}${gauge('Team bonding',Math.min(100,cp.bond*2.5),'Fades each series')}</div><p>Momentum: <b>${momWord(streakOf(t))}</b>${streakOf(t)?` (${streakOf(t)>0?'won':'lost'} ${Math.abs(streakOf(t))} straight)`:''}. <span class="mute">Three straight wins start lifting everyone; three straight losses start souring the room, and it snowballs. ${Math.abs(snow(t))?`Right now it is worth <b>${snow(t)>0?'+':''}${(snow(t)*100).toFixed(1)}%</b> on every swing and pitch. `:''}The first win after a slump only lifts the room about 60% as much.</span></p>
       <p>${cp.grv?`<b>${cp.grv}</b> point${cp.grv>1?'s':''} of unresolved grievances are dragging cohesion down.`:'No open grievances.'}</p></div>
     ${issues.length?`<div class="card alert"><h2>Needs attention</h2>${issues.map(x=>`<div class="li"><span class="nm">${x}</span></div>`).join('')}</div>`:''}
     <div class="card"><h2>Team activities</h2><p class="mute">One per series. Each helps different groups.${G.bonded?' You already held one this series.':''}</p>
@@ -2076,7 +2091,7 @@ const screens={
     <div class="card"><h2>What has been happening</h2>${(G.dyn||[]).length?G.dyn.slice(0,12).map(d=>`<div class="li"><span class="nm">${esc(d.t)}<small>${d.y}, week ${d.w}</small></span></div>`).join(''):'<span class="mute">Quiet so far. Replace a captain, release a leader or break a promise and this is where it shows up.</span>'}</div>`;
   },
   dyn(){ const V=[['dyn','Overview'],['hier','Squad hierarchy'],['grp','Social groups'],['pers','Personalities']], v=V.some(x=>x[0]===dynView)?dynView:'dyn';
-    return `<div class="card row"><div class="seg">${V.map(([k,l])=>`<button data-a="dynview" data-p="${k}" class="${v===k?'on':''}"><b>${l}</b></button>`).join('')}</div></div>${v==='dyn'?screens.dynOverview():screens[v]()}`; },
+    return `<div class="card row"><div class="seg sm">${V.map(([k,l])=>`<button data-a="dynview" data-p="${k}" class="${v===k?'on':''}"><b>${l}</b></button>`).join('')}</div></div>${v==='dyn'?screens.dynOverview():screens[v]()}`; },
   hier(){
     const r=[...G.teams[G.me]].sort(by(infl)), c=G.cfg[G.me];
     const row=n=>`<div class="li">${face(P(n))}<span class="nm">${pl(n)}${role(n)?` <span class="tag">${role(n)==='Captain'?'C':'CC'}</span>`:''}<small>${GROUPS[grpOf(n)][0]} · Leadership ${personality(n).lead} · ${P(n).yrs} yr${P(n).yrs===1?'':'s'} in the league · ${moodWord(mor(n))}</small></span><i class="pbar sm"><b style="width:${clamp(infl(n)/70*100,0,100)}%"></b></i></div>`;
