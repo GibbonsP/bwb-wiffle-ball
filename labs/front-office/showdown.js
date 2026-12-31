@@ -221,6 +221,8 @@ function optionsHTML(){
     <button class="sdgo" data-sd="optstart">Start the franchise ›</button></div>`;
 }
 render=function(){ weakAll();
+  /* remember that a franchise is open, so a page reload (a new version of the game going live, say) drops you back into it instead of the main menu */
+  try{ localStorage.setItem(KEY+'_resume',mode==='franchise'&&G&&!G.showdown?'1':mode==='menu'?'0':(localStorage.getItem(KEY+'_resume')||'0')); }catch(e){}
   if(building) return;
   applyFeatures();
   if(mode==='franchise'&&pendingNew){ document.body.classList.add('sdretro','sdfr'); document.body.classList.remove('sdgame'); return paint('<div class="top"><div class="in"><button data-sd="optback">‹ Back to the clubs</button></div></div>',optionsHTML()); }
@@ -386,5 +388,6 @@ body.nomood .emo,body.nomood .card:has(.row.talk){display:none}
 .sdfr .sdopt{display:flex;gap:16px;align-items:center;padding:14px 18px;margin-bottom:12px;cursor:pointer;text-align:left}
 .sdopt input{width:24px;height:24px;flex:none;accent-color:#b3261e}.sdopt b{display:block;font-family:var(--slab);font-size:19px}.sdopt small{display:block;color:var(--mute);line-height:1.4}
 `;
+try{ if(localStorage.getItem(KEY+'_resume')==='1'&&peek(SLOT)){ useSlot(SLOT); mode='franchise'; } }catch(e){}
 render();
 })();
