@@ -413,6 +413,7 @@ function record(g,post){
   { const sr=post&&G.po.series.find(q=>q.slice(0,2).includes(win.t)&&q.slice(0,2).includes(lose.t));
     (G.boxes=G.boxes||[]).push({wk:post?`${G.po.round}${sr?', game '+(sr[2]+sr[3]+1):''}`:`Week ${(G.day/3|0)+1} · Game ${G.day%3+1}`,sides:g.sides.map(q=>({t:q.t,r:q.r,h:q.h,e:q.e,line:q.line,box:q.box,pbox:q.pbox})),log:g.log,win:g.win,lose:g.lose,save:g.save}); }
   G.sw[win.t]=(G.sw[win.t]||0)+1;
+  G.streak=G.streak||{}; g.sides.forEach(q=>{ const p=G.streak[q.t]||0; G.streak[q.t]=q===win?(p>0?p+1:1):(p<0?p-1:-1); });
   if(!post){ G.rec[win.t].w++; G.rec[lose.t].l++; G.h2h[win.t+'|'+lose.t]=(G.h2h[win.t+'|'+lose.t]||0)+1;
     g.sides.forEach((s,i)=>{G.rec[s.t].rf+=s.r; G.rec[s.t].ra+=g.sides[1-i].r;});
     g.sides.forEach(s=>{ for(const n in s.box){const x=st(n); if(s.box[n].pa) x.g++; for(const k in s.box[n]) x[k]+=s.box[n][k];}
@@ -430,6 +431,7 @@ function record(g,post){
       const played=(s.box[n]&&s.box[n].pa)||s.pbox[n];
       const c=G.cfg[s.t], mineT=s.t===G.me, tr_=traits(n);
       let d=(won?1.6:-1.4)*(tr_.includes('competitor')?1.6:1);
+      { const sk=(G.streak||{})[s.t]||0, qk=quirks(n); if(sk>=3) d+=Math.min(1.4,.35*(sk-2))*(tr_.includes('competitor')?1.3:1)*(qk.includes('pessimist')?.7:1); else if(sk<=-3) d-=Math.min(1.6,.35*(-sk-2))*(tr_.includes('competitor')?1.3:1)*(qk.includes('pessimist')?1.25:qk.includes('optimist')?.7:1); }
       if(G.out[n]) d=0; else if(!played) d-=2.2*(tr_.includes('team')?.4:tr_.includes('hungry')?1.7:1)*(role(n)?1.8:1)*(mineT&&hasQ(n,'diva')?1.6:1)*(mineT?1.4-rel(n)/125:1); else d+=.6;
       if(played&&mineT) G.played[n]=(G.played[n]||0)+1;
       const b=s.box[n], p=s.pbox[n];
@@ -475,7 +477,7 @@ function startSeason(){
   G.sched=[]; roundRobin([...ts].sort(()=>rnd()-.5)).forEach(series=>{ for(let k=0;k<3;k++) G.sched.push(series.map(([a,h])=>k===1?[h,a]:[a,h])); });
   const may=new Date(G.year,4,1); may.setDate(1+(6-may.getDay()+7)%7);   // first Saturday in May
   G.weeks=[0,1,2,3,4].map(i=>{const d=new Date(may); d.setDate(may.getDate()+7*(i*3+(rnd()*3|0))); return d.getTime();});
-  G.day=0; G.po=null; G.champ=null; G.last=null; G.stats={}; G.pst={}; G.rec={}; G.h2h={}; G.log=[]; G.gl={}; G.res=[]; G.offers=[]; G.sOuts={}; G.out={};
+  G.streak={}; G.day=0; G.po=null; G.champ=null; G.last=null; G.stats={}; G.pst={}; G.rec={}; G.h2h={}; G.log=[]; G.gl={}; G.res=[]; G.offers=[]; G.sOuts={}; G.out={};
   G.promise={}; G.played={}; G.batted={}; G.started={}; G.games=0; G.sw={};
   ts.forEach(t=>{G.rec[t]={w:0,l:0,rf:0,ra:0}; if(t!==G.me) autoSheet(t); else cleanSheet(t);});
   newSeries();
@@ -721,6 +723,8 @@ function cohParts(t){ const r=G.teams[t]||[]; if(!r.length) return {mood:50,lead
   const harm=clamp(100-spread*2,0,100);
   return {mood:avgm,lead:lm,harm,grv:gr,bond,total:clamp(Math.round(avgm*.5+lm*.3+harm*.2+bond*.25-gr*1.5),0,100)}; }
 const cohesion=t=>cohParts(t).total;
+const streakOf=t=>(G.streak||{})[t]||0, streakTxt=t=>{ const k=streakOf(t); return k>=2?`W${k}`:k<=-2?`L${-k}`:''; };
+const momWord=k=>k>=5?'Rolling':k>=3?'Hot streak':k<=-5?'Spiraling':k<=-3?'Losing skid':'Even';
 const cohWord=v=>v>=80?'Tight-knit':v>=65?'United':v>=50?'Steady':v>=35?'Tense':'Fractured';
 
 /* ---- emotions in a game ---- */
@@ -734,6 +738,7 @@ function initEmo(s,o){ s.emo={}; const ov=t=>(G.teams[t]||[]).reduce((a,n)=>a+ov
     else if((G.po&&q.pressure<=8)||(q.pressure<=5&&rnd()<.5)) e='anxious';
     else if((fav>3&&q.prof<=9&&m>=60&&rnd()<.6)||(fav>7&&q.prof<=11&&rnd()<.5)) e='complacent';
     else if((m>=80&&q.pressure>=11)||rnd()<.12) e='fired';
+    const sk=(G.streak||{})[s.t]||0; if(e==='composed'&&sk>=3&&rnd()<.3) e='fired'; else if(e==='composed'&&sk<=-3&&rnd()<.35) e=q.pressure<=9?'anxious':'frustrated';
     if(e==='composed'){ if(q.qk.includes('hothead')&&m<60&&rnd()<.3) e='frustrated'; else if(q.qk.includes('clown')&&fav>=0&&rnd()<.15) e='complacent'; else if(q.qk.includes('choker')&&(G.po||rnd()<.3)) e='anxious'; else if(q.qk.includes('optimist')&&rnd()<.25) e='fired'; }
     s.emo[n]=e; }); }
 const emoSet=(s,n,e,g,say)=>{ if(!s.emo||!(n in s.emo)||s.emo[n]===e) return; s.emo[n]=e; if(say&&s.t===G.me&&e!=='composed') g.log.push({t:`${n} looks ${EMO[e][0].toLowerCase()}.`,c:'emo'}); };
@@ -1939,7 +1944,7 @@ const screens={
     const act=(k,l,d)=>`<button data-a="bond" data-p="${k}" ${bonded?'disabled':''}><b>${l}</b><small>${d}</small></button>`;
     return `<div class="card"><h2>Dressing room</h2><div class="cohbig"><b>${cp.total}</b><span>${w}</span></div>
       <p class="mute">Cohesion shapes how your players perform and how fast a problem spreads. It is built from everyone’s mood, how your leaders feel, whether your groups get along, grievances left open and recent team bonding.</p>
-      ${gauge('Team mood',cp.mood,'Average of every player')}${gauge('Leaders’ mood',cp.lead,'Captain, co-captain and the influential')}${gauge('Group harmony',cp.harm,'How far apart your social groups are')}${gauge('Team bonding',Math.min(100,cp.bond*2.5),'Fades each series')}
+      ${gauge('Team mood',cp.mood,'Average of every player')}${gauge('Leaders’ mood',cp.lead,'Captain, co-captain and the influential')}${gauge('Group harmony',cp.harm,'How far apart your social groups are')}${gauge('Team bonding',Math.min(100,cp.bond*2.5),'Fades each series')}<p>Momentum: <b>${momWord(streakOf(t))}</b>${streakOf(t)?` (${streakOf(t)>0?'won':'lost'} ${Math.abs(streakOf(t))} straight)`:''}. <span class="mute">Three straight wins start lifting everyone; three straight losses start souring the room, and the pressure builds from there.</span></p>
       <p>${cp.grv?`<b>${cp.grv}</b> point${cp.grv>1?'s':''} of unresolved grievances are dragging cohesion down.`:'No open grievances.'}</p></div>
     ${issues.length?`<div class="card alert"><h2>Needs attention</h2>${issues.map(x=>`<div class="li"><span class="nm">${x}</span></div>`).join('')}</div>`:''}
     <div class="card"><h2>Team activities</h2><p class="mute">One per series. Each helps different groups.${G.bonded?' You already held one this series.':''}</p>
