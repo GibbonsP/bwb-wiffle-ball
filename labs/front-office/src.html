@@ -151,7 +151,7 @@ details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>s
 .score{display:flex;justify-content:space-around;align-items:center;gap:8px}.score b{font:800 54px/1 var(--disp)}
 .stage{text-align:center}.slim{padding:10px 16px}.slim .side img{width:44px;height:44px}.slim .side b{font-size:20px}.slim .side span{display:none}.slim .score b{font-size:40px}
 .field{width:100%;max-width:520px;border-radius:12px;display:block;margin:0 auto}.last{font:700 18px var(--disp);min-height:1.4em;margin:8px 0}
-.link{max-width:100%;overflow-wrap:anywhere;white-space:normal;border:0;background:none;padding:0;font:inherit;text-transform:inherit;color:inherit;cursor:pointer;text-align:left}.link:hover{text-decoration:underline}
+.link{display:inline!important;margin:0!important;vertical-align:baseline;max-width:100%;overflow-wrap:anywhere;white-space:normal;border:0!important;background:none!important;padding:0!important;font:inherit;text-transform:inherit;color:inherit;cursor:pointer;text-align:left}.link:hover{text-decoration:underline}
 .side .link,.nm .link,.sbn .link{display:inline;text-align:inherit}
 .plays{max-height:340px;overflow:auto}.plays div{padding:5px 0;border-bottom:1px solid var(--line)}.plays div.sc{font-weight:700}.plays div.hd{font:700 13px var(--disp);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);padding-top:12px}
 @media(max-width:560px){.side img{width:58px;height:58px}.side b{font-size:18px}.hero h2{font-size:30px}}
@@ -347,7 +347,7 @@ function* gameSim(away,home,gameNo){
   sides.forEach(s=>{s.p=s.order[0]; s.used=[s.p]; s.pbox[s.p]=blankP();});
   sides.forEach((s,i)=>{ s.coh=cohesion(s.t); initEmo(s,sides[1-i]); });
   const g={sides,log:[],win:null,lose:null,save:null,inn:1,half:0,outs:0,b:[null,null,null]};
-  const nextArm=s=>s.order.find(n=>!s.used.includes(n)&&!s.subbed.includes(n)&&(G.sOuts[n]||0)<18)||((G.sOuts[s.p]||0)+s.pbox[s.p].outs>=18?eligible(s.t).find(n=>!s.used.includes(n)&&!s.subbed.includes(n)&&(G.sOuts[n]||0)<18):undefined);
+  const nextArm=s=>s.order.find(n=>!s.used.includes(n)&&!s.subbed.includes(n)&&(G.sOuts[n]||0)<18)||((G.sOuts[s.p]||0)+s.pbox[s.p].outs-(s.pbox[s.p].xo||0)>=18?eligible(s.t).find(n=>!s.used.includes(n)&&!s.subbed.includes(n)&&(G.sOuts[n]||0)<18):undefined);
   /* pinch hitter: he takes the batting spot, and the fielding spot too if the man he replaced was in the outfield */
   const pinch=(s,inn,out)=>{ const k=s.lu.indexOf(out); if(k>=0&&s.emo&&!(inn in s.emo)) s.emo[inn]='composed'; if(k<0||out===s.p||s.lu.includes(inn)||s.subbed.includes(inn)) return; s.lu[k]=inn; s.subbed.push(out); s.of=s.of.map(x=>x===out?inn:x); g.log.push({t:`${M(s.t).nick} send ${inn} up to pinch hit for ${out}.`,c:''}); };
   const swap=(s,n)=>{ if(s.emo&&!(n in s.emo)) s.emo[n]='composed'; if(!s.lu.includes(n)){ if(s.lu.length<LUMAX) s.lu.push(n); else { const k=s.lu.indexOf(s.p); if(k>=0) s.lu[k]=n; else s.lu[s.lu.length-1]=n; } } s.p=n; s.used.push(n); s.pbox[n]=blankP(); s.of=autoOF(s.t,n,s.subbed); g.log.push({t:`${M(s.t).nick} bring in ${n} to pitch. ${s.of.join(' and ')} in the outfield.`,c:''}); };
@@ -360,7 +360,7 @@ function* gameSim(away,home,gameNo){
       let inningStart=true;
       while(g.outs<3){
         let pb=def.pbox[def.p];
-        const [hr,extra]=HOOK[def.pen], used=(G.sOuts[def.p]||0)+pb.outs, capped=used>=18;
+        const [hr,extra]=HOOK[def.pen], used=(G.sOuts[def.p]||0)+pb.outs-(pb.xo||0), capped=used>=18;
         if(capped||(!(live&&def.t===G.me)&&(pb.r>=hr||(inningStart&&pb.outs>=P(def.p).st+extra)))){ const n=nextArm(def); if(n){swap(def,n); pb=def.pbox[n];} }
         inningStart=false;
         const bn=off.lu[off.i%off.lu.length];
@@ -369,7 +369,7 @@ function* gameSim(away,home,gameNo){
         if(!call&&!(live&&def.t===G.me)&&inn>=3&&!g.b[0]&&(g.b[1]||g.b[2])&&Math.abs(off.r-def.r)<=1&&rat.bat(P(bn))>=80&&rat.bat(P(onDeck))<=rat.bat(P(bn))-15) call={ibb:true};
         if(call&&call.change){ swap(def,call.change); continue; }
         if(call&&call.pinch){ pinch(off,call.pinch.inn,call.pinch.out); continue; }
-        off.i++;
+        off.i++; const o0=pb.outs;
         const s=off.box[bn]||(off.box[bn]=blankB()), res=call&&call.ibb?'ibb':atBat(bn,def.p,off,def,pb,h===1,inn>=3||!!G.po);
         const before=off.r, scored=[], was=[...g.b]; let txt='', rbi=true, dp=false; s.pa++;
         const score=n=>{ scored.push(n); (off.box[n]||(off.box[n]=blankB())).r++; };
@@ -391,6 +391,7 @@ function* gameSim(away,home,gameNo){
         g.log.push({t:txt,c:k?'sc':''});
         g.ev={res:dp?'dp':res,bn,was,runs:k,text:txt};
         emoUpdate(off,def,bn,dp?'dp':res,k,g);
+        if(inn>3) pb.xo=(pb.xo||0)+(pb.outs-o0);   /* extra innings do not count toward the 6.0 IP series limit */
         if(h===1&&inn>=3&&off.r>def.r) break;
         if(inn<3&&runs>=6){ const left=3-g.outs; if(left>0){pb.outs+=0; G.sOuts[def.p]=(G.sOuts[def.p]||0)+left;} g.log.push({t:'Six-run mercy rule ends the inning.',c:''}); break; }
       }
@@ -409,7 +410,7 @@ const pst=n=>(G.pst=G.pst||{})[n]||(G.pst[n]={g:0,pa:0,ab:0,h:0,d:0,t:0,hr:0,bb:
 const st=n=>G.stats[n]||(G.stats[n]={g:0,pa:0,ab:0,h:0,d:0,t:0,hr:0,bb:0,k:0,rbi:0,r:0,gp:0,outs:0,ha:0,er:0,pbb:0,pk:0,phr:0,w:0,l:0,sv:0});
 function record(g,post){
   const [a,h]=g.sides, win=a.r>h.r?a:h, lose=win===a?h:a;
-  g.sides.forEach(s=>{ for(const n in s.pbox) G.sOuts[n]=(G.sOuts[n]||0)+s.pbox[n].outs;
+  g.sides.forEach(s=>{ for(const n in s.pbox) G.sOuts[n]=(G.sOuts[n]||0)+s.pbox[n].outs-(s.pbox[n].xo||0);
     if(s.t===G.me){ G.games++; for(const n in s.box) if(s.box[n].pa) G.batted[n]=(G.batted[n]||0)+1; G.started[s.used[0]]=(G.started[s.used[0]]||0)+1; } });
   { const sr=post&&G.po.series.find(q=>q.slice(0,2).includes(win.t)&&q.slice(0,2).includes(lose.t));
     (G.boxes=G.boxes||[]).push({wk:post?`${G.po.round}${sr?', game '+(sr[2]+sr[3]+1):''}`:`Week ${(G.day/3|0)+1} · Game ${G.day%3+1}`,sides:g.sides.map(q=>({t:q.t,r:q.r,h:q.h,e:q.e,line:q.line,box:q.box,pbox:q.pbox})),log:g.log,win:g.win,lose:g.lose,save:g.save}); }
@@ -1798,7 +1799,7 @@ const screens={
     const around=panel('League news',`<div class="news">${(G.wire||[]).slice(0,8).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Scores, signings and trades from every club appear here.</span>'}</div>`,['news','All news'],8);
     const news=panel('Your club',`<div class="news">${G.news.slice(0,7).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Trades, signings and champions will show up here.</span>'}</div>`,['news','All news'],4);
     const race=raceAlerts(), raceCard=race.length?`<div class="w12"><section class="card alert"><h2>⚠ Playoff race</h2>${race.map(([k,t])=>`<p class="al ${k}">${esc(t)}</p>`).join('')}<p><button data-a="tab" data-p="standings">Standings ›</button></p></section></div>`:'';
-    return `${limit}<div class="dash">${reqCard()}${raceCard}${nextPanel()}${matchupPanel()}${slateGames().some(g=>[g.a,g.h].includes(G.me))?'':slateCard()}${missing?`<div class="w12">${missing}</div>`:''}${offers?`<div class="w12">${offers}</div>`:''}
+    return `${limit}<div class="dash">${reqCard()}${raceCard}${nextPanel()}${matchupPanel()}${slateGames().some(g=>[g.a,g.h].includes(G.me))?'':`<div class="w12">${slateCard()}</div>`}${missing?`<div class="w12">${missing}</div>`:''}${offers?`<div class="w12">${offers}</div>`:''}
       ${colPanel()}${news}${panel('Standings',standTables().replace('<h2>Standings</h2>',''),['teamstats','Team stats'],4)}${leadersPanel()}
       ${lineupPanel()}${moralePanel()}<div class="w4 stack">${panel('Front office',`<p>Payroll <b>${money(payroll(G.me))}</b> of ${money(CAP)}<br><span class="mute">Floor ${money(FLOOR)} · ${money(CAP-payroll(G.me))} of room</span></p><p>Roster ${G.teams[G.me].length} of ${MAX} · Stars ${starsIn(G.teams[G.me])} of ${STAR_MAX}<br>${G.history.filter(h=>h.won).length} titles</p><p class="row"><button data-a="tab" data-p="trade">Trade</button><button data-a="tab" data-p="free">Free agents</button><button data-a="tab" data-p="style">Strategy</button></p>`,null,12)}${panel('Captains',`<div class="li">${face(P(G.cfg[G.me].cap))}<span class="nm">${pl(G.cfg[G.me].cap)}<small>Captain</small></span></div><div class="li">${face(P(G.cfg[G.me].co))}<span class="nm">${pl(G.cfg[G.me].co)}<small>Co-captain</small></span></div>`,['roster','Change'],12)}</div>
       ${scoutPanel()}<div class="w12">${boxCard(8)}</div></div>`;
@@ -1811,7 +1812,7 @@ const screens={
     const pb=done?null:v.def.pbox[v.pn];
     return `<div class="board slim" ${colors(a.t,h.t)}><div class="score">${side(a.t,'away')}<b>${a.r}</b><div class="mid">${done?'Final':`${g.half?'Bottom':'Top'} ${g.inn}<strong>${g.outs} out</strong>`}</div><b>${h.r}</b>${side(h.t,'home')}</div></div>
       <div class="card stage">${field(done?null:v)}
-      ${done?'':`<p>At bat: <b>${esc(v.bn)}</b> ${emoChip(v.off.emo&&v.off.emo[v.bn])} · Pitching: <b>${esc(v.pn)}</b> ${emoChip(v.def.emo&&v.def.emo[v.pn])} (${ip(pb.outs)} IP, ${pb.r} R, ${ip((G.sOuts[v.pn]||0)+pb.outs)} of 6.0 this series${pb.outs>P(v.pn).st?', tiring':''})</p>`}
+      ${done?'':`<p>At bat: <b>${esc(v.bn)}</b> ${emoChip(v.off.emo&&v.off.emo[v.bn])} · Pitching: <b>${esc(v.pn)}</b> ${emoChip(v.def.emo&&v.def.emo[v.pn])} (${ip(pb.outs)} IP, ${pb.r} R, ${ip((G.sOuts[v.pn]||0)+pb.outs-(pb.xo||0))} of 6.0 this series${pb.xo?`, plus ${ip(pb.xo)} in extras that do not count`:''}${pb.outs>P(v.pn).st?', tiring':''})</p>`}
       ${pitchHTML()}
       ${pauseMsg&&!watching?`<p class="pausemsg" role="status">⏸ ${esc(pauseMsg)}</p>`:''}
       <p class="last" aria-live="polite">${esc(g.log.filter(p=>p.c!=='hd').at(-1)?.t||'Play ball.')}</p>
