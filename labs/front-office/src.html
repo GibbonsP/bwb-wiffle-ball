@@ -473,16 +473,16 @@ function runSim(it){ let x=it.next(); while(!x.done) x=it.next(); return x.value
 
 /* ================= league calendar (rulebook: five 3-game series, best-of-3 playoffs) ================= */
 function roundRobin(ts){const a=[...ts], out=[]; for(let r=0;r<a.length-1;r++){const day=[]; for(let i=0;i<a.length/2;i++){const x=a[i],y=a[a.length-1-i]; day.push(r%2?[x,y]:[y,x]);} out.push(day); a.splice(1,0,a.pop());} return out;}
-function startSeason(){
+function startSeason(pre){
   G.asg=null; G.awards=null; G.boxes=[]; G.cl={}; G.walk={}; G.wantOut={}; G.req=[];
-  const ts=Object.keys(G.teams); fillRosters(); ts.filter(t=>t!==G.me).forEach(trimRoster); ts.filter(t=>t!==G.me).forEach(meetFloor);
+  const ts=Object.keys(G.teams); if(!pre){ fillRosters(); ts.filter(t=>t!==G.me).forEach(trimRoster); ts.filter(t=>t!==G.me).forEach(meetFloor); }
   G.sched=[]; roundRobin([...ts].sort(()=>rnd()-.5)).forEach(series=>{ for(let k=0;k<3;k++) G.sched.push(series.map(([a,h])=>k===1?[h,a]:[a,h])); });
   const may=new Date(G.year,4,1); may.setDate(1+(6-may.getDay()+7)%7);   // first Saturday in May
   G.weeks=[0,1,2,3,4].map(i=>{const d=new Date(may); d.setDate(may.getDate()+7*(i*3+(rnd()*3|0))); return d.getTime();});
   G.streak={}; G.day=0; G.po=null; G.champ=null; G.last=null; G.stats={}; G.pst={}; G.rec={}; G.h2h={}; G.log=[]; G.gl={}; G.res=[]; G.offers=[]; G.sOuts={}; G.out={};
   G.promise={}; G.played={}; G.batted={}; G.started={}; G.games=0; G.sw={};
   ts.forEach(t=>{G.rec[t]={w:0,l:0,rf:0,ra:0}; if(t!==G.me) autoSheet(t); else cleanSheet(t);});
-  newSeries();
+  if(!pre) newSeries();
 }
 function trimRoster(t){ const r=G.teams[t], c=G.cfg[t];
   while(r.length>MAX){ const n=[...r].filter(x=>x!==c.cap&&x!==c.co).sort((a,b)=>ovr(a)-ovr(b))[0]; r.splice(r.indexOf(n),1); G.free.push(n); } }
@@ -901,7 +901,7 @@ function setCaptains(t){ const c=G.cfg[t], r=G.teams[t], senior=[...r].sort(by(n
   if(!r.includes(c.cap)) c.cap=r.includes(M(t).cap)?M(t).cap:senior[0];
   if(!r.includes(c.co)||c.co===c.cap) c.co=r.includes(M(t).co)&&M(t).co!==c.cap?M(t).co:senior.find(n=>n!==c.cap); }
 function begin(){ Object.keys(G.teams).forEach(setCaptains); G.rel[G.cfg[G.me].cap]=68; G.rel[G.cfg[G.me].co]=62;
-  const c=G.cfg[G.me], r=G.teams[G.me]; c.lineup=[...r].sort(by(n=>rat.bat(P(n)))); c.rot=[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3); c.of=autoOF(G.me,c.rot[0]); startSeason(); }
+  const c=G.cfg[G.me], r=G.teams[G.me]; c.lineup=[...r].sort(by(n=>rat.bat(P(n)))); c.rot=[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3); c.of=autoOF(G.me,c.rot[0]); startSeason(true); G.offseason=true; G.fa={day:0,days:5,auc:{},done:false}; G.nego={}; G.news.unshift(`${G.year}: free agency is open before the first season. You get first call.`); }
 const onClock=()=>{const d=G.draft, n=d.order.length, rd=Math.floor(d.pick/n), i=d.pick%n; return d.order[rd%2?n-1-i:i];};
 function take(t,n){G.teams[t].push(n); G.free.splice(G.free.indexOf(n),1);}
 function canAdd(t,n){ if(G.teams[t].length>=MAX||joining(t,n)>=STAR_MAX) return false;
