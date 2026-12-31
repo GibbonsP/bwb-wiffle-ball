@@ -742,7 +742,9 @@ function initEmo(s,o){ s.emo={}; const ov=t=>(G.teams[t]||[]).reduce((a,n)=>a+ov
     else if((m>=80&&q.pressure>=11)||rnd()<.12) e='fired';
     const sk=(G.streak||{})[s.t]||0; if(e==='composed'&&sk>=3&&rnd()<.3) e='fired'; else if(e==='composed'&&sk<=-3&&rnd()<.35) e=q.pressure<=9?'anxious':'frustrated';
     if(e==='composed'){ if(q.qk.includes('hothead')&&m<60&&rnd()<.3) e='frustrated'; else if(q.qk.includes('clown')&&fav>=0&&rnd()<.15) e='complacent'; else if(q.qk.includes('choker')&&(G.po||rnd()<.3)) e='anxious'; else if(q.qk.includes('optimist')&&rnd()<.25) e='fired'; }
-    s.emo[n]=e; }); }
+    s.emo[n]=e; });
+  if(staged&&staged.t===s.t) Object.keys(s.emo).forEach(n=>{ if(staged.emo[n]) s.emo[n]=staged.emo[n]; }); }
+let staged=null;
 const emoSet=(s,n,e,g,say)=>{ if(!s.emo||!(n in s.emo)||s.emo[n]===e) return; s.emo[n]=e; if(say&&s.t===G.me&&e!=='composed') g.log.push({t:`${n} looks ${EMO[e][0].toLowerCase()}.`,c:'emo'}); };
 function emoUpdate(off,def,bn,res,runs,g){
   const hit=res==='b1'||res==='b2'||res==='b3'||res==='hr', bad=res==='k'||res==='out'||res==='dp', bq=pq(off,bn), cur=off.emo[bn];
@@ -759,6 +761,9 @@ function emoDrift(off,def,g){ const lead=off.r-def.r;
     if(l<=-4&&g.inn>=3&&e==='composed'&&q.pressure<=9&&rnd()<.2) emoSet(s,n,'anxious',g);
     if(l>=5&&e==='composed'&&q.prof<=10&&rnd()<.22) emoSet(s,n,'complacent',g); } }
 /* team talks: the right word for the mood in the room */
+const talkReact=x=>{ const r=x.react, ch=r.ch; const sh=gameSheet(G.me,x.no), names=[...new Set([...sh.lu,...sh.order])].filter(n=>x.stage[n]);
+  return `<p><b>${r.better}</b> better · <b>${r.worse}</b> worse · <b>${r.same}</b> unchanged</p><div>`+names.map(n=>{ const c=ch.find(z=>z.n===n), e=x.stage[n];
+    return `<div class="li">${face(P(n))}<span class="nm">${pl(n)}<small>${c?`${EMO[c.from][0]} → <b>${EMO[c.to][0]}</b> · ${c.up?'it landed':'it backfired'}`:`${EMO[e][0]} · no change`} · ${mor(n)>=70?'good':mor(n)<40?'poor':'fair'} mood</small></span></div>`; }).join('')+'</div>'; };
 const TONES={calm:['Stay calm','Settle them down'],encourage:['Encourage','“You can do this.”'],demand:['Demand more','Raise the bar'],fire:['Fire them up','“Come out swinging.”'],praise:['Praise','Tell them how good they are'],relax:['No pressure','Take the weight off']};
 const TONE_TAB={
   composed:{encourage:[[.3,'fired']],praise:[[.28,'fired']],fire:[[.35,'fired'],[.15,'anxious']],demand:[[.22,'fired'],[.28,'anxious']],calm:[],relax:[[.18,'complacent']]},
@@ -766,13 +771,13 @@ const TONE_TAB={
   anxious:{calm:[[.65,'composed']],relax:[[.7,'composed']],encourage:[[.5,'composed']],praise:[[.35,'composed']],fire:[[.35,'frustrated']],demand:[[.45,'frustrated']]},
   complacent:{demand:[[.7,'fired']],fire:[[.65,'fired']],encourage:[[.3,'composed']],praise:[],calm:[],relax:[]},
   frustrated:{calm:[[.6,'composed']],relax:[[.45,'composed']],praise:[[.4,'composed']],encourage:[[.35,'composed']],demand:[[.4,'anxious']],fire:[[.3,'anxious']]}};
-function giveTalk(s,tone,g){ const out={better:0,worse:0,same:0};
+function giveTalk(s,tone,g,dry){ const out={better:0,worse:0,same:0,ch:[]};
   Object.keys(s.emo).forEach(n=>{ const q=pq(s,n), e=s.emo[n]; let r=rnd(), ne=e;
     for(const [p0,st] of TONE_TAB[e][tone]){ const good=EMO_GOOD[st]>=EMO_GOOD[e]&&st!=='anxious'&&st!=='frustrated';
       let p=p0*(good?(q.prof>=14?1.15:q.prof<=6?.8:1):((tone==='demand'||tone==='fire')&&q.temper<=6?1.4:(q.pressure<=7?1.3:1)));
       if(r<p){ ne=st; break; } r-=p; }
-    if(ne===e) out.same++; else { s.emo[n]=ne; if(EMO[ne][2]>EMO[e][2]){ out.better++; bump(n,1.5); } else { out.worse++; bump(n,-1.5); } } });
-  g.log.push({t:`Team talk (${TONES[tone][0].toLowerCase()}): ${out.better} better, ${out.worse} worse, ${out.same} unchanged.`,c:'hd'}); return out; }
+    if(ne===e) out.same++; else { s.emo[n]=ne; const up=EMO[ne][2]>EMO[e][2]; out.ch.push({n,from:e,to:ne,up}); if(up){ out.better++; if(!dry) bump(n,1.5); } else { out.worse++; if(!dry) bump(n,-1.5); } } });
+  if(!dry) g.log.push({t:`Team talk (${TONES[tone][0].toLowerCase()}): ${out.better} better, ${out.worse} worse, ${out.same} unchanged.`,c:'hd'}); return out; }
 
 /* ---- workplace quirks: the people you would meet at any job, good and bad ---- */
 const QUIRKS={
@@ -1410,8 +1415,8 @@ function startSpec(x){
   live={x,spec:true}; live.it=gameSim(x.a,x.h,x.no); live.cur=live.it.next(); pauseMsg=''; tab='live'; render();
 }
 function simSpec(x){ if(forfeits(x.a)||forfeits(x.h)) return; (G.spec=G.spec||{})[gkey(x)]=runSim(gameSim(x.a,x.h,x.no)); save(); render(); }
-function playBall(){ const x=pre; if(!x) return; pre=null; live={x,talked:false}; live.it=gameSim(x.a,x.h,x.no); live.cur=live.it.next(); pauseMsg='';
-  if(x.tone&&!live.cur.done){ const v=live.cur.value, sd=[v.off,v.def].find(q=>q.t===G.me), o=sd&&giveTalk(sd,x.tone,v.g); if(o) note=`Pre-game talk (${TONES[x.tone][0].toLowerCase()}): ${o.better} better, ${o.worse} worse, ${o.same} unchanged.`; }
+function playBall(){ const x=pre; if(!x) return; pre=null; live={x,talked:false}; staged=x.tone&&x.stage?{t:G.me,emo:x.stage}:null; live.it=gameSim(x.a,x.h,x.no); live.cur=live.it.next(); staged=null; pauseMsg='';
+  if(x.tone&&x.react&&!live.cur.done){ const v=live.cur.value; x.react.ch.forEach(c=>bump(c.n,c.up?1.5:-1.5)); v.g.log.push({t:`Team talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`,c:'hd'}); note=`Pre-game talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`; }
   tab='live'; render(); }
 let busy=false, watching=false, speed=1, pre=null, schedView='mine', phIn='', phOut='';
 function liveDo(mode){
@@ -1911,7 +1916,7 @@ const screens={
       <div class="row"><button class="pri" data-a="playball">▶ Play ball</button><button data-a="precancel">Not yet</button></div></div>
       <div class="card"><h2>Pre-game team talk</h2><p class="mute">Optional. Favorites drift toward Complacent, underdogs and big games make nervous players Anxious, and players on a losing streak walk in Frustrated. You will see the room once the game starts and get one more talk in the game.</p>
         <div class="row talk">${Object.keys(TONES).map(k=>`<button data-a="pretone" data-p="${k}" class="${pre.tone===k?'on':''}" title="${esc(TONES[k][1])}">${TONES[k][0]}</button>`).join('')}</div>
-        <p class="mute">${pre.tone?`You will give the “${TONES[pre.tone][0].toLowerCase()}” talk before the first pitch.`:'No talk planned.'}</p></div>
+        <p class="mute">${pre.tone?`You will give the “${TONES[pre.tone][0].toLowerCase()}” talk before the first pitch. Here is how the room took it:`:'No talk planned.'}</p>${pre.react?talkReact(pre):''}</div>
       <div class="card"><h2>Starter for this game</h2><div class="li"><span class="nm">Game ${no+1}</span><select data-a="plan" data-n="${no}" aria-label="Starter">${c.rot.map((n,i)=>`<option value="${i}" ${(c.games||[0,1,0])[no]===i?'selected':''}>${['Ace','No. 2','No. 3'][i]} · ${esc(n)} (${(18-(G.sOuts[n]||0))/3|0}.${(18-(G.sOuts[n]||0))%3} IP left this series)</option>`).join('')}</select></div>
       <p class="mute">If your choice is away or out of innings, the next starter takes the ball.</p></div>
       ${view('lineup')}`;
@@ -2118,7 +2123,11 @@ document.addEventListener('click',e=>{
     G.teams[G.me].forEach(n=>{ const g=grpOf(n); bump(n,(p==='dinner'?(g==='social'||g==='fresh'?4:2):(g==='old'||g==='grind'?4:2)+(personality(n).prof>=12?1:0))+(p==='dinner'&&hasQ(n,'clown')?2:0)+(p==='community'&&hasQ(n,'hothead')?2:0)); if(p==='community'&&has(n,'loyal')) G.rel[n]=clamp(rel(n)+2,0,100); });
     note=p==='dinner'?'The team dinner went well. The room is a little closer.':'The community day got everyone out of the clubhouse and thinking about something else.'; dlog(note); save(); return render(); }
   if(a==='gtalk'&&live&&!live.cur.done){ const v=live.cur.value, sd=[v.off,v.def].find(x=>x.t===G.me); if(!sd||live.talked) return; live.talked=true; const o=giveTalk(sd,p,v.g); note=`${TONES[p][0]}: ${o.better} better, ${o.worse} worse, ${o.same} unchanged.`; return render(); }
-  if(a==='pretone'){ if(pre) pre.tone=pre.tone===p?'':p; return render(); }
+  if(a==='pretone'){ if(!pre) return; pre.tone=pre.tone===p?'':p; pre.react=null; pre.stage=null;
+    if(pre.tone){ const sh=gameSheet(G.me,pre.no), opp=pre.a===G.me?pre.h:pre.a, side={t:G.me,lu:sh.lu,order:sh.order,pq:{}};
+      if(!pre.base){ initEmo(side,{t:opp}); pre.base={...side.emo}; } side.emo={...pre.base};
+      pre.react=giveTalk(side,pre.tone,{log:[]},true); pre.stage=side.emo; }
+    return render(); }
   if(a==='lbsort'){ const kd=lbKind; if(lbSort[kd]===p) lbDir[kd]*=-1; else { lbSort[kd]=p; lbDir[kd]=(p==='era'||p==='whip')?1:-1; } return render(); }
   if(a==='tab'){tab=p; month=null; viaTeam=false; return render();}
   if(a==='player'){ if(watching) pause(); if(tab!=='player') from=tab; pTab='profile'; viewing=p; tab='player'; render(); return scrollTo(0,0); }
