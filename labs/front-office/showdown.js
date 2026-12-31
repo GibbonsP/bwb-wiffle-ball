@@ -35,7 +35,7 @@ function makeClub(year,team,taken){
     const base=DATA.players[name]||DATA.old[name]||{};
     G.players[n]={n,b:{bb:b[0],k:b[1],b1:b[2],b2:b[3],b3:b[4],hr:b[5]},p:{k:p[0],bb:p[1],h:p[2],hr:p[3]},f,st,arm:!!arm,com,yrs,clutch:false,last:+year,
       smp:hist.reduce((s,r)=>s+r[4]+r[14],0),ph:base.ph||'',pers:base.pers||'team',why:base.why||'',home:team,hist};
-    gamble(G.players[n],name); return n; });
+    weak(G.players[n]); return n; });
   G.teams[key]=roster; return key;
 }
 function startSeries(){
@@ -153,17 +153,19 @@ const FEATURES=[
   ['requests','Player requests','Players ask to talk about playing time, their contract or a trade.'],
   ['absences','Absences','Players sometimes miss a series, and you can try to talk them into coming.'],
   ['offers','Trade offers','Other clubs come to you with offers during the season.']];
-/* ---------- arms that have barely pitched are a real gamble: the less on file, the closer to wild and hittable ---------- */
-const OUTS={};
-for(const y in SD_DATA) for(const t in SD_DATA[y]) for(const r of SD_DATA[y][t]) OUTS[r[0]]=(OUTS[r[0]]||0)+r[8].reduce((a,h)=>a+h[14],0);
-const WILD={k:.09,bb:.44,h:.19,hr:.11};
-function gamble(p,name){ if(!p||!p.p||p.wild) return;
-  const outs=Math.max(OUTS[name]||0,(p.hist||[]).reduce((a,h)=>a+h[14],0)), w=Math.min(1,outs/90);   /* 30 innings and the record speaks for itself */
-  p.p=Object.fromEntries(Object.entries(p.p).map(([k,v])=>[k,+(v*w+WILD[k]*(1-w)).toFixed(4)])); p.wild=1; }
-for(const n in DATA.players) gamble(DATA.players[n],n);
-for(const n in DATA.old) gamble(DATA.old[n],n);
-for(const k in DATA.hp) gamble(DATA.hp[k],k.split('|')[0]);
-if(G&&G.players){ for(const n in G.players) gamble(G.players[n],n); save(); }
+/* pitching comes straight from each player's recent seasons. Franchises saved while unproven arms were marked down get their numbers back */
+if(G&&G.players){ let fixed=false; for(const n in G.players){ const p=G.players[n]; if(!p.wild) continue;
+    const src=(G.sw&&G.sw.yr&&DATA.hp[n+'|'+G.sw.yr])||DATA.players[n]||DATA.old[n];
+    if(src&&src.p){ p.p={...src.p}; if(p.base) p.base.p={...src.p}; }
+    delete p.wild; if(G.ovrh) delete G.ovrh[n]; fixed=true; }
+  if(fixed) save(); }
+/* everyone has a pitching rating; the ones who are not pitchers have a low one. Their overall still comes from the record (p.po) */
+const WEAK={k:.09,bb:.44,h:.19,hr:.11};
+function weak(p){ if(!p||!p.p||p.arm!==false||p.po) return; p.po={...p.p};
+  p.p=Object.fromEntries(Object.entries(p.po).map(([k,v])=>[k,+(v*.15+WEAK[k]*.85).toFixed(4)]));
+  if(p.base) p.base.p={...p.p}; }
+const weakAll=()=>{ if(G&&G.players) for(const n in G.players) weak(G.players[n]); };
+if(G&&G.players){ weakAll(); save(); }
 let pendingNew=null, choosing=null, chosen=Object.fromEntries(FEATURES.map(f=>[f[0],true]));
 const on=k=>{ const o=choosing||(G&&G.opt); return !o||o[k]!==false; };
 const gate=(k,fn,off)=>function(...a){ return on(k)?fn.apply(this,a):off&&off(...a); };
@@ -193,7 +195,7 @@ function optionsHTML(){
     ${FEATURES.map(([k,l,d])=>`<label class="sdopt card"><input type="checkbox" data-sdopt="${k}" ${chosen[k]?'checked':''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')}
     <button class="sdgo" data-sd="optstart">Start the franchise ›</button></div>`;
 }
-render=function(){
+render=function(){ weakAll();
   if(building) return;
   applyFeatures();
   if(mode==='franchise'&&pendingNew){ document.body.classList.add('sdretro','sdfr'); document.body.classList.remove('sdgame'); return paint('<div class="top"><div class="in"><button data-sd="optback">‹ Back to the clubs</button></div></div>',optionsHTML()); }

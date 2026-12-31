@@ -59,7 +59,7 @@ tr.cut td{border-bottom:2px dashed var(--mute)}
 .quote{color:var(--mute);font-style:italic}
 .rate{display:grid;grid-template-columns:70px 24px 1fr;gap:8px;align-items:center;padding:3px 0}.rate em{font-style:normal;font-weight:700}
 .rate i{height:9px;border-radius:5px;background:#000;overflow:hidden}.rate i b{display:block;height:100%;border-radius:5px}
-.l4{background:#1ea0ff}.l3{background:#12c7a2}.l2{background:#49c928}.l1{background:#f5bd1f}
+.l4{background:#1ea0ff}.l3{background:#12c7a2}.l2{background:#49c928}.l1{background:#f5bd1f}.l0{background:#e0483e}
 .pct{display:grid;grid-template-columns:92px 42px 1fr;gap:8px;align-items:center;padding:4px 0;font-size:13px}.pct em{font-style:normal;font-weight:700;text-align:right}
 .pct i{position:relative;height:8px;border-radius:4px;background:#000;margin:0 11px}.pct i b{position:absolute;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--disp);color:#000}
 @media(max-width:1150px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pstats{grid-column:1/-1}}
@@ -207,7 +207,7 @@ const rat={
   bat:p=>sc((woba(p.b)-LGW)/.09), pit:p=>sc((LGPW-pwoba(p.p))/.075)
 };
 /* overall out of 100: the stronger side counts most; missed games never count against it */
-rat.ovr=p=>{const a=rat.bat(p), b=rat.pit(p), old=65+1.45*(Math.max(a,b)*.58+Math.min(a,b)*.34+rat.fld(p)*.08-65);
+rat.ovr=p=>{const a=rat.bat(p), b=rat.pit(p.po?{...p,p:p.po}:p), old=65+1.45*(Math.max(a,b)*.58+Math.min(a,b)*.34+rat.fld(p)*.08-65);
   return Math.round(clamp(70+(old-60)*1.35,40,99));};
 const P=n=>G.players[n];
 const ovr=n=>rat.ovr(P(n));
@@ -977,7 +977,7 @@ const LD={avg:['Batting average','bat'],ops:['OPS','bat'],hr:['Home runs','bat']
 function realSeason(y){ const out={}; for(const n in G.players){ const rows=(G.players[n].hist||[]).map(unpack).filter(x=>x.y===y&&!x.po); if(!rows.length) continue;
     const t={}; for(const k of ['pa','ab','h','hr','rbi','bb','tb','outs','w','sv','pk','pbb','er']) t[k]=rows.reduce((a,x)=>a+(x[k]||0),0); out[n]=t; } return out; }
 function ldPanel(span){
-  const k=ldStat, kind=LD[k][1], real=G.offseason&&!Object.keys(G.stats||{}).length, ST=real?realSeason(G.year-1):G.stats||{}, all=Object.keys(ST).filter(n=>G.players[n]);
+  const k=ldStat, kind=LD[k][1], real=G.offseason&&(G.year<=2027||!Object.keys(G.stats||{}).length), ST=real?realSeason(G.year-1):G.stats||{}, all=Object.keys(ST).filter(n=>G.players[n]);
   const most=Math.max(0,...all.map(n=>ST[n].pa||0)), mo=Math.max(0,...all.map(n=>ST[n].outs||0));
   const val=x=>k==='avg'?(x.ab?x.h/x.ab:0):k==='ops'?(real?(x.pa?(x.h+x.bb)/x.pa:0)+(x.ab?x.tb/x.ab:0):ops(x)):k==='era'?era(x):k==='whip'?((x.ha||0)+(x.pbb||0))*3/x.outs:x[k]||0;
   const ok=n=>{ const x=ST[n]; if(k==='avg'||k==='ops') return x.ab>0&&x.pa>=most*.35; if(k==='era'||k==='whip') return x.outs>0&&x.outs>=mo*.3; return (x[k]||0)>0; };
@@ -986,6 +986,25 @@ function ldPanel(span){
   const rows=missing?[]:all.filter(ok).sort((a,b)=>(val(ST[a])-val(ST[b]))*(low?1:-1)||ovr(b)-ovr(a)).slice(0,8);
   const pick=`<div class="row"><label>Stat <select data-a="ldstat">${[['bat','Batting'],['pit','Pitching']].map(([g,l])=>`<optgroup label="${l}">${Object.entries(LD).filter(e=>e[1][1]===g).map(([v,e])=>`<option value="${v}" ${v===k?'selected':''}>${e[0]}</option>`).join('')}</optgroup>`).join('')}</select></label></div>`;
   return panel(`League leaders${G.offseason&&all.length?` · ${G.year-1}`:''}`,pick+(rows.map((n,i)=>{ const t=teamOf(n); return `<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${pl(n)}<small>${t?esc(nick(t)):'Free agent'}</small></span><b>${fmt(val(ST[n]))}</b></div>`; }).join('')||`<p class="mute">${missing?`Not recorded for the ${G.year-1} season.`:'Leaders appear after your first game.'}</p>`),['leaders','All leaders'],span);
+}
+/* last season's team stats and where you ranked. 2027 is the first season a franchise plays, so before it that is the real 2026 */
+function teamNeeds(){
+  const teams=Object.keys(G.teams), y=G.year-1, bs=(G.boxes||[]).filter(b=>typeof b.wk==='string'&&b.wk.startsWith('Week')), real=G.year<=2027||!bs.length;
+  const T={}; teams.forEach(t=>T[t]={g:0,pa:0,ab:0,h:0,tb:0,hr:0,bb:0,k:0,r:0,ra:0,outs:0,pbb:0,pk:0,e:0});
+  if(real){ const byNick={}; teams.forEach(t=>byNick[M(t).nick.split(' ').pop()]=T[t]);
+    for(const p of Object.values(DATA.players)) for(const x of (p.hist||[]).map(unpack)){ const a=byNick[String(x.tm).split(' ').pop()]; if(!a||x.y!==y||x.po) continue;
+      for(const k of ['pa','ab','h','tb','hr','bb','k','outs','pbb','pk']) a[k]+=x[k]||0; a.ra+=x.er||0; a.e+=x.e||0; a.g=1; } }
+  else bs.forEach(b=>b.sides.forEach((sd,i)=>{ const a=T[sd.t]; if(!a) return; a.g++; a.r+=sd.r||0; a.ra+=b.sides[1-i].r||0; a.e+=sd.e||0;
+    for(const x of Object.values(sd.box)){ a.pa+=x.pa||0; a.ab+=x.ab||0; a.h+=x.h||0; a.tb+=(x.h||0)+(x.d||0)+2*(x.t||0)+3*(x.hr||0); a.hr+=x.hr||0; a.bb+=x.bb||0; a.k+=x.k||0; }
+    for(const q of Object.values(sd.pbox)){ a.outs+=q.outs||0; a.pbb+=q.pbb||0; a.pk+=q.pk||0; } }));
+  if(!T[G.me].g) return '';
+  const f3=v=>v.toFixed(3).replace(/^0/,''), whole=v=>String(v), two=v=>v.toFixed(2);
+  const S=[...(real?[]:[['Runs per game','bat',a=>a.r/a.g,two],['Runs allowed per game','pit',a=>a.ra/a.g,two,1]]),
+    ['Batting average','bat',a=>a.ab?a.h/a.ab:0,f3],['OPS','bat',a=>(a.pa?(a.h+a.bb)/a.pa:0)+(a.ab?a.tb/a.ab:0),f3],['Home runs','bat',a=>a.hr,whole],['Walks drawn','bat',a=>a.bb,whole],['Batters struck out','bat',a=>a.k,whole,1],
+    ['ERA','pit',a=>a.outs?a.ra*9/a.outs:99,two,1],['Strikeouts thrown','pit',a=>a.pk,whole],['Walks allowed','pit',a=>a.pbb,whole,1],['Errors','fld',a=>a.e,whole,1]];
+  const ord=n=>n+(['th','st','nd','rd'][n%10<4&&Math.floor(n/10)!==1?n%10:0]);
+  const rows=S.map(([l,g,f,fmt,low])=>{ const vals=teams.filter(t=>T[t].g).map(t=>[t,f(T[t])]).sort((a,b)=>low?a[1]-b[1]:b[1]-a[1]), mine=f(T[G.me]), rk=1+vals.filter(v=>low?v[1]<mine:v[1]>mine).length; return {l,g,fmt,mine,rk,n:vals.length,best:vals[0]}; });
+  return panel(`${y} team stats`,table(['Stat','You','Rank','League best'],rows.map(r=>tr([r.l,`<b>${r.fmt(r.mine)}</b>`,`<b class="${r.rk<=2?'up':r.rk>r.n-2?'dn':''}">${ord(r.rk)} of ${r.n}</b>`,`${r.fmt(r.best[1])} <span class="mute">${esc(nick(r.best[0]))}</span>`]))),['teamstats','Team stats'],12);
 }
 function offCenter(){
   if(!G.offseason||G.draft) return ''; snapOvr();
@@ -998,11 +1017,11 @@ function offCenter(){
   const ns=(offScope==='mine'?[...mine]:Object.keys(G.players)).sort(by(ovr)).slice(0,offScope==='mine'?99:20);
   const ys=[...new Set(ns.flatMap(n=>Object.keys(G.ovrh[n]||{})))].map(Number).sort((a,b)=>a-b).slice(-4);
   const ratings=panel('Overall changes',`<div class="row">${[['mine','Your club'],['all','League top 20']].map(([k,l])=>`<button data-a="offscope" data-p="${k}" class="${offScope===k?'on':''}">${l}</button>`).join('')}</div>${table(['Player',...(offScope==='mine'?[]:['Team']),...ys.map(String),'Change'],ns.map(n=>{ const t=teamOf(n); return tr([who(n),...(offScope==='mine'?[]:[t?esc(nick(t)):'<span class="mute">Free</span>']),...ys.map(y=>G.ovrh[n][y]!=null?chip(G.ovrh[n][y]):'—'),ovrMove(n)],offScope==='all'&&t===G.me?'me':''); }))}${ys.length<2?'<p class="mute">Year-to-year changes show up after your next season.</p>':''}`,['roster','Roster'],8);
-  const agents=panel('Best free agents',free.slice(0,8).map((n,i)=>`<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${pl(n)}<small>${G.last?.[n]?`Last with the ${esc(nick(G.last[n]))}`:'Unsigned'} · asking ${money(asking(n))}</small></span>${ovrMove(n)==='—'?'':`<small>${ovrMove(n)}</small>`}${chip(ovr(n))}</div>`).join('')||'<p class="mute">No free agents left.</p>',['free','All'],4);
+  const agents=panel('Best free agents',free.slice(0,8).map((n,i)=>`<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${pl(n)}<small>${G.lastClub?.[n]?`Last with the ${esc(nick(G.lastClub[n]))}`:'Unsigned'} · asking ${money(asking(n))}</small></span>${ovrMove(n)==='—'?'':`<small>${ovrMove(n)}</small>`}${chip(ovr(n))}</div>`).join('')||'<p class="mute">No free agents left.</p>',['free','All'],4);
   const when=`${G.year} · Offseason`, moves=Object.entries(G.txn||{}).flatMap(([n,a])=>a.filter(x=>x.w===when&&/^(Signed|Traded|Left the|Released|Drafted|Walked)|free agent/i.test(x.t)).map(x=>[n,x.t])), out=(G.retired||[]).filter(r=>r.y===G.year);
   const log=panel('Transactions',moves.map(([n,t])=>{ const to=teamOf(n); return `<div class="li">${to?logo(to):'<span class="num">FA</span>'}<span class="nm">${G.players[n]?pl(n):esc(n)}<small style="white-space:normal">${esc(t)}</small></span></div>`; }).concat(out.map(r=>`<div class="li"><span class="num">—</span><span class="nm">${esc(r.n)}<small>Retired.</small></span></div>`)).slice(0,14).join('')||'<p class="mute">No moves yet this offseason.</p>',null,12);
   const league=panel('League news',newsFeed().filter(f=>f.src==='griffin'||!/wants a word with you|missing for you/.test(f.t)).slice(0,10).map((f,i)=>f.src==='griffin'?colCard(f.a,i<1):`<div class="li"><span class="nm">${esc(f.t)}<small><b>BWB News</b></small></span></div>`).join('')||'<p class="mute">Nothing yet.</p>',['news','All news'],8);
-  return head+ratings+agents+ldPanel(4)+league+log;
+  return head+teamNeeds()+ratings+agents+ldPanel(4)+league+log;
 }
 /* Griffin writes up the moves as they happen */
 function reportMoves(moves){
@@ -1096,7 +1115,7 @@ function offseason(){
     if(added.length) wire(`${nick(t)} sign ${added.join(', ')}.`); if(cut.length) wire(`${nick(t)} let ${cut.join(', ')} go.`); });
   G.news=notes.map(s=>`Before ${G.year}: ${s}`).concat(G.news).slice(0,60);
   offReport(notes,was,mineWas);
-  G.last=was; snapOvr();
+  G.lastClub=was; snapOvr();
   G.champ=null; G.po=null; G.out={}; G.offers=[]; G.offseason=true; tab='home'; save(); render();
 }
 
@@ -1843,6 +1862,8 @@ const realRows=n=>(P(n).hist||[]).map(unpack).sort((a,b)=>a.y-b.y);
 const simRows=n=>{const t=teamOf(n), sim=(G.log_?.[n]||[]).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
   if(G.stats[n]&&!sim.some(r=>r.y===G.year)) sim.push({...G.stats[n],y:G.year,tm:t?M(t).nick:''}); return sim;};
 const level=v=>v>=78?'l4':v>=65?'l3':v>=52?'l2':'l1';
+/* a non-pitcher's mound ratings only come in yellow and red. Overall is not affected */
+const mound=(label,v,arm)=>arm?bar(label,v):bar(label,v).replace(`class="${level(v)}"`,`class="${v<40?'l0':'l1'}"`);
 const bar=(label,v)=>`<div class="rate"><span>${label}</span><em>${v}</em><i><b class="${level(v)}" style="width:${v}%"></b></i></div>`;
 const facts=rows=>`<dl class="facts">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 const box=(title,body,cls='')=>`<section class="pbox ${cls}"><h2>${title}</h2>${body}</section>`;
@@ -1901,20 +1922,20 @@ function profile(n){
   if(pTab==='pfld'){ const f=reg.filter(r=>r.tc), a=total(f.map(r=>({...r,tc_:0}))), tc=f.reduce((s,r)=>s+r.tc,0), e=f.reduce((s,r)=>s+r.e,0), pct=(c,x_)=>c?((c-x_)/c).toFixed(3).replace(/^0/,''):'—';
     return box('Fielding stats',f.length?table(['Season','Team','Chances','Errors','FPCT'],f.map(r=>tr([r.y,esc(r.tm),r.tc,r.e,pct(r.tc,r.e)])).concat(tr(['<b>Career</b>','',tc,e,pct(tc,e)]))):'<p class="mute">Nothing on record.</p>'); }
   const tools=`<h3>At the plate</h3>${[['con','Contact'],['pow','Power'],['eye','Eye']].map(([k,l])=>bar(l,rat[k](p))).join('')}
-    <h3>On the mound</h3>${p.arm?[['stf','Stuff'],['ctl','Control'],['sta','Stamina']].map(([k,l])=>bar(l,rat[k](p))).join(''):'<p class="mute">Has barely pitched in BWB.</p>'}
+    <h3>On the mound</h3>${[['stf','Stuff'],['ctl','Control'],['sta','Stamina']].map(([k,l])=>mound(l,rat[k](p),p.arm)).join('')}${p.arm?'':'<p class="mute">Has barely pitched in BWB.</p>'}
     <h3>In the field</h3>${bar('Fielding',rat.fld(p))}`;
   if(pTab==='ratings') return `<div class="pgrid two">${box('Ratings',tools)}${box('Traits',traitTags(n)+facts([['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form],['Attendance',x.show]]))}</div>`;
   if(pTab==='phist'){ const ac=accolades(n), grp={}; ac.forEach(a=>(grp[a.l]=grp[a.l]||[]).push(a));
     const order=['BWB World Series Champion',...Object.keys(grp).filter(k=>k!=='BWB World Series Champion').sort()];
     const accHTML=order.filter(k=>grp[k]).map(k=>`<div class="li"><span class="nm"><b>${esc(k)}</b>${grp[k].length>1?` <span class="tag">×${grp[k].length}</span>`:''}<br>${grp[k].sort((a,b)=>b.y-a.y).map(a=>`${a.y}${a.t?` <small>${esc(a.t)}</small>`:''}`).join(' · ')}</span></div>`).join('');
     return box('Accolades',accHTML||'<p class="mute">No accolades yet.</p>')+box('History · batting by season',seasonTable(n,'bat'),'wide')+(p.arm?box('History · pitching by season',seasonTable(n,'pit'),'wide'):''); }
-  const years=[...new Set(reg.map(r=>r.y))], out=G.out[n], left=ip(Math.max(0,lim(n)-(G.sOuts[n]||0)));
+  const years=[...new Set(reg.map(r=>r.y))], out=G.out[n];
   return `<div class="pgrid">
     ${box('Personal details',facts([['Team',t?esc(M(t).nick):'Free agent'],['Position',p.arm?'Pitcher / Outfield':'Outfield'],['Role',role(n)||'Player'],['Salary',money(cost(p))],['BWB debut',years[0]||'—'],['Seasons',years.length],['Morale',mood(n)],...(t===G.me?[['With you',relWord(rel(n))],['Promised role',G.role[n]?ROLES[G.role[n]][0]:'None']]:[]),['Personality',TRAITS[p.pers][0]]]))}
     ${box('Basic ratings',tools)}
-    ${box('Summary',facts([['Overall',`<strong class="num">${ovr(n)}</strong>`],['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form]])+`<h3>Positions</h3>${bar('Batter',rat.bat(p))}${p.arm?bar('Pitcher',rat.pit(p)):''}${bar('Outfield',rat.fld(p))}<h3>Personality</h3><p>${esc(p.why||'')}</p><p class="quote">${mind(n)}</p><div>${traitTags(n)}</div>`)}
+    ${box('Summary',facts([['Overall',`<strong class="num">${ovr(n)}</strong>`],['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form]])+`<h3>Positions</h3>${bar('Batter',rat.bat(p))}${mound('Pitcher',rat.pit(p),p.arm)}${bar('Outfield',rat.fld(p))}<h3>Personality</h3><p>${esc(p.why||'')}</p><p class="quote">${mind(n)}</p><div>${traitTags(n)}</div>`)}
     ${box('Percentile rankings',`<h3>Hitting · real career</h3>${percentiles(n,'bat')}<h3>Pitching · real career</h3>${percentiles(n,'pit')}`)}
-    ${box('Status',facts([['This series',out?`<span class="mo low">Out</span> · ${esc(excuse(n))}`:'<span class="mo">Available</span>'],['Attendance',`${x.show}`],['Miss chance',Math.round(missChance(n)*100)+'% a series'],['Innings left',left+' this series']]),'side')}
+    ${box('Status',facts([['This series',out?`<span class="mo low">Out</span> · ${esc(excuse(n))}`:'<span class="mo">Available</span>'],['Attendance',`${x.show}`],['Miss chance',Math.round(missChance(n)*100)+'% a series']]),'side')}
     <div class="pstats">${gameRows(n)}${(ev=>ev.length?box('In the news',`<div class="news">${ev.slice(0,12).map(x=>`<div>${esc(x)}</div>`).join('')}</div>`):'')([...new Set([...(G.wire||[]),...G.news].filter(x=>x.includes(n)))])}</div>
   </div>`;
 }
