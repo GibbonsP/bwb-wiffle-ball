@@ -400,6 +400,11 @@ function* gameSim(away,home,gameNo){
         if(k){ off.r+=k; runs+=k; pb.r+=k; if(rbi) s.rbi+=k;
           if(before<=def.r&&off.r>def.r){ g.win=off.p; g.lose=def.p; g.save=null; }
           if(res==='hr') txt=`${bn} hits a ${['solo home run','two-run homer','three-run homer','GRAND SLAM'][k-1]}!`; else txt+=` ${k} run${k>1?'s':''} score${k>1?'':'s'}.`; }
+        if(inn>=3&&Math.abs(before-def.r)<=1){ const cl=(g.cl=g.cl||[]), w=G.po?1.5:1, rsp=was[1]||was[2];   // big moments: late and close
+          if(k&&before<=def.r&&off.r>=def.r) cl.push([bn,(res==='hr'?2:1)*w]);
+          else if((res==='k'||dp)&&rsp) cl.push([bn,-w]);
+          if(res==='k'&&rsp) cl.push([def.p,w]);
+          if(k&&before<=def.r&&off.r>def.r) cl.push([def.p,-w]); }
         g.log.push({t:txt,c:k?'sc':''});
         g.ev={res:dp?'dp':res,bn,was,runs:k,text:txt};
         emoUpdate(off,def,bn,dp?'dp':res,k,g);
@@ -437,6 +442,8 @@ function record(g,post){
       for(const n in s.pbox){const x=pst(n),y=s.pbox[n]; x.gp++; x.outs+=y.outs; x.ha+=y.ha; x.er+=y.r; x.pbb+=y.pbb; x.pk+=y.pk; x.phr+=y.phr; } });
     if(g.win){ pst(g.win).w++; pst(g.lose).l++; } if(g.save) pst(g.save).sv++; }
   gameStory(g,post);
+  (g.cl||[]).forEach(([n,d])=>{ if(G.players[n]) (G.clc=G.clc||{})[n]=(G.clc[n]||0)+d; });
+  g.sides.forEach(s=>{ for(const n in (s.emo||{})){ const e=(G.emc=G.emc||{})[n]||(G.emc[n]={g:0,f:0,h:0}); e.g++; if(s.emo[n]==='frustrated'||s.emo[n]==='anxious') e.f++; if(s.emo[n]==='fired') e.h++; } });
   g.sides.forEach((s,i)=>{ const o=g.sides[1-i]; for(const n of new Set([...Object.keys(s.box).filter(n=>s.box[n].pa),...Object.keys(s.pbox)])){
     G.gl=G.gl||{}; G.gl[n]=[{d:weekOf(s.t),opp:(i?'vs ':'@ ')+nick(o.t),res:`${s.r>o.r?'W':'L'} ${s.r}-${o.r}`,b:s.box[n]?.pa?s.box[n]:null,p:s.pbox[n]||null,wk:(G.boxes||[]).at(-1)?.wk||'',po:post?1:0},...(G.gl[n]||[])].slice(0,80); } });
   // morale and form
@@ -683,7 +690,7 @@ function crown(t){
   const mineA=list.filter(a=>a.t===G.me);
   announce(`${G.year} awards`,`${list.filter(a=>!a.team).slice(0,3).map(a=>`${a.label}: ${a.n}`).join(' · ')}${mineA.length?`. From your club: ${mineA.map(a=>a.n+' ('+a.label+')').join(', ')}`:''}.`,'awards');
   G.history.unshift({year:G.year,champ:t,pl:[...G.teams[t]],cap:(G.cfg[t]||{}).cap||'',rec:`${G.rec[t].w}–${G.rec[t].l}`,mvp,poy,awards:list,asg:G.asg,me:`${me.w}-${me.l}`,won:t===G.me,hr:top(all,n=>G.stats[n].hr),hrN:Math.max(...all.map(n=>G.stats[n].hr))});
-  all.forEach(n=>{ G.log_=G.log_||{}; (G.log_[n]||(G.log_[n]=[])).push({year:G.year,team:teamOf(n)||'',...G.stats[n]}); });
+  all.forEach(n=>{ G.log_=G.log_||{}; (G.log_[n]||(G.log_[n]=[])).push({year:G.year,team:teamOf(n)||'',...G.stats[n]}); const px=(G.pst||{})[n]; if(px&&(px.pa||px.outs)){ G.plog_=G.plog_||{}; (G.plog_[n]||(G.plog_[n]=[])).push({year:G.year,team:teamOf(n)||'',...px}); } });
   all.forEach(n=>{const c=G.career[n]||(G.career[n]={yrs:0,hr:0,h:0,rbi:0,w:0,pk:0,rings:0}); const x=G.stats[n]; if(G.players[n]) G.players[n].last=2026; c.yrs++; for(const k of ['hr','h','rbi','w','pk']) c[k]+=x[k]||0;});
   all.forEach(n=>{ const p=G.players[n]; if(p) p.com=Math.round((p.com??60)*.75+Math.min(100,(Math.max(G.stats[n].g,G.stats[n].gp)/15)*100)*.25); });
   G.teams[t].forEach(n=>{ bump(n,14); txn(n,`Won the ${G.year} BWB World Series with the ${nick(t)}.`); if(G.career[n]) G.career[n].rings++; });
@@ -830,7 +837,7 @@ const QUIRKS={
   pessimist:['Pessimist','Expects the worst; his mood sinks on its own',0],
   choker:['Tightens up','Gets anxious in big moments',0],
   cliquey:['Cliquey','Close to his own group; its trouble is his trouble',2]};
-function quirks(n){ const q=personality(n), p=P(n), r=[], h=k=>hsh(n,k)%100;
+function baseQuirks(n){ const q=personality(n), p=P(n), r=[], h=k=>hsh(n,k)%100;
   if(q.lead>=13&&p.yrs>=5&&q.prof>=11) r.push('mentor');
   if(q.temper>=13&&q.prof>=12&&q.contro<=9) r.push('peacemaker');
   if(q.lead>=12&&q.amb>=11&&q.temper>=10&&h(7)<55) r.push('motivator');
@@ -848,6 +855,8 @@ function quirks(n){ const q=personality(n), p=P(n), r=[], h=k=>hsh(n,k)%100;
   if(q.pressure<=5) r.push('choker');
   if(p.yrs>=3&&q.lead<=12&&h(14)<22) r.push('cliquey');
   return r.slice(0,3); }
+/* quirks can be earned or shed over the years, on top of the ones a player starts with */
+function quirks(n){ const b=baseQuirks(n), x=G.qx&&G.qx[n]; if(!x) return b; return [...b.filter(k=>!(x.drop||[]).includes(k)),...(x.add||[]).filter(k=>!b.includes(k))].slice(0,4); }
 const hasQ=(n,k)=>quirks(n).includes(k);
 const quirkTags=n=>quirks(n).map(k=>`<span class="tag q${QUIRKS[k][2]}" title="${esc(QUIRKS[k][1])}">${QUIRKS[k][0]}</span>`).join('');
 function quirkTick(){ const r=G.teams[G.me]; if(!r) return; rippling=true; try{ r.forEach(n=>{ const ks=quirks(n);
@@ -965,10 +974,26 @@ function develop(n){
   m(p.b,'bb',.5,L.bb); m(p.b,'k',-.8,L.k); m(p.b,'b1',.5,L.b1); m(p.b,'hr',1.2,L.hr);
   m(p.p,'k',.8,Q.k); m(p.p,'bb',-.6,Q.bb); m(p.p,'h',-.6,Q.h); m(p.p,'hr',-.8,Q.hr); p.yrs++; if(x) p.smp=(p.smp??0)+x.pa+x.outs;
 }
+/* who a player is can change: big moments, a run of bad nerves, a season of frustration or confidence */
+function evolveTraits(notes){ G.qx=G.qx||{}; G.clc=G.clc||{}; let said=0;
+  Object.keys(G.players).forEach(n=>{ const p=G.players[n], pts=G.clc[n]||0, e=(G.emc||{})[n], x=G.qx[n]||(G.qx[n]={add:[],drop:[]}), cur=quirks(n), mine=G.teams[G.me].includes(n);
+    const add=k=>{ x.drop=x.drop.filter(q=>q!==k); if(!cur.includes(k)&&!x.add.includes(k)) x.add.push(k); }, drop=k=>{ x.add=x.add.filter(q=>q!==k); if(cur.includes(k)&&!x.drop.includes(k)) x.drop.push(k); };
+    const say=t=>{ txn(n,t); if(mine) notes.push(`${n}: ${t}`); else if(said++<5) wire(`${n}: ${t}`); };
+    if(!p.clutch&&pts>=5){ p.clutch=1; say(`earned the Clutch tag after a run of big late-game moments.`); }
+    else if(p.clutch&&pts<=-4){ p.clutch=0; say(`lost the Clutch tag after too many big moments got away.`); }
+    if(pts<=-4&&!cur.includes('choker')){ add('choker'); say('picked up a reputation as a choker.'); }
+    else if(pts>=5&&cur.includes('choker')){ drop('choker'); say('shook off the choker label.'); }
+    if(e&&e.g>=6){ const fr=e.f/e.g, hot=e.h/e.g;
+      if(fr>=.45&&!cur.includes('hothead')&&personality(n).temper<=11){ add('hothead'); say('constant frustration is turning him into a hothead.'); }
+      if(hot>=.4&&!cur.includes('optimist')&&mor(n)>=70){ add('optimist'); say('playing fired up all year made him an optimist.'); } }
+    if(mor(n)<35&&!cur.includes('complainer')&&mine){ add('complainer'); say('is a constant complainer after a miserable stretch.'); }
+    if(x.add.length===0&&x.drop.length===0) delete G.qx[n];
+    G.clc[n]=pts*.4; });
+  G.emc={}; }
 function offseason(){
   const notes=[]; G.year++; G.broke={};
   const before={}; G.teams[G.me].forEach(n=>before[n]=ovr(n));
-  Object.keys(G.players).forEach(develop);
+  Object.keys(G.players).forEach(develop); try{ evolveTraits(notes); }catch(e){}
   [...Object.keys(G.teams),null].forEach(t=>{ const list=t?G.teams[t]:G.free;
     [...list].forEach(n=>{ const p=P(n);
       if(p.yrs>=10&&Object.keys(G.players).length>55&&rnd()<((p.com??60)<40?.06:(p.com??60)<70?.02:.004)){ list.splice(list.indexOf(n),1); delete G.players[n]; delete before[n]; notes.push(`${n} retired${t===G.me?' from your team':''} after ${p.yrs} seasons: ${(p.com??60)<55?'life got too busy to keep playing':'ready to hang up the bat'}.`); }
@@ -1596,11 +1621,11 @@ const BH=['Season','Team','G','PA','AVG','OBP','SLG','HR','RBI','BB','K'], PH=['
 const bRow=(yr,tm,x)=>tr([yr,esc(tm),x.g,x.pa,avg(x.h,x.ab),avg(x.h+x.bb+(x.hbp||0),x.pa),avg(x.tb??(x.h+x.d+2*x.t+3*x.hr),x.ab),x.hr,x.rbi,x.bb,x.k]);
 const pRow=(yr,tm,x)=>tr([yr,esc(tm),x.gp,ip(x.outs),x.w,x.l,x.sv,x.pk,x.pbb,x.outs?(x.er*9/x.outs).toFixed(2):'—']);
 const unpack=r=>({y:r[0],po:r[1]==='P',tm:r[2],g:r[3],pa:r[4],ab:r[5],h:r[6],hr:r[7],rbi:r[8],bb:r[9],k:r[10],hbp:r[11],tb:r[12],gp:r[13],outs:r[14],w:r[15],l:r[16],sv:r[17],pk:r[18],pbb:r[19],er:r[20],tc:r[21],e:r[22]});
-const total=rows=>rows.reduce((a,x)=>{for(const k of ['g','pa','ab','h','hr','rbi','bb','k','hbp','tb','gp','outs','w','l','sv','pk','pbb','er']) a[k]=(a[k]||0)+x[k]; return a;},{});
+const total=rows=>rows.reduce((a,x)=>{for(const k of ['g','pa','ab','h','hr','rbi','bb','k','hbp','tb','gp','outs','w','l','sv','pk','pbb','er']) a[k]=(a[k]||0)+((k==='tb'?x.tb??((x.h||0)+(x.d||0)+2*(x.t||0)+3*(x.hr||0)):x[k])||0); return a;},{});
 const statTables=(rows,title)=>{ const b=rows.filter(x=>x.pa), q=rows.filter(x=>x.outs); if(!b.length&&!q.length) return '';
   const line_=(x,f)=>f(x.label??x.y,x.tm,x);
   return `<div class="card"><h2>${title}</h2>${b.length?table(BH,b.map(x=>line_(x,bRow)).concat(b.length>1?bRow('<b>Total</b>','',total(b)):[])):''}${b.length&&q.length?'<br>':''}${q.length?table(PH,q.map(x=>line_(x,pRow)).concat(q.length>1?pRow('<b>Total</b>','',total(q)):[])):''}</div>`; };
-let pTab='profile';
+let pTab='profile', pPost=false;
 const PTABS=[['profile','Profile'],['ratings','Ratings'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['ptx','Transactions'],['phist','Accolades & History']];
 const realRows=n=>(P(n).hist||[]).map(unpack).sort((a,b)=>a.y-b.y);
 const simRows=n=>{const t=teamOf(n), sim=(G.log_?.[n]||[]).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
@@ -1635,6 +1660,13 @@ function accolades(n){ const out=[], mine=w=>String(w||'').split(/,|&| and /).ma
   Object.keys(DATA.awards||{}).forEach(y=>{ if(G.history.some(h=>String(h.year)===y&&h.awards)) return; (DATA.awards[y]||[]).forEach(a=>{ if(mine(a.w)) out.push({l:a.a,y:+y,t:(a.t||"").includes(",")?"":a.t}); }); });
   G.history.forEach(h=>{ if((h.pl||[]).includes(n)) out.push({l:'BWB World Series Champion',y:h.year,t:h.champ+' (franchise)'}); (h.awards||[]).forEach(a=>{ if(a.n===n) out.push({l:a.label,y:h.year,t:a.t&&M(a.t)?M(a.t).nick+' (franchise)':''}); }); });
   return out; }
+const phaseSeg=()=>`<div class="seg sm" style="margin:0 0 10px">${[[0,'Regular season'],[1,'Postseason']].map(([v,l])=>`<button data-a="ppost" data-p="${v}" class="${(+pPost)===v?'on':''}"><b>${l}</b></button>`).join('')}</div>`;
+/* postseason lines: the real BWB record, then any franchise seasons */
+function postTable(n,kind){
+  const real=realRows(n).filter(r=>r.po&&(kind==='bat'?r.pa:r.outs)), cur=(G.pst||{})[n], logged=(G.plog_||{})[n]||[];
+  const sim=[...logged,...(cur&&(kind==='bat'?cur.pa:cur.outs)&&!logged.some(r=>r.year===G.year)&&!G.champ?[{...cur,year:G.year,team:teamOf(n)||''}]:[])].filter(r=>kind==='bat'?r.pa:r.outs).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
+  const f=kind==='bat'?bRow:pRow, head=kind==='bat'?BH:PH, rows=real.map(x=>f(x.y,x.tm,x)).concat(sim.map(x=>f(`${x.y} <span class="tag">Franchise</span>`,x.tm,x)));
+  return rows.length?table(head,rows.concat(f('<b>Career</b>','',total([...real,...sim])))):'<p class="mute">No postseason games on record.</p>'; }
 function profile(n){
   const p=P(n), t=teamOf(n), x=scoutLine(n), real=realRows(n), reg=real.filter(r=>!r.po);
   if(pTab==='pgames'){ const g=[...(G.gl?.[n]||[])].reverse();
@@ -1652,8 +1684,8 @@ function profile(n){
       out+=box(`${G.year} pitching, game by game`,table(['Game','Opp','Result','IP','H','R','BB','K','HR'],rows),'wide'); }
     return out||box('Game log','<p class="mute">Nothing yet.</p>'); }
   if(pTab==='ptx'){ const l=G.txn?.[n]||[]; return box('Transactions',l.length?`<div class="news">${l.map(x=>`<div><b>${esc(x.w)}</b> · ${esc(x.t)}</div>`).join('')}</div>`:'<p class="mute">No moves on record with this franchise yet. Trades, signings, releases, raises and honors will appear here.</p>'); }
-  if(pTab==='pbat') return box('Batting stats',seasonTable(n,'bat'))+(real.some(r=>r.po&&r.pa)?box('Playoffs',table(BH,real.filter(r=>r.po&&r.pa).map(r=>bRow(r.y,r.tm,r)))):'');
-  if(pTab==='ppit') return box('Pitching stats',seasonTable(n,'pit'))+(real.some(r=>r.po&&r.outs)?box('Playoffs',table(PH,real.filter(r=>r.po&&r.outs).map(r=>pRow(r.y,r.tm,r)))):'');
+  if(pTab==='pbat') return phaseSeg()+(pPost?box('Postseason batting',postTable(n,'bat')):box('Batting stats',seasonTable(n,'bat')));
+  if(pTab==='ppit') return phaseSeg()+(pPost?box('Postseason pitching',postTable(n,'pit')):box('Pitching stats',seasonTable(n,'pit')));
   if(pTab==='pfld'){ const f=reg.filter(r=>r.tc), a=total(f.map(r=>({...r,tc_:0}))), tc=f.reduce((s,r)=>s+r.tc,0), e=f.reduce((s,r)=>s+r.e,0), pct=(c,x_)=>c?((c-x_)/c).toFixed(3).replace(/^0/,''):'—';
     return box('Fielding stats',f.length?table(['Season','Team','Chances','Errors','FPCT'],f.map(r=>tr([r.y,esc(r.tm),r.tc,r.e,pct(r.tc,r.e)])).concat(tr(['<b>Career</b>','',tc,e,pct(tc,e)]))):'<p class="mute">Nothing on record.</p>'); }
   const tools=`<h3>At the plate</h3>${[['con','Contact'],['pow','Power'],['eye','Eye']].map(([k,l])=>bar(l,rat[k](p))).join('')}
@@ -1820,12 +1852,13 @@ const champsList=()=>{ const sim=G.history.map(h=>({y:h.year,tm:h.champ,full:h.c
   return `<div class="card"><h2>BWB World Series champions</h2><p class="mute">Every champion since the league began, with your simulated seasons on top.</p><div class="row">${badges}</div></div>${sim.map(champCard).join('')}${(DATA.champs||[]).map(champCard).join('')}`; };
 
 /* sortable league leaders */
-let lbKind='bat', lbSort={bat:'ops',pit:'era',fld:'fp'}, lbDir={bat:-1,pit:1,fld:-1}, lbQual=true;
+let lbPost=false, lbKind='bat', lbSort={bat:'ops',pit:'era',fld:'fp'}, lbDir={bat:-1,pit:1,fld:-1}, lbQual=true;
 const LB={
   bat:[['Player',null],['Team',null],['G','g'],['PA','pa'],['AB','ab'],['H','h'],['2B','d'],['3B','t'],['HR','hr'],['RBI','rbi'],['R','r'],['BB','bb'],['K','k'],['TB','tb'],['AVG','avg'],['OBP','obp'],['SLG','slg'],['OPS','ops']],
   pit:[['Player',null],['Team',null],['G','gp'],['W','w'],['L','l'],['SV','sv'],['IP','outs'],['H','ha'],['ER','er'],['BB','pbb'],['K','pk'],['HR','phr'],['ERA','era'],['WHIP','whip'],['K/3','k3'],['W%','wp']],
   fld:[['Player',null],['Team',null],['Rating','rt'],['Chances','tc'],['Errors','e'],['FPCT','fp']]};
-const lbVal=(kind,n,k)=>{ const x=G.stats[n]||{};
+const LS=()=>lbPost?(G.pst||{}):G.stats;
+const lbVal=(kind,n,k)=>{ const x=LS()[n]||{};
   if(kind==='bat'){ const tb=x.h+x.d+2*x.t+3*x.hr; return ({tb,avg:x.ab?x.h/x.ab:0,obp:x.pa?(x.h+x.bb)/x.pa:0,slg:x.ab?tb/x.ab:0,ops:ops(x)})[k]??x[k]; }
   if(kind==='pit'){ return ({era:x.outs?era(x):99,whip:x.outs?(x.ha+x.pbb)*3/x.outs:99,k3:x.outs?x.pk*9/x.outs:0,wp:x.w+x.l?x.w/(x.w+x.l):-1})[k]??x[k]; }
   const h=(P(n).hist||[]).map(unpack), tc=h.reduce((a,y)=>a+(y.tc||0),0), e=h.reduce((a,y)=>a+(y.e||0),0);
@@ -1835,17 +1868,18 @@ const lbFmt=(kind,n,k)=>{ const v=lbVal(kind,n,k);
   if(kind==='pit') return k==='outs'?ip(v):k==='era'||k==='whip'||k==='k3'?(v>=99?'—':v.toFixed(2)):k==='wp'?(v<0?'—':avg(Math.round(v*1e3),1e3)):v;
   return k==='rt'?chip(v):k==='fp'?(v?v.toFixed(3).replace(/^0/,''):'—'):v; };
 const leadersScreen=()=>{
-  const kind=lbKind, all=Object.keys(kind==='fld'?G.players:G.stats).filter(n=>G.players[n]);
-  const most=Math.max(0,...Object.values(G.stats).map(x=>x.pa)), mo=Math.max(0,...Object.values(G.stats).map(x=>x.outs));
-  let rows=all; if(lbQual&&kind==='bat') rows=rows.filter(n=>G.stats[n].pa>=most*.35); if(lbQual&&kind==='pit') rows=rows.filter(n=>G.stats[n].outs&&G.stats[n].outs>=mo*.3);
-  if(!lbQual&&kind==='bat') rows=rows.filter(n=>G.stats[n].pa); if(!lbQual&&kind==='pit') rows=rows.filter(n=>G.stats[n].outs||G.stats[n].gp);
+  const kind=lbKind, ST=LS(), all=Object.keys(kind==='fld'?G.players:ST).filter(n=>G.players[n]);
+  const most=Math.max(0,...Object.values(ST).map(x=>x.pa)), mo=Math.max(0,...Object.values(ST).map(x=>x.outs));
+  let rows=all; if(lbQual&&kind==='bat') rows=rows.filter(n=>ST[n].pa>=most*.35); if(lbQual&&kind==='pit') rows=rows.filter(n=>ST[n].outs&&ST[n].outs>=mo*.3);
+  if(!lbQual&&kind==='bat') rows=rows.filter(n=>ST[n].pa); if(!lbQual&&kind==='pit') rows=rows.filter(n=>ST[n].outs||ST[n].gp);
   const k=lbSort[kind], d=lbDir[kind]; rows=[...rows].sort((a,b)=>(lbVal(kind,b,k)-lbVal(kind,a,k))*-d||ovr(b)-ovr(a));
   const head=LB[kind].map(([h,key])=>key?`<th><button class="sortb ${key===k?'on':''}" data-a="lbsort" data-p="${key}" aria-label="Sort by ${h}">${h}${key===k?(d<0?' ▼':' ▲'):''}</button></th>`:`<th>${h}</th>`).join('');
   const body=rows.slice(0,60).map(n=>{ const t=teamOf(n); return `<tr class="${t===G.me?'me':''}"><td>${who(n)}</td><td>${t?esc(M(t).nick):'<span class="mute">FA</span>'}</td>${LB[kind].slice(2).map(([,key])=>`<td class="${key===k?'sorted':''}">${lbFmt(kind,n,key)}</td>`).join('')}</tr>`; }).join('');
+  const phase=`<div class="seg sm">${[[0,'Regular season'],[1,'Postseason']].map(([v,l])=>`<button data-a="lbpost" data-p="${v}" class="${(+lbPost)===v?'on':''}"><b>${l}</b></button>`).join('')}</div>`;
   const seg=`<div class="seg">${[['bat','Batting'],['pit','Pitching'],['fld','Fielding']].map(([v,l])=>`<button data-a="lbkind" data-p="${v}" class="${kind===v?'on':''}"><b>${l}</b></button>`).join('')}</div>`;
   const q=kind==='fld'?'':`<label class="chk"><input type="checkbox" data-a="lbq" ${lbQual?'checked':''}> Qualified players only</label>`;
-  return `<div class="card"><h2>${G.year} league leaders</h2>${seg}${q}<p class="mute">Tap any column heading to sort by it; tap again to flip the order.${kind==='fld'?' Fielding shows each player\'s real BWB record against their rating.':''}</p>
-    ${Object.keys(G.stats).length||kind==='fld'?`<div class="wrap"><table class="lb"><thead><tr>${head}</tr></thead><tbody>${body||'<tr><td colspan="20" class="mute">Nobody qualifies yet.</td></tr>'}</tbody></table></div>`:'<p class="mute">No games played yet.</p>'}</div>`; };
+  return `<div class="card"><h2>${G.year} ${lbPost?'postseason ':''}league leaders</h2>${kind==='fld'?'':phase}${seg}${q}<p class="mute">Tap any column heading to sort by it; tap again to flip the order.${kind==='fld'?' Fielding shows each player\'s real BWB record against their rating.':''}</p>
+    ${Object.keys(ST).length||kind==='fld'?`<div class="wrap"><table class="lb"><thead><tr>${head}</tr></thead><tbody>${body||'<tr><td colspan="20" class="mute">Nobody qualifies yet.</td></tr>'}</tbody></table></div>`:`<p class="mute">${lbPost?'No postseason games have been played yet.':'No games played yet.'}</p>`}</div>`; };
 const leaderCard=(title,kind)=>{
   const all=Object.keys(G.stats).filter(n=>G.players[n]);
   if(!all.length) return `<div class="card"><h2>${title}</h2><p class="mute">No games played yet.</p></div>`;
@@ -2201,6 +2235,8 @@ document.addEventListener('click',e=>{
   note='';
   if(a==='new') return newGame(p,$('#draft').checked,($('#gmname')?$('#gmname').value:'').trim().slice(0,28));
   if(a==='lbkind'){ lbKind=p; return render(); }
+  if(a==='lbpost'){ lbPost=p==='1'; return render(); }
+  if(a==='ppost'){ pPost=p==='1'; return render(); }
   if(a==='clearair') return clearAir(p);
   if(a==='dynview'){ dynView=p; return render(); }
   if(a==='bond'){ if(G.bonded||G.champ||G.offseason) return; G.bonded=true; G.bond=G.bond||{}; G.bond[G.me]=Math.min(40,(G.bond[G.me]||0)+(p==='dinner'?14:11));
