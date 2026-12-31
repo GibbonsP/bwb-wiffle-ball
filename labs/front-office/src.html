@@ -949,10 +949,8 @@ function offseason(){
   Object.keys(G.teams).filter(t=>t!==G.me).forEach(t=>{
     const r=G.teams[t];
     while(payroll(t)>CAP&&r.length>MIN){const n=[...r].sort((a,b)=>ovr(a)/cost(P(a))-ovr(b)/cost(P(b)))[0]; r.splice(r.indexOf(n),1); G.free.push(n);}
-    const best=bestFree(t); if(best){const w=[...r].sort((a,b)=>ovr(a)-ovr(b))[0];
-      if(r.length<7) take(t,best); else if(ovr(best)>ovr(w)+5&&payOf(r.filter(n=>n!==w).concat(best))<=CAP){r.splice(r.indexOf(w),1); G.free.push(w); take(t,best);} }
-    meetFloor(t);
   });
+  G.fa={day:0,days:5,auc:{},done:false}; G.nego={};
   Object.keys(G.teams).forEach(setCaptains);
   notes.forEach(wire);
   Object.keys(G.teams).filter(t=>t!==G.me).forEach(t=>{ const added=G.teams[t].filter(n=>!had[t].includes(n)), cut=had[t].filter(n=>G.players[n]&&!G.teams[t].includes(n));
@@ -967,6 +965,43 @@ function meetFloor(t){ const r=G.teams[t]; let guard=20;
     if(!pick) break; if(r.length>=MAX){ r.splice(r.indexOf(worst),1); G.free.push(worst); } take(t,pick); }
   const short=FLOOR-payroll(t); if(short>0) r.forEach((n,i)=>G.sal[n]+=Math.floor(short/r.length)+(i<short%r.length?1:0));   // last resort: raises
 }
+
+/* ================= free agency: the user moves first, the other clubs sign day by day ================= */
+const wpOf=t=>{ const r=G.rec?.[t]; return r&&r.w+r.l?r.w/(r.w+r.l):.5; };
+function aiSignOne(t){ const r=G.teams[t], lock=G.fa?.auc||{};
+  const best=[...G.free].sort(by(ovr)).find(n=>!lock[n]&&canAdd(t,n)); if(!best) return null;
+  const w=[...r].sort((a,b)=>ovr(a)-ovr(b))[0];
+  if(r.length<7){ take(t,best); return best; }
+  if(ovr(best)>ovr(w)+5&&payOf(r.filter(n=>n!==w).concat(best))<=CAP){ r.splice(r.indexOf(w),1); G.free.push(w); take(t,best); return best; }
+  return null; }
+function aucStart(n){ if(!G.fa||G.fa.done||G.fa.auc[n]||!G.free.includes(n)) return;
+  const ceil={}, bids={}, base=market(P(n));
+  Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)).sort((a,b)=>(CAP-payroll(b))-(CAP-payroll(a))).slice(0,4).forEach(t=>{
+    const room=CAP-payroll(t), need=G.teams[t].length<7?1.12:1, c=Math.min(room,Math.round(base*(1+rnd()*.45)*need*STAR_COST[joining(t,n)]));
+    if(c>=Math.max(3,base*.7)){ ceil[t]=c; bids[t]=Math.max(3,Math.round(c*(.78+rnd()*.17))); } });
+  G.fa.auc[n]={role:idealRole(n),mine:asking(n),ceil,bids}; neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is bidding on ${n}. You could sign him straight up.`; save(); render(); }
+function aucRaise(n,d){ const a=G.fa?.auc[n]; if(!a) return; a.mine=Math.max(3,a.mine+d);
+  if(d>0) Object.keys(a.bids).forEach(t=>{ if(a.mine>=a.bids[t]&&a.mine<a.ceil[t]){ if(rnd()<.2){ delete a.bids[t]; delete a.ceil[t]; G.news.unshift(`${G.year}: the ${nick(t)} backed out of the bidding for ${n}.`); } else a.bids[t]=Math.min(a.ceil[t],a.mine+1+(rnd()*3|0)); } else if(a.mine>=a.ceil[t]&&a.mine>a.bids[t]){} });
+  save(); render(); }
+function aucResolve(n,quiet){ const a=G.fa?.auc[n]; if(!a) return; delete G.fa.auc[n]; if(!G.free.includes(n)) return;
+  const {role,mine}=a, rost=G.teams[G.me];
+  const fs=factors(n,role,mine).slice(1).reduce((x,f)=>x+f[0],0), mineScore=mine*(1+clamp(fs,-.5,.4));
+  let top=null, ts=0; Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||payroll(t)+a.bids[t]>CAP) return; const sc=a.bids[t]*(1+(P(n).pers==='winner'?(wpOf(t)-.5)*.4:0)+(P(n).pers==='loyal'&&P(n).home===t?.1:0)); if(sc>ts){ ts=sc; top=t; } });
+  const can=rost.length<MAX&&payroll(G.me)+mine<=CAP&&mine>=asking(n)*.7;
+  if(can&&mineScore>=ts){ G.sal[n]=mine; take(G.me,n); G.role[n]=role; bump(n,8); G.rel[n]=clamp(rel(n)+4,0,100); placeRole(n);
+    wire(`The ${nick(G.me)} win the bidding war for ${n}${top?`, beating the ${nick(top)}`:''}.`); G.news.unshift(`${G.year}: you won the bidding war for ${n} at ${money(mine)}${top?`, over the ${nick(top)}’s ${money(a.bids[top])}`:''}.`); note=`${n} signed with you for ${money(mine)}.`; }
+  else if(top){ G.sal[n]=a.bids[top]; take(top,n); wire(`The ${nick(top)} sign ${n} for ${money(a.bids[top])}.`); G.news.unshift(`${G.year}: you lost the bidding war for ${n} to the ${nick(top)} (${money(a.bids[top])}).`); note=`${n} chose the ${nick(top)}${can?'':' — your offer could not be accepted'}.`; }
+  else note=`${n} turned everyone down and is still a free agent.`;
+  if(!quiet){ save(); render(); } }
+function faDay(){ const fa=G.fa; if(!fa||fa.done) return;
+  Object.keys(fa.auc).forEach(n=>aucResolve(n,true));
+  fa.day++; const teams=Object.keys(G.teams).filter(t=>t!==G.me).sort(()=>rnd()-.5), got=[];
+  teams.forEach(t=>{ if(rnd()<.55){ const n=aiSignOne(t); if(n) got.push(`${nick(t)} sign ${n}`); } });
+  got.forEach(wire);
+  if(fa.day>=fa.days) faClose(); }
+function faClose(){ const fa=G.fa; Object.keys(fa.auc).forEach(n=>aucResolve(n,true));
+  Object.keys(G.teams).filter(t=>t!==G.me).forEach(t=>{ for(let i=0;i<3;i++) aiSignOne(t); meetFloor(t); });
+  Object.keys(G.teams).forEach(setCaptains); fa.done=true; fa.day=fa.days; wire(`Free agency is closed for ${G.year}.`); }
 
 /* ================= the other managers ================= */
 /* each computer club is run by its captain, with their own way of doing business. need = how much extra they want in a trade */
@@ -1590,6 +1625,7 @@ const myGame=()=>G.champ||G.offseason||G.draft?null:nextGames().find(g=>[g.a,g.h
 function nextStep(){
   if(G.draft) return ['draft','Make your pick'];
   if(G.champ) return ['off','Start the offseason'];
+  if(G.offseason&&G.fa&&!G.fa.done) return ['fa',`Free agency: day ${G.fa.day+1} of ${G.fa.days}`];
   if(G.offseason) return ['open',`Open the ${G.year} season`];
   const x=myGame(); if(!x) return ['sim','Sim the next playoff day'];
   const o=x.a===G.me?x.h:x.a; return ['sim',`Sim game ${x.no+1} ${x.h===G.me?'vs':'at'} ${M(o).nick}`];
@@ -1652,7 +1688,7 @@ function opponentPanel(){
   const x=myGame();
   const solo=(t,head,text)=>`<div class="opp" style="--a:${M(t).c[0]};--b:${M(t).c[0]}">${logo(t,'')}<b>${head}</b><span>${text}</span></div>`;
   if(G.champ) return solo(G.champ,`${esc(M(G.champ).nick)} win the ${G.year} World Series`,G.champ===G.me?'That is your ring.':`You finished ${wl(G.me)}. Time to retool.`);
-  if(G.offseason) return solo(G.me,`${G.year} offseason`,'Trade, sign and release, then open the season.');
+  if(G.offseason) return solo(G.me,`${G.year} offseason`,G.fa&&!G.fa.done?'Free agency is open and you have first call. Sign players straight up or start a bidding war.':'Trade, sign and release, then open the season.');
   if(!x) return solo(G.me,'Your season is over',`You finished ${wl(G.me)}. The ${G.po.round} are under way.`);
   const sheet=t=>gameSheet(t,x.no).order[0], block=t=>{const n=sheet(t), st_=G.stats[n]; return `${logo(t,'')}<b>${esc(M(t).nick)} (${wl(t)})</b><span>${esc(n)}${st_&&st_.outs?` (${st_.w}-${st_.l}, ${era(st_).toFixed(2)})`:` (${rat.pit(P(n))} pitching)`}</span>`;};
   const them=G.cfg[x.a===G.me?x.h:x.a];
@@ -1900,7 +1936,17 @@ const screens={
       <span class="row">Salary <button data-a="bid" data-n="-1" aria-label="Offer less">−</button><b>${money(offer)}</b><button data-a="bid" data-n="1" aria-label="Offer more">+</button></span></div>
       <div class="m" style="grid-template-columns:90px 1fr 90px"><span style="text-align:left">Interest</span><i><b style="width:${clamp((v-.6)/.5*100,3,100)}%"></b></i><span>${v>=1?'Will sign':v>=.85?'Close':'Not yet'}</span></div><p class="mute">${v>=1?'“Where do I sign?”':esc(grievance(n,role,offer))}</p>
       <div class="row" style="margin-top:10px"><button class="pri" data-a="offer" ${tries>=3?'disabled':''}>Make offer</button><button data-a="closeneg">Close</button></div></div>`; };
-    return `${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+traitTags(n),...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p)),`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`])}))}</div>`;
+    const faCard=()=>{ const fa=G.fa; if(!G.offseason||!fa) return ''; if(fa.done) return `<div class="card"><h2>Free agency is closed</h2><p class="mute">Every club has filled out its roster. You can still sign anyone left, then open the season.</p></div>`;
+      const A=Object.keys(fa.auc);
+      return `<div class="card"><h2>Free agency · day ${fa.day+1} of ${fa.days}</h2><p class="mute">You get first call on everyone. Sign a player straight up, or start a bidding war and see who else steps in. The other clubs begin signing when you advance the day.</p><div class="row"><button class="pri" data-a="fa">Advance a day</button><button data-a="fafin">Finish free agency</button></div></div>`
+      +A.map(n=>{ const a=fa.auc[n], bids=Object.entries(a.bids).sort((x,y)=>y[1]-x[1]), lead=bids[0]?bids[0][1]:0, v=interest(n,a.role,a.mine);
+        return `<div class="card"><h2>Bidding war · ${esc(n)}</h2><div class="li">${face(P(n))}<span class="nm">Wants to be: <b>${ROLES[idealRole(n)][0]}</b><small>${TRAITS[P(n).pers][0]} · asking about ${money(asking(n))} · market ${money(market(P(n)))}</small></span></div>
+        <div class="row" style="margin:10px 0"><label>Role <select data-a="aucrole" data-p="${esc(n)}">${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${a.role===k?'selected':''}>${l}</option>`).join('')}</select></label>
+        <span class="row">Your bid <button data-a="aucbid" data-p="${esc(n)}" data-n="-1" aria-label="Bid less">−</button><b>${money(a.mine)}</b><button data-a="aucbid" data-p="${esc(n)}" data-n="1" aria-label="Bid more">+</button><button data-a="aucbid" data-p="${esc(n)}" data-n="5">+5</button></span></div>
+        ${bids.length?table(['Club','Offer',''],bids.map(([t,b])=>tr([esc(t),money(b),b>a.mine?'<b>ahead of you</b>':b===a.mine?'level':'behind you']))):'<p class="mute">Nobody else is bidding.</p>'}
+        <p class="mute">${lead>a.mine?`The top rival offer is ${money(lead)}.`:'You hold the top bid.'} Interest in you: ${v>=1?'strong':v>=.85?'close':'cool'}. Bids can move when you raise.</p>
+        <div class="row"><button class="pri" data-a="aucend" data-p="${esc(n)}" ${payroll(G.me)+a.mine>CAP||G.teams[G.me].length>=MAX?'disabled':''}>Close the bidding</button><button data-a="aucpull" data-p="${esc(n)}">Pull out</button></div></div>`; }).join(''); };
+    return `${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+traitTags(n),...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p)),`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>${G.fa&&!G.fa.done&&!G.fa.auc[n]?`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled':''}>Bidding war</button>`:''}`])}))}</div>`;
   },
   schedule(){
     const tog=`<div class="card row"><div class="seg"><button data-a="schedview" data-p="mine" class="${schedView==='mine'?'on':''}"><b>My schedule</b></button><button data-a="schedview" data-p="league" class="${schedView==='league'?'on':''}"><b>Entire league</b></button></div></div>`;
@@ -2088,7 +2134,7 @@ document.addEventListener('click',e=>{
   if(a==='endlive') return endLive();
   if(a==='sim'){ for(let i=0;i<n;i++){ const wasPO=!!G.po; if(!step()||(n>1&&!wasPO&&G.po)) break; } save(); return render(); }
   if(a==='off') return offseason();
-  if(a==='open'){ const pay=payroll(G.me); if(pay>CAP||pay<FLOOR){ note=pay>CAP?`Your payroll is ${money(pay)}, over the ${money(CAP)} cap. Trade or release someone first.`:`Your payroll is ${money(pay)}, under the ${money(FLOOR)} floor. Sign someone or hand out raises first.`; return render(); } delete G.offseason; startSeason(); save(); return render(); }
+  if(a==='open'){ if(G.fa&&!G.fa.done){ note='Free agency is still open. Advance it or finish it first.'; return render(); } const pay=payroll(G.me); if(pay>CAP||pay<FLOOR){ note=pay>CAP?`Your payroll is ${money(pay)}, over the ${money(CAP)} cap. Trade or release someone first.`:`Your payroll is ${money(pay)}, under the ${money(FLOOR)} floor. Sign someone or hand out raises first.`; return render(); } delete G.offseason; startSeason(); save(); return render(); }
   if(a==='meet'){ G.meeting=true; const lift=gauss()*2+4; G.teams[G.me].forEach(x=>bump(x,lift+(mor(x)<45?3:0))); note=lift>3?'The meeting went well.':'The meeting did not do much.'; save(); return render(); }
   if(a==='accept'){ const o=G.offers[0]; if(o&&tradeOpen()&&!deal(o.t,[o.give],[o.get]).bad){ swapPlayers(o.t,[o.give],[o.get]); note=`Trade done: you got ${o.get}.`; } else note='That offer is no longer possible.'; G.offers=[]; save(); return render(); }
   if(a==='decline'){ G.offers=[]; save(); return render(); }
@@ -2106,6 +2152,12 @@ document.addEventListener('click',e=>{
   if(a==='chat'||a==='praise'||a==='challenge'||a==='promise') return talk(p,a);
   if(a==='cap'||a==='co') return appoint(p,a);
   if(a==='talks') return openTalks(p);
+  if(a==='fa'){ faDay(); save(); return render(); }
+  if(a==='fafin'){ if(G.fa&&!G.fa.done){ while(!G.fa.done) faDay(); } save(); return render(); }
+  if(a==='aucstart') return aucStart(p);
+  if(a==='aucbid') return aucRaise(p,n);
+  if(a==='aucend') return aucResolve(p);
+  if(a==='aucpull'){ delete G.fa.auc[p]; save(); return render(); }
   if(a==='bid'){ neg.offer=Math.max(3,neg.offer+n); return render(); }
   if(a==='offer') return makeContractOffer();
   if(a==='closeneg'){ neg=null; return render(); }
@@ -2128,6 +2180,7 @@ document.addEventListener('change',e=>{ const a=e.target.dataset.a, v=e.target.v
   if(a==='plan'){ const c=G.cfg[G.me]; c.games=c.games||[0,1,0]; c.games[+e.target.dataset.n]=+v; save(); if(tab==='pregame') render(); }
   if(a==='role') setRole(e.target.dataset.p,v);
   if(a==='negrole'){ neg.role=v; render(); }
+  if(a==='aucrole'){ const x=G.fa?.auc[e.target.dataset.p]; if(x){ x.role=v; render(); } }
   if(a==='with'){ tradeWith=v; picks={give:new Set(),get:new Set()}; note=''; render(); }
   if(a==='change'&&v&&!busy) liveDo({change:v});
   if(a==='phin') phIn=v;
