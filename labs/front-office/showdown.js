@@ -149,6 +149,7 @@ function paint(top,body,color){
 
 /* ---------- franchise setup: which features this franchise plays with. A save with no choices has everything on ---------- */
 const FEATURES=[
+  ['cap','Salary cap and floor','Payrolls must stay between $130K and $210K. Turn off to spend what you like.'],
   ['mood','In-game moods','Players get fired up, anxious or frustrated during games, and you can give team talks.'],
   ['dyn','Player dynamics','Social groups, squad hierarchy, grudges and the morale report.'],
   ['requests','Player requests','Players ask to talk about playing time, their contract or a trade.'],
@@ -385,6 +386,8 @@ body.sdgame{--bg:#eadfbe;--soft:#efe5c6;--mute:#575c6e;--tm2:#b3261e;color-schem
 
 body.nomood .emo,body.nomood .card:has(.row.talk){display:none}
 .sdopts{max-width:720px}.sdopts .hero img{height:110px;width:auto}
+.hero>img{align-self:center;object-fit:contain;max-width:100%}
+.sdpick .hero,.sdpick .hero h2{color:var(--ink)}
 .sdfr .sdopt{display:flex;gap:16px;align-items:center;padding:14px 18px;margin-bottom:12px;cursor:pointer;text-align:left}
 .sdopt input{width:24px;height:24px;flex:none;accent-color:#b3261e}.sdopt b{display:block;font-family:var(--slab);font-size:19px}.sdopt small{display:block;color:var(--mute);line-height:1.4}
 `;

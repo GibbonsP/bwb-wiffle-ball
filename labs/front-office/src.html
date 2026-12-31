@@ -344,7 +344,10 @@ const ovr=n=>rat.ovr(P(n));
 const lim=n=>18;
 const wind=n=>Math.round(6+12*clamp((rat.sta(P(n))-55)/25,0,1));
 /* salaries in thousands of dollars */
-const CAP=210, FLOOR=130;
+/* the salary cap and floor are a setup choice. A franchise without them has no ceiling and no minimum */
+const capOn=()=>{ try{ return G?.opt?.cap!==false; }catch(e){ return true; } };
+Object.defineProperties(globalThis,{CAP:{get:()=>capOn()?210:Infinity},FLOOR:{get:()=>capOn()?130:0},ROOM:{get:()=>CAP-12}});
+const ofCap=()=>capOn()?` of ${money(CAP)}`:'';
 const market=p=>Math.round(4+Math.pow(clamp(rat.ovr(p)-45,0,54)/50,2)*60);
 const cost=p=>G.sal[p.n]??market(p);
 const money=v=>'$'+v+'K';
@@ -970,10 +973,10 @@ function newGame(team,draft,gmName,sw){
   Object.keys(teams).forEach(t=>{ const s=histStyle(t); G.cfg[t]={lineup:[],rot:[],of:[],...s}; });
   if(draft){
     const names=Object.keys(teams); names.forEach(t=>teams[t]=[]);
-    G.free=Object.keys(players); G.draft={order:draftOrder(names,sw),sw:sw?{fr:sw.fr,rep:sw.rep}:null,size:Math.min(7,Math.floor(G.free.length/names.length)),pick:0};
+    G.free=Object.keys(players); G.draft={order:draftOrder(names,sw),pending:true,size:Math.min(7,Math.floor(G.free.length/names.length)),pick:0};
   }
   Object.values(players).forEach(p=>G.sal[p.n]=market(p));
-  if(draft) runDraft(); else begin();
+  if(!draft) begin();
   tab=draft?'draft':'home'; save(); render();
 }
 
@@ -1473,7 +1476,7 @@ function offCenter(){
   const c=M(G.me).c, mine=G.teams[G.me], free=[...G.free].sort(by(ovr)), fa=G.fa;
   const stat=(v,l)=>`<div class="ofs"><b>${v}</b><small>${l}</small></div>`;
   const head=`<div class="w12"><section class="card ofh" style="--a:${c[0]};--b:${c[1]}">${logo(G.me)}<div class="oft"><span class="mqk2">${esc(M(G.me).nick)}</span><h2>${G.year} offseason center</h2></div>
-    ${stat(money(payroll(G.me)),`payroll of ${money(CAP)}`)}${stat(`${mine.length}/${MAX}`,'roster spots')}${stat(free.length,'free agents')}${stat(!fa||fa.done?'Closed':`${fa.day+1} of ${fa.days}`,'free agency day')}
+    ${stat(money(payroll(G.me)),`payroll${ofCap()}`)}${stat(`${mine.length}/${MAX}`,'roster spots')}${stat(free.length,'free agents')}${stat(!fa||fa.done?'Closed':`${fa.day+1} of ${fa.days}`,'free agency day')}
     <button class="pri" data-a="tab" data-p="free">Free agency ›</button></section></div>`;
   const ns=[...mine].sort(by(ovr)), ys=[...new Set(ns.flatMap(n=>Object.keys(G.ovrh[n]||{})))].map(Number).sort((a,b)=>a-b).slice(-3);
   const ratings=panel('Your players',table(['Player',...ys.map(String),'Change'],ns.map(n=>tr([who(n),...ys.map(y=>G.ovrh[n][y]!=null?chip(G.ovrh[n][y]):'—'),ovrMove(n)]))),['roster','Roster'],6);
@@ -1540,14 +1543,15 @@ function draftScore(t,n){ const p=P(n), style=GM_STYLE[t]||'fair', com=p.com??60
   return v*(.95+rnd()*.1); }
 function bestFree(t){ const open=G.free.filter(n=>canAdd(t,n)).map(n=>[draftScore(t,n),n]).sort((a,b)=>b[0]-a[0]); return open[0]?.[1]; }
 function draftPick(t,n){ const d=G.draft; (d.log=d.log||[]).push([d.pick,t,n,ovr(n)]); take(t,n); d.pick++; }
-/* the order can be redrawn at any time; once you have picked, that means starting the draft over */
-function reorderDraft(random,sure){ const d=G.draft; if(!d) return;
-  if(!sure&&G.teams[G.me].length) return askOk('Start the draft over with a new order? Every pick so far, including yours, goes back into the pool.',()=>reorderDraft(random,true));
-  Object.keys(G.teams).forEach(t=>{ [...G.teams[t]].forEach(n=>{ G.teams[t].splice(G.teams[t].indexOf(n),1); G.free.push(n); if(G.txn) delete G.txn[n]; }); });
-  const names=Object.keys(G.teams), was=d.order.join();
-  if(random){ do{ d.order=[...names].map(t=>[rnd(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }while(d.order.join()===was); } else d.order=draftOrder(names,d.sw);
-  d.random=random; d.pick=0; d.log=[]; G.where=null; runDraft(); save(); render(); scrollTo(0,0); }
-function draftScreen(){ const d=G.draft, len=d.order.length, rd=Math.floor(d.pick/len), log=d.log||[], on=onClock();
+/* before the first pick the GM chooses how the order is set */
+function startDraft(random){ const d=G.draft; if(!d||!d.pending) return; delete d.pending; d.random=random;
+  if(random) d.order=Object.keys(G.teams).map(t=>[rnd(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  runDraft(); save(); render(); scrollTo(0,0); }
+function draftChoice(){ const d=G.draft;
+  return `<div class="card"><h2>Fantasy draft · set the order</h2><p>Choose the draft order. It reverses every round, and it cannot be changed once the draft starts.</p>
+    <div class="row"><button class="pri" data-a="draftorder" data-p="">Use 2026 standings</button><button data-a="draftorder" data-p="random">Randomize</button></div></div>
+  <div class="card"><h2>2026 standings order</h2><p class="mute">Worst record picks first.</p>${table(['Pick','Team','2026'],d.order.map((t,i)=>{ const r=last26(t); return tr([i+1,logo(t)+esc(nick(t))+(t===G.me?' <span class="tag">You</span>':''),r?`${r[2]}-${r[3]}`:'—'],t===G.me?'me':''); }))}</div>`; }
+function draftScreen(){ if(G.draft.pending) return draftChoice(); const d=G.draft, len=d.order.length, rd=Math.floor(d.pick/len), log=d.log||[], on=onClock();
   const teamAt=i=>{ const r=Math.floor(i/len), k=i%len; return d.order[r%2?len-1-k:k]; };
   const next=[]; for(let i=d.pick;i<len*d.size&&next.length<3;i++) if(teamAt(i)===G.me) next.push(i+1);
   const orderRows=d.order.map((t,i)=>{ const r=last26(t), c=G.cfg[t]||{}; return tr([i+1,logo(t)+esc(nick(t))+(t===on?' <span class="tag">On the clock</span>':''),r?`${r[2]}-${r[3]}`:'—',t===G.me?'<b>You</b>':esc((GMS[GM_STYLE[t]||'fair']||{}).name),`${STYLES.bat.opts[c.bat||'balanced'][0]} · ${STYLES.pit.opts[c.pit||'balanced'][0]}`],t===G.me?'me':''); });
@@ -1555,10 +1559,10 @@ function draftScreen(){ const d=G.draft, len=d.order.length, rd=Math.floor(d.pic
   const cell=(t,r)=>{ const x=log.find(l=>l[1]===t&&Math.floor(l[0]/len)===r); return x?`${pl(x[2])} <small class="mute">${x[3]}</small>`:'<span class="mute">—</span>'; };
   const board=table(['Round',...d.order.map(t=>esc(nick(t)))],Array.from({length:d.size},(_,r)=>tr([`${r+1} ${r%2?'←':'→'}`,...d.order.map(t=>cell(t,r))])));
   const fit=n=>{ const f=styleFit(n,G.me); return f>.25?'<span class="up">▲ Suits you</span>':f<-.25?'<span class="dn">▼ Poor fit</span>':'<span class="mute">Neutral</span>'; };
-  return `<div class="card"><h2>Fantasy draft · round ${rd+1} of ${d.size} · pick ${d.pick+1}</h2><p>Your team: ${G.teams[G.me].map(esc).join(', ')||'nobody yet'}. Payroll ${money(payroll(G.me))} of ${money(CAP)}. ${next.length>1?`After this one you pick at ${next.slice(1).map(x=>'#'+x).join(' and ')}.`:'This is your last pick.'}</p><div class="row"><button data-a="draftorder" data-p="random">Randomize draft order</button></div>
+  return `<div class="card"><h2>Draft order</h2><p class="mute">${d.random?'Random order.':'Worst 2026 record picks first.'} The order reverses every round.</p>${table(['Pick','Team','2026','Manager','Playstyle'],orderRows)}</div>
+  <div class="card"><h2>Fantasy draft · round ${rd+1} of ${d.size} · pick ${d.pick+1}</h2><p>Your team: ${G.teams[G.me].map(esc).join(', ')||'nobody yet'}. Payroll ${money(payroll(G.me))}${ofCap()}. ${next.length>1?`After this one you pick at ${next.slice(1).map(x=>'#'+x).join(' and ')}.`:'This is your last pick.'}</p>
     ${recent.length?`<div class="news">${recent.map(([i,t,n])=>`<div><b>#${i+1}</b> · ${esc(nick(t))} took ${esc(n)}</div>`).join('')}</div>`:''}</div>
   <div class="card"><h2>Available players</h2>${table(['Player','OVR','Bat','Pit','Field','Your style','Commit','Salary',''],[...G.free].sort(by(ovr)).map(n=>{const p=P(n);return tr([who(n),chip(rat.ovr(p)),chip(rat.bat(p)),chip(rat.pit(p)),chip(rat.fld(p)),fit(n),comTag(n),money(cost(p)),`<button data-a="draft" data-p="${esc(n)}" ${canAdd(G.me,n)?'':'disabled'}>Draft</button>`])}))}</div>
-  <div class="card"><h2>Draft order</h2><p class="mute">${d.random?'Random order.':'Worst 2026 record picks first.'} The order reverses every round.</p><div class="row"><button data-a="draftorder" data-p="random">Randomize draft order</button>${d.random?'<button data-a="draftorder" data-p="">Use 2026 standings order</button>':''}</div>${table(['Pick','Team','2026','Manager','Playstyle'],orderRows)}</div>
   <div class="card"><h2>Draft board</h2>${board}</div>`; }
 function runDraft(){
   const d=G.draft;
@@ -1633,7 +1637,6 @@ function evolveTraits(notes){ G.qx=G.qx||{}; G.clc=G.clc||{}; let said=0;
     G.clc[n]=pts*.4; });
   G.emc={}; }
 /* a club keeping the same players never gets priced over the cap: raises give way first, then everyone takes a little less */
-const ROOM=CAP-12;
 function fitPayroll(t,old){ const r=G.teams[t], total=()=>r.reduce((a,n)=>a+cost(P(n)),0);
   let over=total()-ROOM; if(over<=0) return;
   const raises=r.reduce((a,n)=>a+Math.max(0,cost(P(n))-(old[n]??cost(P(n)))),0);
@@ -1704,7 +1707,7 @@ function offReport(notes,was,mineWas,dev){
 const offGate=()=>G&&G.offseason&&G.fa&&!G.fa.done&&(G.inbox||[]).find(m=>m.kind==='offseason'&&m.y===G.year&&!m.seen&&m.unread)||null;
 function offBody(m){
   const list=(l,extra)=>l.length?table(['Player','OVR','Asking',extra],l.map(([n,o,c,from])=>tr([G.players[n]?pl(n):esc(n),chip(o),money(c),from?esc(nick(from)):'<span class="mute">Unsigned</span>']))):'<p class="mute">No one.</p>';
-  return `<p>Your payroll is <b>${money(m.pay)}</b> of ${money(CAP)} with ${m.roster} of ${MAX} roster spots filled. No club can sign anyone until free agency starts.</p>
+  return `<p>Your payroll is <b>${money(m.pay)}</b>${ofCap()} with ${m.roster} of ${MAX} roster spots filled. No club can sign anyone until free agency starts.</p>
     ${devHTML(m.dev)}
     <h3>You are losing</h3>${m.lost.length?m.lost.map(([n,o,line,back])=>`<div class="li"><span class="nm">${back?pl(n):esc(n)}<small style="white-space:normal">${esc(line)}${back?' You can try to sign them back as a free agent.':''}</small></span>${chip(o)}</div>`).join(''):'<p class="mute">Nobody. Your whole roster is back.</p>'}
     ${m.stay.length?`<h3>Staying, at a higher price</h3>${m.stay.map(([n,v])=>`<div class="li"><span class="nm">${pl(n)}</span><b>${money(v)}</b></div>`).join('')}`:''}
@@ -1988,7 +1991,7 @@ function keepBody(m){
   if(m.y!==G.year||!freeCuts()) return `<p>Free agency has started, so these decisions are made.</p>`;
   const gone=marked(), r=[...new Set([...G.teams[G.me],...gone])].sort(by(ovr)), after=payroll(G.me), on=G.teams[G.me].length;
   return `<p>Decide who is coming back for ${G.year}. Until you play the first day of free agency, letting a player go costs nothing against the cap, and you can change your mind.</p>
-    <p>Bringing back <b>${on}</b> of ${r.length} · payroll <b>${money(after)}</b> (floor ${money(FLOOR)}, cap ${money(CAP)}).</p>
+    <p>Bringing back <b>${on}</b> of ${r.length} · payroll <b>${money(after)}</b>${capOn()?` (floor ${money(FLOOR)}, cap ${money(CAP)})`:''}.</p>
     ${r.map(n=>{ const go=!G.teams[G.me].includes(n); return `<div class="li" style="flex-wrap:wrap">${face(P(n))}<span class="nm">${pl(n)}<small>${ovr(n)} overall ${ovrMove(n)} · ${money(cost(P(n)))} · ${moodWord(mor(n))}</small></span><span class="row"><button data-a="keep" data-p="${esc(n)}" data-k="1" class="${go?'':'pri'}" aria-pressed="${!go}">Bring back</button><button data-a="keep" data-p="${esc(n)}" data-k="0" class="${go?'pri':''}" aria-pressed="${go}">Let go</button></span></div>`; }).join('')}`;
 }
 function release(n,sure){ if(freeCuts()) return markCut(n,G.teams[G.me].includes(n)); const r=G.teams[G.me]; if(!signOpen()||r.length<=MIN) return; const owed=cost(P(n)); if(!sure) return askOk(`Release ${n}? Their ${money(owed)} salary stays on your payroll until the ${G.year} season is over.`,()=>release(n,true)); dropped(n); cut(G.me,n); delete G.role[n]; r.forEach(x=>bump(x,-2)); bump(n,-20); cleanSheet(G.me); G.news.unshift(`${G.year}: you released ${n}. ${money(owed)} stays on the books.`); (G.txHint=G.txHint||{})[n]=`Released by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} release ${n}.`); save(); render(); }
@@ -2788,7 +2791,7 @@ const statTables=(rows,title)=>{ const b=rows.filter(x=>x.pa), q=rows.filter(x=>
   const line_=(x,f)=>f(x.label??x.y,x.tm,x);
   return `<div class="card"><h2>${title}</h2>${b.length?table(BH,b.map(x=>line_(x,bRow)).concat(b.length>1?bRow('<b>Total</b>','',total(b)):[])):''}${b.length&&q.length?'<br>':''}${q.length?table(PH,q.map(x=>line_(x,pRow)).concat(q.length>1?pRow('<b>Total</b>','',total(q)):[])):''}</div>`; };
 let pTab='profile', pPost=false;
-const PTABS=[['profile','Profile'],['ratings','Ratings'],['pprog','Career progression'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['ptx','Transactions'],['phist','Accolades & History']];
+const PTABS=[['profile','Profile'],['ratings','Ratings'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['pprog','Career progression'],['ptx','Transactions'],['phist','Accolades & History']];
 const realRows=n=>(P(n).hist||[]).map(unpack).sort((a,b)=>a.y-b.y);
 const simRows=n=>{const t=teamOf(n), sim=(G.log_?.[n]||[]).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
   if(G.stats[n]&&!sim.some(r=>r.y===statYear())) sim.push({...G.stats[n],y:statYear(),tm:t?M(t).nick:''}); return sim;};
@@ -2960,7 +2963,7 @@ const gameDay=()=>G.po?G.weeks[4]+(G.po.round==='Semifinals'?1:2)*6048e5:(w=>sDa
 const myGame=()=>G.champ||G.offseason||G.draft?null:nextGames().find(g=>[g.a,g.h].includes(G.me));
 /* what the green button does next */
 function nextStep(){
-  if(G.draft) return ['draft','Make your pick'];
+  if(G.draft) return ['draft',G.draft.pending?'Set the draft order':'Make your pick'];
   if(G.champ) return ['off','Start the offseason'];
   if(offGate()) return ['offread','Read the offseason report'];
   if(G.offseason&&G.fa&&!G.fa.done) return ['fa',`Free agency: day ${G.fa.day+1} of ${G.fa.days}`];
@@ -2988,7 +2991,7 @@ function chrome(){
     <details><summary>File</summary><div><button data-sd="slots">Franchise saves</button></div></details>
     <details><summary>Play</summary><div>${x&&!live?btn('live','Manage this game')+btn('sim','Sim this game','data-n="1"')+btn('sim','Sim 3 games','data-n="3"')+btn('sim','Sim to playoffs','data-n="99"'):G.po&&!G.champ&&!live?btn('sim','Sim the playoffs','data-n="99"'):btn('noop','Nothing to play right now','',true)}</div></details>
     <span class="sp"></span>
-    <div class="when">BWB season &nbsp;|&nbsp; ${date}<br>${esc(G.me)}${G.gmName?` · GM ${esc(G.gmName)}`:''} ${G.draft?'':`· payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.history.filter(h=>h.won).length} titles`}</div>
+    <div class="when">BWB season &nbsp;|&nbsp; ${date}<br>${esc(G.me)}${G.gmName?` · GM ${esc(G.gmName)}`:''} ${G.draft?'':`· payroll ${money(payroll(G.me))}${ofCap()} · ${G.history.filter(h=>h.won).length} titles`}</div>
     <input list="everyone" data-a="find" placeholder="Search players" aria-label="Search players"><datalist id="everyone">${Object.keys(G.players).sort().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   </div></div>
   ${tab==='player'?`<div class="backbar"><button data-a="back">‹ Back${(()=>{ const f=from||'home', e=MENU.flatMap(([,subs])=>subs).find(x=>x[0]===f); return ' to '+(e?e[1]:'Home'); })()}</button></div>`:''}
@@ -3595,7 +3598,7 @@ const screens={
     const views=`<div class="row" style="margin:0 0 10px">${[['cards','Cards'],['rows','Compact rows']].map(([k,l])=>`<button data-a="rview" data-p="${k}" class="${(G.rview||'cards')===k?'on':''}">${l}</button>`).join('')}</div>`;
     const num=(p,k)=>{ const v=rat[k](p); return !p.arm&&['stf','ctl','sta'].includes(k)?`<span class="r" style="color:${v<40?'#f87171':'#facc15'}">${v}</span>`:chip(v); };
     const rows=()=>`<div class="card rrows" style="overflow-x:auto"><style>.rrows td{padding-left:4px;padding-right:4px;white-space:nowrap}.rrows td:first-child,.rrows td:first-child *{max-width:none;overflow:visible;text-overflow:clip}.rrows table{width:max-content;min-width:100%;table-layout:auto}</style>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Stam','Field','Comm','Salary','Mood','Role','Work on',''],[...r].sort(by(ovr)).map(n=>{const p=P(n), no=!canChat(n);return tr([`<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:max-content">${who(n)}${role(n)?`<small class="mute">${role(n)}</small>`:''}</span>`,chip(rat.ovr(p)),...['con','pow','eye','stf','ctl','sta','fld'].map(k=>num(p,k)),commit(n),money(cost(p)),mood(n),`<select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''} ${noCore(n,k,G.role[n])}>${l}</option>`).join('')}</select>`,focusSelect(n),`<span style="white-space:nowrap">${btn('talkmenu',n,chatWord(n),no)} ${btn('shopone',n,'Shop',!tradeOpen())} ${btn('rel',n,freeCuts()?'Let go (free)':'Release',!freeCuts()&&(!signOpen()||r.length<=MIN))}</span>`])}))}</div>`;
-    return `<div class="card"><h2>Roster · payroll ${money(payroll(G.me))} · floor ${money(FLOOR)} · cap ${money(CAP)} · ${G.talks} chats left this series</h2><div class="mute">Ratings are out of 100 (65 is league average). ${payroll(G.me)<FLOOR?`<b>You are under the floor. Sign players before next season.</b> `:''}<details style="display:inline"><summary style="display:inline;cursor:pointer">How this works</summary> Commitment comes from games played in past seasons; morale and your relationship nudge it, and it decides how often someone misses a series. <b>Work on</b> sets what a player practices over the winter; you see the results in the offseason report. <b>Chat</b> picks a topic, and how you answer moves their mood. Underpaid players sour. Salaries reset each offseason toward market value. One talk per player each series. A good relationship keeps players happy and patient. A captain softens bad stretches.</details></div></div>
+    return `<div class="card"><h2>Roster · payroll ${money(payroll(G.me))} ${capOn()?`· floor ${money(FLOOR)} · cap ${money(CAP)} `:''}· ${G.talks} chats left this series</h2><div class="mute">Ratings are out of 100 (65 is league average). ${payroll(G.me)<FLOOR?`<b>You are under the floor. Sign players before next season.</b> `:''}<details style="display:inline"><summary style="display:inline;cursor:pointer">How this works</summary> Commitment comes from games played in past seasons; morale and your relationship nudge it, and it decides how often someone misses a series. <b>Work on</b> sets what a player practices over the winter; you see the results in the offseason report. <b>Chat</b> picks a topic, and how you answer moves their mood. Underpaid players sour. Salaries reset each offseason toward market value. One talk per player each series. A good relationship keeps players happy and patient. A captain softens bad stretches.</details></div></div>
     ${views}`+(G.rview==='rows'?rows():`<div class="players">${[...r].sort(by(ovr)).map(n=>{const p=P(n), x=G.stats[n], no=!canChat(n);return `<div class="pc"><div class="top">${face(p)}<div class="nm">${pl(n)}<small>${role(n)?`<b>${role(n)}</b> · `:''}${money(cost(p))} (market ${money(market(p))}) · ${mood(n)}</small></div><div class="ovr">${rat.ovr(p)}<small>OVR</small></div></div>
       <div class="meters"><div>${tags(n)}${traitTags(n)}</div><div class="why"><span class="mute">${esc(p.why||'')}</span> · <b>Wants:</b> ${ROLEWORD[idealRole(n)]} · <i style="all:unset;font-style:italic">${esc(mind(n))}</i></div><div class="mg">${[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Stam','sta'],['Field','fld']].map(([l,k])=>meter(l,rat[k](p))).join('')}
       <div class="m">Comm<i><b style="width:${commit(n)}%"></b></i><span>${commit(n)}</span></div>
@@ -3613,7 +3616,7 @@ const screens={
     const meter=picks.give.size&&picks.get.size?`<div class="m" style="grid-template-columns:110px 1fr 110px"><span style="text-align:left">Their interest</span><i><b style="width:${pct}%"></b></i><span>${d.bad?'Not allowed':d.ratio>=1?'They’d accept':d.ratio>.75?'Close':'No chance'}</span></div>`:'';
     const tog=`<div class="card row"><div class="seg">${[['propose','Propose a trade'],['shop','Shop a player']].map(([k,l])=>`<button data-a="tradeview" data-p="${k}" class="${tradeView===k?'on':''}"><b>${l}</b></button>`).join('')}</div></div>`;
     if(tradeView==='shop') return tog+shopCard();
-    return `${tog}<div class="card"><div class="row">Trade with <select data-a="with">${others.map(t=>`<option ${t===tradeWith?'selected':''}>${esc(t)}</option>`).join('')}</select><button class="pri" data-a="propose">Propose trade</button><span class="mute">Payroll ${money(payroll(G.me))} of ${money(CAP)}. ${G.offseason?'':`Deadline: before week ${DEADLINE/3+1}.`}</span></div><div class="li">${logo(tradeWith)}<span class="nm"><b>${esc(boss(tradeWith))}</b> runs the ${esc(M(tradeWith).nick)} · ${gm(tradeWith).name}<small style="white-space:normal">${gm(tradeWith).blurb} Loyalists, long-timers and captains cost extra.</small></span></div>${meter}</div><div class="cols">${side(G.me,'give')}${side(tradeWith,'get')}</div>`;
+    return `${tog}<div class="card"><div class="row">Trade with <select data-a="with">${others.map(t=>`<option ${t===tradeWith?'selected':''}>${esc(t)}</option>`).join('')}</select><button class="pri" data-a="propose">Propose trade</button><span class="mute">Payroll ${money(payroll(G.me))}${ofCap()}. ${G.offseason?'':`Deadline: before week ${DEADLINE/3+1}.`}</span></div><div class="li">${logo(tradeWith)}<span class="nm"><b>${esc(boss(tradeWith))}</b> runs the ${esc(M(tradeWith).nick)} · ${gm(tradeWith).name}<small style="white-space:normal">${gm(tradeWith).blurb} Loyalists, long-timers and captains cost extra.</small></span></div>${meter}</div><div class="cols">${side(G.me,'give')}${side(tradeWith,'get')}</div>`;
   },
   txlog(){
     const mine=new Set(G.teams[G.me]), me=nick(G.me), all=txMoves().filter(m=>!txMine||mine.has(m.n)||m.t.includes(me));
@@ -3625,12 +3628,12 @@ const screens={
     const r=[...G.teams[G.me]].sort((a,b)=>cost(P(b))-cost(P(a))), dead=owedBy(G.me), live_=payOf(r), sunk=buried(G.me), total=payroll(G.me), stuck=!freeCuts()&&(!signOpen()||r.length<=MIN);
     const stat=(v,l,bad)=>`<div class="salstat"><b${bad?' class="dn"':''}>${v}</b><small>${l}</small></div>`;
     return `<style>.salrow{display:flex;gap:22px;flex-wrap:wrap}.salstat b{display:block;font:700 26px var(--disp)}.salstat small{opacity:.7}</style>
-      <div class="card"><h2>${G.year} salaries</h2><div class="salrow">${stat(money(total),'total payroll',total>CAP||total<FLOOR)}${stat(money(live_),'on the roster')}${stat(money(sunk),'buried')}${stat(money(Math.max(0,CAP-total)),`room under the ${money(CAP)} cap`)}${stat(money(FLOOR),'floor')}</div>
+      <div class="card"><h2>${G.year} salaries</h2><div class="salrow">${stat(money(total),'total payroll',total>CAP||total<FLOOR)}${stat(money(live_),'on the roster')}${stat(money(sunk),'buried')}${capOn()?stat(money(Math.max(0,CAP-total)),`room under the ${money(CAP)} cap`)+stat(money(FLOOR),'floor'):stat('None','salary cap and floor')}</div>
       ${total>CAP?`<p class="dn">You are ${money(total-CAP)} over the cap.</p>`:total<FLOOR?`<p class="dn">You are ${money(FLOOR-total)} under the floor.</p>`:''}</div>
-      <div class="card"><h2>Active salaries</h2>${table(['Player','OVR','Role','Salary','Share of cap',''],r.map(n=>tr([who(n),chip(ovr(n)),G.role[n]?ROLES[G.role[n]][0]:'—',`<b>${money(cost(P(n)))}</b>`,`${Math.round(cost(P(n))/CAP*100)}%`,`<button data-a="rel" data-p="${esc(n)}" ${stuck?'disabled':''}>${freeCuts()?'Let go (free)':'Release'}</button>`])))}</div>
+      <div class="card"><h2>Active salaries</h2>${table(['Player','OVR','Role','Salary','Share of cap',''],r.map(n=>tr([who(n),chip(ovr(n)),G.role[n]?ROLES[G.role[n]][0]:'—',`<b>${money(cost(P(n)))}</b>`,`${Math.round(cost(P(n))/(capOn()?CAP:Math.max(1,total))*100)}%`,`<button data-a="rel" data-p="${esc(n)}" ${stuck?'disabled':''}>${freeCuts()?'Let go (free)':'Release'}</button>`])))}</div>
       ${freeCuts()&&marked().length?`<div class="card"><h2>Let go, not yet final</h2>${marked().filter(n=>!G.teams[G.me].includes(n)).map(n=>`<div class="li">${face(P(n))}<span class="nm">${pl(n)}<small>${ovr(n)} overall · was ${money(G.fa.cut[n].sal??cost(P(n)))}</small></span><button data-a="keep" data-p="${esc(n)}" data-k="1">Bring back</button></div>`).join('')}</div>`:''}
       <div class="card"><h2>Buried salaries</h2>${dead.length?table(['Released player','Still owed','Comes off','Now with'],dead.map(d=>{ const t=G.players[d.n]&&teamOf(d.n); return tr([G.players[d.n]?who(d.n):esc(d.n),`<b>${money(d.amt)}</b>`,`After the ${d.y} season`,t?esc(nick(t)):'<span class="mute">Unsigned</span>']); })):'<p class="mute">Nothing buried. If you release a player, their salary counts here until the season is over.</p>'}</div>
-      <div class="card"><h2>Around the league</h2>${table(['Club','Roster','Buried','Total','Room','Released players still being paid'],Object.keys(G.teams).sort((a,b)=>payroll(b)-payroll(a)).map(t=>tr([tname(t),money(payOf(G.teams[t])),money(buried(t)),`<b>${money(payroll(t))}</b>`,money(Math.max(0,CAP-payroll(t))),`<span class="mute">${owedBy(t).map(d=>`${esc(d.n)} ${money(d.amt)}`).join(', ')||'—'}</span>`],t===G.me?'me':'')))}</div>`;
+      <div class="card"><h2>Around the league</h2>${table(['Club','Roster','Buried','Total','Room','Released players still being paid'],Object.keys(G.teams).sort((a,b)=>payroll(b)-payroll(a)).map(t=>tr([tname(t),money(payOf(G.teams[t])),money(buried(t)),`<b>${money(payroll(t))}</b>`,capOn()?money(Math.max(0,CAP-payroll(t))):'—',`<span class="mute">${owedBy(t).map(d=>`${esc(d.n)} ${money(d.amt)}`).join(', ')||'—'}</span>`],t===G.me?'me':'')))}</div>`;
   },
   free(){
     const list=[...G.free].sort(by(ovr));
@@ -3654,7 +3657,7 @@ const screens={
         <p class="mute">${pick===G.me?'Right now he would choose you.':pick?`Right now he would choose the ${esc(nick(pick))}.`:'He is not ready to choose anyone.'} He weighs salary and promised role first, then how much a club wins and whether its style suits him. Interest in you: ${v>=1?'strong':v>=.85?'close':'cool'}. Bids can move when you raise.</p>
         <div class="row"><button class="pri" data-a="aucend" data-p="${esc(n)}" ${payroll(G.me)+a.mine>CAP||G.teams[G.me].length>=MAX?'disabled':''}>Close the bidding</button><button data-a="aucpull" data-p="${esc(n)}">Pull out</button></div></div>`; }).join(''); };
     const full=G.teams[G.me].length>=MAX&&G.offseason&&G.fa&&!G.fa.done?`<div class="msg"><b>Your roster is full (${MAX} of ${MAX}).</b> You can't weigh offers until there is an open spot. Release a player from the <b>Roster</b> tab, or trade one away, and the buttons here will unlock.</div>`:'';
-    return `${full}${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+`<div class="tg">${traitTags(n)}</div>`,...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p))+(G.fa&&!G.fa.done?`<br><small>${G.fa.war&&G.fa.war[n]?esc(Object.keys(G.fa.war[n].bids).map(nick).join(', '))+' bidding':`${suitors(n).length} rival club${suitors(n).length===1?'':'s'} in${suitors(n).length>1?' · bidding war':''}`}</small>`:''),(G.fa&&!G.fa.done?(G.fa.auc[n]?'<small>In talks</small>':`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled title="Your roster is full. Release a player first."':''}>Weigh offers</button>`):`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`)])}))}</div>`;
+    return `${full}${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))}${ofCap()} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+`<div class="tg">${traitTags(n)}</div>`,...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p))+(G.fa&&!G.fa.done?`<br><small>${G.fa.war&&G.fa.war[n]?esc(Object.keys(G.fa.war[n].bids).map(nick).join(', '))+' bidding':`${suitors(n).length} rival club${suitors(n).length===1?'':'s'} in${suitors(n).length>1?' · bidding war':''}`}</small>`:''),(G.fa&&!G.fa.done?(G.fa.auc[n]?'<small>In talks</small>':`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled title="Your roster is full. Release a player first."':''}>Weigh offers</button>`):`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`)])}))}</div>`;
   },
   schedule(){
     const tog=`<div class="card row"><div class="seg"><button data-a="schedview" data-p="mine" class="${schedView==='mine'?'on':''}"><b>My schedule</b></button><button data-a="schedview" data-p="league" class="${schedView==='league'?'on':''}"><b>Entire league</b></button></div></div>`;
@@ -3973,8 +3976,8 @@ document.addEventListener('click',e=>{
   if(a==='shop') return shop($('[data-a=shoppick]').value);
   if(a==='shopone'){ tab='trade'; return shop(p); }
   if(a==='takeoffer') return takeOffer(p);
-  if(a==='draftorder') return reorderDraft(p==='random');
-  if(a==='draft'){ if(!G.draft||onClock()!==G.me||!G.free.includes(p)||!canAdd(G.me,p)) return; draftPick(G.me,p); runDraft(); save(); scrollTo(0,0); return render(); }
+  if(a==='draftorder') return startDraft(p==='random');
+  if(a==='draft'){ if(!G.draft||G.draft.pending||onClock()!==G.me||!G.free.includes(p)||!canAdd(G.me,p)) return; draftPick(G.me,p); runDraft(); save(); scrollTo(0,0); return render(); }
 });
 document.addEventListener('change',e=>{ const a=e.target.dataset.a, v=e.target.value;
   if(a==='tsyear'){ tsYear=+v; return render(); }
