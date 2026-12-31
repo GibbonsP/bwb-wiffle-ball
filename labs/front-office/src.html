@@ -968,6 +968,18 @@ function meetFloor(t){ const r=G.teams[t]; let guard=20;
 
 /* ================= free agency: the user moves first, the other clubs sign day by day ================= */
 const wpOf=t=>{ const r=G.rec?.[t]; return r&&r.w+r.l?r.w/(r.w+r.l):.5; };
+/* how a club looks to a player: personality and mood decide it as much as the number */
+function pull(n,t){ const p=P(n), k=p.pers; let v=0;
+  if(k==='winner') v+=(wpOf(t)-.5)*.5; if(k==='loyal'&&p.home===t) v+=.12; if(k==='loyal'&&p.home!==t) v-=.03;
+  if(k==='hungry') v+=clamp((8-G.teams[t].length)*.03,-.06,.1);
+  if(k==='team') v+=((G.cfg[t]?.cap&&t===G.me)?(mor(G.cfg[t].cap)-65)/400:0);
+  if(k==='competitor') v+=(wpOf(t)-.5)*.25;
+  if(has(n,'veteran')&&wpOf(t)>.55) v+=.04;
+  v+=(1-clamp(mor(n),0,100)/100)*.06*(rnd()-.5)*2;   // a sour player is erratic
+  return v*(k==='money'?.4:1); }
+const wantsMoney=n=>P(n).pers==='money';
+const suitors=n=>Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)&&CAP-payroll(t)>=Math.max(3,market(P(n))*.7));
+const leaning=n=>{ const k=P(n).pers, m=mor(n); return ({winner:'wants a contender',money:'follows the money',hungry:'wants playing time',loyal:`pulled toward the ${P(n).home}`,team:'wants a good clubhouse',easy:'easygoing, no strong pull',competitor:'wants to win and be featured'})[k]+(m<40?'; in a sour mood':m>=70?'; in a good mood':''); };
 function aiSignOne(t){ const r=G.teams[t], lock=G.fa?.auc||{};
   const best=[...G.free].sort(by(ovr)).find(n=>!lock[n]&&canAdd(t,n)); if(!best) return null;
   const w=[...r].sort((a,b)=>ovr(a)-ovr(b))[0];
@@ -979,14 +991,14 @@ function aucStart(n){ if(!G.fa||G.fa.done||G.fa.auc[n]||!G.free.includes(n)) ret
   Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)).sort((a,b)=>(CAP-payroll(b))-(CAP-payroll(a))).slice(0,4).forEach(t=>{
     const room=CAP-payroll(t), need=G.teams[t].length<7?1.12:1, c=Math.min(room,Math.round(base*(1+rnd()*.45)*need*STAR_COST[joining(t,n)]));
     if(c>=Math.max(3,base*.7)){ ceil[t]=c; bids[t]=Math.max(3,Math.round(c*(.78+rnd()*.17))); } });
-  G.fa.auc[n]={role:idealRole(n),mine:asking(n),ceil,bids}; neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is bidding on ${n}. You could sign him straight up.`; save(); render(); }
+  G.fa.auc[n]={role:idealRole(n),mine:asking(n),ceil,bids}; neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is in on ${n}. He will weigh your offer on its own.`; save(); render(); }
 function aucRaise(n,d){ const a=G.fa?.auc[n]; if(!a) return; a.mine=Math.max(3,a.mine+d);
   if(d>0) Object.keys(a.bids).forEach(t=>{ if(a.mine>=a.bids[t]&&a.mine<a.ceil[t]){ if(rnd()<.2){ delete a.bids[t]; delete a.ceil[t]; G.news.unshift(`${G.year}: the ${nick(t)} backed out of the bidding for ${n}.`); } else a.bids[t]=Math.min(a.ceil[t],a.mine+1+(rnd()*3|0)); } else if(a.mine>=a.ceil[t]&&a.mine>a.bids[t]){} });
   save(); render(); }
 function aucResolve(n,quiet){ const a=G.fa?.auc[n]; if(!a) return; delete G.fa.auc[n]; if(!G.free.includes(n)) return;
   const {role,mine}=a, rost=G.teams[G.me];
-  const fs=factors(n,role,mine).slice(1).reduce((x,f)=>x+f[0],0), mineScore=mine*(1+clamp(fs,-.5,.4));
-  let top=null, ts=0; Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||payroll(t)+a.bids[t]>CAP) return; const sc=a.bids[t]*(1+(P(n).pers==='winner'?(wpOf(t)-.5)*.4:0)+(P(n).pers==='loyal'&&P(n).home===t?.1:0)); if(sc>ts){ ts=sc; top=t; } });
+  const fs=factors(n,role,mine).slice(1).reduce((x,f)=>x+f[0],0)+(mor(n)-50)/250, mineScore=mine*(1+clamp(fs,-.5,.4));
+  let top=null, ts=0; Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||payroll(t)+a.bids[t]>CAP) return; const sc=a.bids[t]*(1+pull(n,t)); if(sc>ts){ ts=sc; top=t; } });
   const can=rost.length<MAX&&payroll(G.me)+mine<=CAP&&mine>=asking(n)*.7;
   if(can&&mineScore>=ts){ G.sal[n]=mine; take(G.me,n); G.role[n]=role; bump(n,8); G.rel[n]=clamp(rel(n)+4,0,100); placeRole(n);
     wire(`The ${nick(G.me)} win the bidding war for ${n}${top?`, beating the ${nick(top)}`:''}.`); G.news.unshift(`${G.year}: you won the bidding war for ${n} at ${money(mine)}${top?`, over the ${nick(top)}’s ${money(a.bids[top])}`:''}.`); note=`${n} signed with you for ${money(mine)}.`; }
@@ -996,7 +1008,11 @@ function aucResolve(n,quiet){ const a=G.fa?.auc[n]; if(!a) return; delete G.fa.a
 function faDay(){ const fa=G.fa; if(!fa||fa.done) return;
   Object.keys(fa.auc).forEach(n=>aucResolve(n,true));
   fa.day++; const teams=Object.keys(G.teams).filter(t=>t!==G.me).sort(()=>rnd()-.5), got=[];
-  teams.forEach(t=>{ if(rnd()<.55){ const n=aiSignOne(t); if(n) got.push(`${nick(t)} sign ${n}`); } });
+  const target={}; teams.forEach(t=>{ if(rnd()<.55){ const n=[...G.free].sort(by(ovr)).find(x=>!fa.auc[x]&&canAdd(t,x)&&(G.teams[t].length<7||ovr(x)>ovr([...G.teams[t]].sort((a,b)=>ovr(a)-ovr(b))[0])+5)); if(n) (target[n]=target[n]||[]).push(t); } });
+  Object.keys(target).forEach(n=>{ const ts=target[n].filter(t=>G.free.includes(n)&&canAdd(t,n)); if(!ts.length) return;
+    const bid=t=>Math.min(CAP-payroll(t),Math.round(market(P(n))*(.95+rnd()*.4))); const offers=ts.map(t=>{ const b=bid(t); return [t,b,b*(1+pull(n,t))]; }).filter(o=>o[1]>=3).sort((x,y)=>y[2]-x[2]); if(!offers.length) return;
+    const [t,b]=offers[0], r=G.teams[t]; if(r.length>=7){ const w=[...r].sort((a,c)=>ovr(a)-ovr(c))[0]; r.splice(r.indexOf(w),1); G.free.push(w); }
+    G.sal[n]=b; take(t,n); got.push(offers.length>1?`${nick(t)} win a bidding war for ${n} (${money(b)}), edging ${offers.slice(1).map(o=>nick(o[0])).join(' and ')}`:`${nick(t)} sign ${n}`); });
   got.forEach(wire);
   if(fa.day>=fa.days) faClose(); }
 function faClose(){ const fa=G.fa; Object.keys(fa.auc).forEach(n=>aucResolve(n,true));
@@ -1938,15 +1954,15 @@ const screens={
       <div class="row" style="margin-top:10px"><button class="pri" data-a="offer" ${tries>=3?'disabled':''}>Make offer</button><button data-a="closeneg">Close</button></div></div>`; };
     const faCard=()=>{ const fa=G.fa; if(!G.offseason||!fa) return ''; if(fa.done) return `<div class="card"><h2>Free agency is closed</h2><p class="mute">Every club has filled out its roster. You can still sign anyone left, then open the season.</p></div>`;
       const A=Object.keys(fa.auc);
-      return `<div class="card"><h2>Free agency · day ${fa.day+1} of ${fa.days}</h2><p class="mute">You get first call on everyone. Sign a player straight up, or start a bidding war and see who else steps in. The other clubs begin signing when you advance the day.</p><div class="row"><button class="pri" data-a="fa">Advance a day</button><button data-a="fafin">Finish free agency</button></div></div>`
+      return `<div class="card"><h2>Free agency · day ${fa.day+1} of ${fa.days}</h2><p class="mute">Every free agent weighs his options. Open talks with anyone, and the clubs that are in on him will bid. Where he goes depends on the money, his personality, his mood and how each club looks to him. The other clubs start signing when you advance the day, and two clubs after the same player will go to war over him.</p><div class="row"><button class="pri" data-a="fa">Advance a day</button><button data-a="fafin">Finish free agency</button></div></div>`
       +A.map(n=>{ const a=fa.auc[n], bids=Object.entries(a.bids).sort((x,y)=>y[1]-x[1]), lead=bids[0]?bids[0][1]:0, v=interest(n,a.role,a.mine);
-        return `<div class="card"><h2>Bidding war · ${esc(n)}</h2><div class="li">${face(P(n))}<span class="nm">Wants to be: <b>${ROLES[idealRole(n)][0]}</b><small>${TRAITS[P(n).pers][0]} · asking about ${money(asking(n))} · market ${money(market(P(n)))}</small></span></div>
+        return `<div class="card"><h2>Bidding war · ${esc(n)}</h2><div class="li">${face(P(n))}<span class="nm">Wants to be: <b>${ROLES[idealRole(n)][0]}</b><small>${TRAITS[P(n).pers][0]} · ${leaning(n)} · asking about ${money(asking(n))} · market ${money(market(P(n)))}</small></span></div>
         <div class="row" style="margin:10px 0"><label>Role <select data-a="aucrole" data-p="${esc(n)}">${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${a.role===k?'selected':''}>${l}</option>`).join('')}</select></label>
         <span class="row">Your bid <button data-a="aucbid" data-p="${esc(n)}" data-n="-1" aria-label="Bid less">−</button><b>${money(a.mine)}</b><button data-a="aucbid" data-p="${esc(n)}" data-n="1" aria-label="Bid more">+</button><button data-a="aucbid" data-p="${esc(n)}" data-n="5">+5</button></span></div>
         ${bids.length?table(['Club','Offer',''],bids.map(([t,b])=>tr([esc(t),money(b),b>a.mine?'<b>ahead of you</b>':b===a.mine?'level':'behind you']))):'<p class="mute">Nobody else is bidding.</p>'}
         <p class="mute">${lead>a.mine?`The top rival offer is ${money(lead)}.`:'You hold the top bid.'} Interest in you: ${v>=1?'strong':v>=.85?'close':'cool'}. Bids can move when you raise.</p>
         <div class="row"><button class="pri" data-a="aucend" data-p="${esc(n)}" ${payroll(G.me)+a.mine>CAP||G.teams[G.me].length>=MAX?'disabled':''}>Close the bidding</button><button data-a="aucpull" data-p="${esc(n)}">Pull out</button></div></div>`; }).join(''); };
-    return `${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+traitTags(n),...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p)),`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>${G.fa&&!G.fa.done&&!G.fa.auc[n]?`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled':''}>Bidding war</button>`:''}`])}))}</div>`;
+    return `${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+traitTags(n),...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p))+(G.fa&&!G.fa.done?`<br><small>${suitors(n).length} rival club${suitors(n).length===1?'':'s'} in${suitors(n).length>1?' · bidding war':''}</small>`:''),(G.fa&&!G.fa.done?(G.fa.auc[n]?'<small>In talks</small>':`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled':''}>Weigh offers</button>`):`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`)])}))}</div>`;
   },
   schedule(){
     const tog=`<div class="card row"><div class="seg"><button data-a="schedview" data-p="mine" class="${schedView==='mine'?'on':''}"><b>My schedule</b></button><button data-a="schedview" data-p="league" class="${schedView==='league'?'on':''}"><b>Entire league</b></button></div></div>`;
@@ -2108,7 +2124,7 @@ document.addEventListener('click',e=>{
   if(a==='player'){ if(watching) pause(); if(tab!=='player') from=tab; pTab='profile'; viewing=p; tab='player'; render(); return scrollTo(0,0); }
   if(a==='team'){ if(!G.teams[p]||G.draft) return; if(watching) pause(); if(tab!=='player'&&!(tab==='teams'&&viaTeam)) from=tab; viaTeam=true; scouting=p; tab='teams'; render(); return scrollTo(0,0); }
   if(a==='target'){ tradeWith=teamOf(p); picks={give:new Set(),get:new Set([p])}; tab='trade'; render(); return scrollTo(0,0); }
-  if(a==='negotiate'){ tab='free'; openTalks(p); return scrollTo(0,0); }
+  if(a==='negotiate'){ tab='free'; if(G.fa&&!G.fa.done){ aucStart(p); return scrollTo(0,0); } openTalks(p); return scrollTo(0,0); }
   if(a==='ptab'){ pTab=p; return render(); }
   if(a==='tab-roster'){ tab='roster'; return render(); }
   if(a==='back'){ if(live&&!live.cur.done&&tab==='live') return; if(tab==='player'||(tab==='teams'&&viaTeam)){ if(tab==='teams') viaTeam=false; tab=from||'home'; } else tab='home'; return render(); }
@@ -2151,7 +2167,7 @@ document.addEventListener('click',e=>{
   if(a==='raise') return raise(p);
   if(a==='chat'||a==='praise'||a==='challenge'||a==='promise') return talk(p,a);
   if(a==='cap'||a==='co') return appoint(p,a);
-  if(a==='talks') return openTalks(p);
+  if(a==='talks') return G.fa&&!G.fa.done?aucStart(p):openTalks(p);
   if(a==='fa'){ faDay(); save(); return render(); }
   if(a==='fafin'){ if(G.fa&&!G.fa.done){ while(!G.fa.done) faDay(); } save(); return render(); }
   if(a==='aucstart') return aucStart(p);
