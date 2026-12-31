@@ -274,7 +274,7 @@ const autoOF=(t,p)=>{const a=eligible(t), c=G.cfg[t], free=depth(t).filter(n=>n!
   const rest=free.filter(n=>!set.includes(n));
   return set.map(n=>n||rest.shift()).filter(Boolean);};
 function cleanSheet(t){ const c=G.cfg[t], r=G.teams[t];
-  c.lineup=c.lineup.filter(n=>r.includes(n)); c.rot=c.rot.filter(n=>r.includes(n)).slice(0,3); c.bp=(c.bp||[]).filter(n=>r.includes(n)&&!c.rot.includes(n)); c.of=c.of.filter(n=>r.includes(n));
+  c.lineup=c.lineup.filter(n=>r.includes(n)); if(c.sit) c.sit=c.sit.filter(n=>r.includes(n)); c.rot=c.rot.filter(n=>r.includes(n)).slice(0,3); c.bp=(c.bp||[]).filter(n=>r.includes(n)&&!c.rot.includes(n)); c.of=c.of.filter(n=>r.includes(n));
   c.lineup=c.lineup.concat(r.filter(n=>!c.lineup.includes(n)).sort(by(n=>rat.bat(P(n)))));
   for(const n of [...r].sort(by(n=>rat.pit(P(n))))){ if(c.rot.length>=3) break; if(!c.rot.includes(n)){ c.rot.push(n); c.bp=c.bp.filter(x=>x!==n); } }
 }
@@ -282,8 +282,10 @@ function cleanSheet(t){ const c=G.cfg[t], r=G.teams[t];
 function gameSheet(t,gameNo){
   if(t!==G.me) autoSheet(t); else cleanSheet(t);
   const c=G.cfg[t], a=eligible(t);
-  /* whoever shows up plays every game of the series; only past 8 does anyone sit */
-  const lu=c.lineup.filter(n=>a.includes(n)).concat(a.filter(n=>!c.lineup.includes(n))).slice(0,LUMAX);
+  /* whoever shows up bats every game unless you benched them; only past 8 does anyone else sit */
+  const sit=t===G.me?(c.sit||[]):[], ok=n=>a.includes(n)&&!sit.includes(n);
+  const lu=c.lineup.filter(ok).concat(a.filter(n=>!c.lineup.includes(n)&&ok(n))).slice(0,LUMAX);
+  for(const n of c.lineup.concat(a)) if(lu.length>=LUMIN) break; else if(a.includes(n)&&!lu.includes(n)) lu.push(n);   /* never fewer than three bat */
   const left=n=>18-(G.sOuts[n]||0), fresh=n=>a.includes(n)&&left(n)>0;
   /* you choose a starter for each game of a series. Computer clubs go ace, No. 2, ace, or their No. 3 once a series is settled */
   const [ace,two,three]=c.rot, no=gameNo%3;
@@ -294,6 +296,8 @@ function gameSheet(t,gameNo){
   [start,...(c.bp||[]),three,two,ace].forEach(add);
   if(start!==order[0]) [...a].sort(by(n=>rat.pit(P(n)))).forEach(add);
   if(!order.length) order=[[...a].sort((x,y)=>(G.sOuts[x]||0)-(G.sOuts[y]||0))[0]];
+  /* whoever pitches has to be in the batting order */
+  if(!lu.includes(order[0])){ if(lu.length<LUMAX) lu.push(order[0]); else lu[lu.length-1]=order[0]; }
   const of=autoOF(t,order[0]);
   return {t,lu,order,of,sty:{bat:STYLES.bat.opts[c.bat][2],pit:STYLES.pit.opts[c.pit][2]},pen:c.pen};
 }
@@ -325,7 +329,7 @@ function* gameSim(away,home,gameNo){
   sides.forEach(s=>{s.p=s.order[0]; s.used=[s.p]; s.pbox[s.p]=blankP();});
   const g={sides,log:[],win:null,lose:null,save:null,inn:1,half:0,outs:0,b:[null,null,null]};
   const nextArm=s=>s.order.find(n=>!s.used.includes(n)&&(G.sOuts[n]||0)<18)||((G.sOuts[s.p]||0)+s.pbox[s.p].outs>=18?eligible(s.t).find(n=>!s.used.includes(n)&&(G.sOuts[n]||0)<18):undefined);
-  const swap=(s,n)=>{ s.p=n; s.used.push(n); s.pbox[n]=blankP(); s.of=autoOF(s.t,n); g.log.push({t:`${M(s.t).nick} bring in ${n} to pitch. ${s.of.join(' and ')} in the outfield.`,c:''}); };
+  const swap=(s,n)=>{ if(!s.lu.includes(n)){ if(s.lu.length<LUMAX) s.lu.push(n); else { const k=s.lu.indexOf(s.p); if(k>=0) s.lu[k]=n; else s.lu[s.lu.length-1]=n; } } s.p=n; s.used.push(n); s.pbox[n]=blankP(); s.of=autoOF(s.t,n); g.log.push({t:`${M(s.t).nick} bring in ${n} to pitch. ${s.of.join(' and ')} in the outfield.`,c:''}); };
   for(let inn=1;inn<40;inn++){
     for(let h=0;h<2;h++){
       const off=sides[h], def=sides[1-h]; g.inn=inn; g.half=h; g.outs=0; g.b=[null,null,null]; let runs=0;
@@ -740,7 +744,7 @@ function idealRole(n){ const p=P(n), a=rat.bat(p), b=rat.pit(p);
 /* 0 when the role suits them, negative the further it falls short */
 function roleFit(n,role){ const want=idealRole(n); if(role===want) return 0; const d=ROLES[role][1]-ROLES[want][1]; return d>=0?-.04:d>=-2?-.14:-.32; }
 function placeRole(n){ const c=G.cfg[G.me], role=G.role[n]; cleanSheet(G.me);
-  const bat=()=>{ const i=c.lineup.indexOf(n); if(i>=LUMAX){ c.lineup.splice(i,1); c.lineup.splice(LUMAX-1,0,n); } };
+  const bat=()=>{ if(c.sit) c.sit=c.sit.filter(x=>x!==n); const i=c.lineup.indexOf(n); if(i>=LUMAX){ c.lineup.splice(i,1); c.lineup.splice(LUMAX-1,0,n); } };
   const slot=i=>{ const j=c.rot.indexOf(n); if(j===i) return; if(j>=0) c.rot[j]=c.rot[i]; c.rot[i]=n; c.bp=c.bp.filter(x=>x!==n); };
   if(role==='ace'){ slot(0); bat(); } if(role==='starter'){ if(!c.rot.slice(1).includes(n)) slot(1); bat(); } if(role==='hitter') bat();
   if(role==='reliever'){ c.rot=c.rot.filter(x=>x!==n); if(!c.bp.includes(n)) c.bp.push(n); }
@@ -1179,16 +1183,20 @@ const screens={
     const list=(key,label,min)=>c[key].map((n,i)=>li(n,i+1,key,label(n),mv(key,i,c[key].length)+`<button data-a="drop" data-k="${key}" data-p="${esc(n)}" ${c[key].length>min?'':'disabled'}>Sit</button>`)).join('')
       +r.filter(n=>!c[key].includes(n)).map(n=>li(n,'–',key,label(n),`<button data-a="add" data-k="${key}" data-p="${esc(n)}" ${key==='lineup'&&c.lineup.length>=LUMAX?'disabled':''}>Add</button>`)).join('');
     const dc=depth(G.me);
-    let spot=0;
-    const order=c.lineup.map((n,i)=>{ const here_=!G.out[n], plays=here_&&spot<LUMAX; if(plays) spot++;
-      return li(n,plays?spot:'–','lineup',`${plays?'':here_?'Sits (8 already batting) · ':'Away this series · '}${quick(n,'bat')}<br>Contact ${rat.con(P(n))} · Power ${rat.pow(P(n))} · Eye ${rat.eye(P(n))} · ${moodWord(mor(n))}`,mv('lineup',i,c.lineup.length)); }).join('');
+    let spot=0; const sit=c.sit||[];
+    const batting=c.lineup.filter(n=>!G.out[n]&&!sit.includes(n)).length;
+    const order=c.lineup.map((n,i)=>{ const here_=!G.out[n], benched=sit.includes(n), plays=here_&&!benched&&spot<LUMAX; if(plays) spot++;
+      const why=plays?'':!here_?'Away this series · ':benched?'Benched · ':`Sits (${LUMAX} already batting) · `;
+      const arm=c.rot.includes(n)?'<br><span class="mute">Bats in any game he pitches.</span>':'';
+      const btn=benched?`<button data-a="sit" data-p="${esc(n)}" ${batting>=LUMAX?'disabled':''}>Play</button>`:`<button data-a="sit" data-p="${esc(n)}" ${batting<=LUMIN?'disabled':''}>Bench</button>`;
+      return li(n,plays?spot:'–','lineup',`${why}${quick(n,'bat')}<br>Contact ${rat.con(P(n))} · Power ${rat.pow(P(n))} · Eye ${rat.eye(P(n))} · ${moodWord(mor(n))}${arm}`,mv('lineup',i,c.lineup.length)+btn); }).join('');
     const auto=text=>`<div class="card row"><button data-a="auto">Set it for me</button><span class="mute">${text}</span></div>`;
     if(tab==='pitching') return `${auto('League rule: 6 innings per pitcher per series.')}<div class="cols"><div class="card"><h2>Starting rotation</h2><p class="mute">Choose your three starters, then who takes each game.</p>
       ${['Ace','No. 2','No. 3'].map((l,i)=>c.rot[i]?`<div class="li">${face(P(c.rot[i]))}<span class="nm">${l}<small>${quick(c.rot[i],'pit')}<br>Pitching ${rat.pit(P(c.rot[i]))} · Stuff ${rat.stf(P(c.rot[i]))} · Control ${rat.ctl(P(c.rot[i]))} · Stamina ${rat.sta(P(c.rot[i]))}</small></span><select data-a="rot" data-n="${i}" aria-label="${l}">${[...r].sort(by(n=>rat.pit(P(n)))).map(n=>`<option value="${esc(n)}" ${c.rot[i]===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`:'').join('')}
       <h2 style="margin-top:14px">Who starts each game</h2>${[0,1,2].map(g=>`<div class="li"><span class="nm">Game ${g+1}</span><select data-a="plan" data-n="${g}" aria-label="Game ${g+1} starter">${c.rot.map((n,i)=>`<option value="${i}" ${(c.games||[0,1,0])[g]===i?'selected':''}>${['Ace','No. 2','No. 3'][i]} · ${esc(n)}</option>`).join('')}</select></div>`).join('')}<p class="mute">If your choice is away or out of innings, the next starter takes the ball.</p></div>
     <div class="card"><h2>Bullpen</h2><p class="mute">Add as many arms as you like, in the order you would call them. Nobody has to pitch.</p>${c.bp.map((n,i)=>li(n,i+1,'bp',`${quick(n,'pit')}<br>Pitching ${rat.pit(P(n))} · Stamina ${rat.sta(P(n))}`,mv('bp',i,c.bp.length)+`<button data-a="drop" data-k="bp" data-p="${esc(n)}">Remove</button>`)).join('')}${r.filter(n=>!c.bp.includes(n)&&!c.rot.includes(n)).map(n=>li(n,'–','bp',`Pitching ${rat.pit(P(n))}${P(n).arm?'':' · has barely pitched'}`,`<button data-a="add" data-k="bp" data-p="${esc(n)}">Add</button>`)).join('')}</div>
     </div>`;
-    return `${auto(`Everyone who shows up bats in all three games of the series. If more than ${LUMAX} are here, the bottom of your order sits.`)}<div class="cols"><div class="card"><h2>Batting order</h2>${order}</div><div class="card"><h2>Outfield</h2><p class="mute">Three take the field: the pitcher, a left fielder and a right fielder.</p>
+    return `${auto(`Everyone who shows up bats in all three games unless you bench them (at least ${LUMIN} must bat, at most ${LUMAX}). Whoever pitches always bats.`)}<div class="cols"><div class="card"><h2>Batting order</h2>${order}</div><div class="card"><h2>Outfield</h2><p class="mute">Three take the field: the pitcher, a left fielder and a right fielder.</p>
       ${[['lf','Left field'],['rf','Right field']].map(([k,l],i)=>`<div class="li"><span class="nm">${l}</span><select data-a="of" data-k="${k}" aria-label="${l}">${r.map(n=>`<option value="${esc(n)}" ${(c[k]||dc[i])===n?'selected':''}>${esc(n)} (field ${rat.fld(P(n))})</option>`).join('')}</select></div>`).join('')}
       <h2 style="margin-top:14px">Fielding depth chart</h2><p class="mute">When a fielder pitches or is away, the highest one here who is free steps in.</p>
       ${dc.map((n,i)=>`<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${pl(n)}${tags(n)}<small>Fielding ${rat.fld(P(n))}${has(n,'glove')?' · Glove':''}</small></span><button data-a="dc" data-n="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Move up">↑</button><button data-a="dc" data-n="${i}" data-d="1" ${i<dc.length-1?'':'disabled'} aria-label="Move down">↓</button></div>`).join('')}
@@ -1300,10 +1308,11 @@ document.addEventListener('click',e=>{
   if(a==='decline'){ G.offers=[]; save(); return render(); }
   const c=G.cfg[G.me];
   if(a==='mv'){ const l=c[k], j=n+ +b.dataset.d; [l[n],l[j]]=[l[j],l[n]]; save(); return render(); }
+  if(a==='sit'){ const sit=c.sit||(c.sit=[]), i=sit.indexOf(p); if(i>=0){ if(c.lineup.filter(n=>!G.out[n]&&!sit.includes(n)).length<LUMAX) sit.splice(i,1); } else if(c.lineup.filter(n=>!G.out[n]&&!sit.includes(n)).length>LUMIN) sit.push(p); save(); return render(); }
   if(a==='drop'){ c[k]=c[k].filter(x=>x!==p); save(); return render(); }
   if(a==='add'){ if(k!=='lineup'||c[k].length<LUMAX) c[k].push(p); save(); return render(); }
   if(a==='dc'){ const l=depth(G.me), j=n+ +b.dataset.d; [l[n],l[j]]=[l[j],l[n]]; c.dc=l; save(); return render(); }
-  if(a==='auto'){ delete c.dc; delete c.lf; delete c.rf; const size=c.lineup.length; c.size=size; autoSheet(G.me); save(); return render(); }
+  if(a==='auto'){ delete c.sit; delete c.dc; delete c.lf; delete c.rf; const size=c.lineup.length; c.size=size; autoSheet(G.me); save(); return render(); }
   if(a==='style'){ c[k]=p; save(); return render(); }
   if(a==='come') return convince(p,k);
   if(a==='rel') return release(p);
