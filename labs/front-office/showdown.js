@@ -70,9 +70,9 @@ function record(g){
 }
 function play(how){
   if(over()) return; const x=nextGame();
-  if(how==='sim'){ record(runSim(gameSim(x.a,x.h,x.no))); return; }
+  if(how==='sim'){ record(runSim(gameSim(x.a,x.h,x.no,x))); return; }
   const spec=how==='watch'||S.side==='none';
-  G.me=S.side==='b'?S.b:S.a; live={x,talked:false,spec}; live.it=gameSim(x.a,x.h,x.no); live.cur=live.it.next(); pauseMsg=''; tab='live';
+  G.me=S.side==='b'?S.b:S.a; live={x,talked:false,spec}; live.it=gameSim(x.a,x.h,x.no,x); live.cur=live.it.next(); pauseMsg=''; tab='live';
   if(spec){ G.specMe=G.me; G.me=''; }
 }
 endLive=function(){
@@ -173,7 +173,15 @@ function rerate(p,n,bats){ if(!p||!p.p||!p.b) return; const r=REC[n];
 function tone(p){ if(!p||!p.p||p.n!=='Anthony Pasqua'||p.tn===3) return;
   for(let i=0;i<60&&rat.pit(p)>71;i++) p.p=Object.fromEntries(Object.entries(p.p).map(([k,v])=>[k,+(v*.95+DATA.plg[k]*.05).toFixed(4)]));
   if(p.base) p.base.p={...p.p}; p.tn=3; }
-const rated=rerate; rerate=function(p,n,bats){ rated(p,n,bats); tone(p); };
+/* hand-set: a better bat for Trevor Meyler than the record gives */
+function lift(p){ if(!p||!p.b||p.n!=='Trevor Meyler'||p.lf) return;
+  for(let i=0;i<60&&rat.bat(p)<66;i++){ const b=p.b; p.b={...b,k:+(b.k*.97).toFixed(4),b1:+(b.b1*1.03).toFixed(4),b2:+(b.b2*1.03).toFixed(4),hr:+(b.hr*1.04).toFixed(4)}; }
+  if(p.base) p.base.b={...p.b}; p.lf=1; }
+/* hand-set: more contact for Reed Hakim than the record gives */
+function reach(p){ if(!p||!p.b||p.n!=='Reed Hakim'||p.rc) return;
+  for(let i=0;i<80&&rat.con(p)<50;i++){ const b=p.b; p.b={...b,k:+(b.k*.97).toFixed(4),b1:+(b.b1*1.03).toFixed(4)}; }
+  if(p.base) p.base.b={...p.b}; p.rc=1; }
+const rated=rerate; rerate=function(p,n,bats){ rated(p,n,bats); tone(p); lift(p); reach(p); };
 const weakAll=()=>{ if(G&&G.players) for(const n in G.players) rerate(G.players[n],n,!inSD()&&!(G.sw&&G.sw.yr)); };
 for(const set of [DATA.players,DATA.old]) for(const n in set) rerate(set[n],n,true);
 if(G&&G.players){ weakAll(); save(); }
@@ -215,7 +223,8 @@ render=function(){ weakAll();
   if(mode==='franchise'){ origRender(); const bar_=$q('#chrome .top .in'); if(bar_&&!(live&&!live.cur.done)&&!bar_.querySelector('[data-sd]')) bar_.insertAdjacentHTML('afterbegin','<button data-sd="menu">Main menu</button>'); return; }
   if(mode==='menu') return paint('',menuHTML());
   if(mode==='setup') return paint(bar('Showdown','menu'),setupHTML());
-  if(live){ $q('#chrome').innerHTML=bar('Showdown','quit'); $q('#app').innerHTML=screens.live(); return; }
+  /* the game itself looks the same as it does in a franchise; the retro styling is for the menus around it */
+  if(live){ document.body.classList.remove('sdretro','sdgame'); $q('#chrome').innerHTML=bar('Showdown','quit'); $q('#app').innerHTML=screens.live(); return; }
   paint(bar('Showdown','menu'),seriesHTML(),M(S.a).c[0]);
 };
 function leave(){ watching=false; busy=false; live=null; pre=null; tab='home'; S=null; G=saved; }
