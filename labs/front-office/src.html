@@ -34,7 +34,8 @@ main{margin:0 auto;padding:14px 16px 40px;max-width:1500px}
 .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:start}
 b.lead{color:var(--tm);text-decoration:underline}
 tr.cut td{border-bottom:2px dashed var(--mute)}
-.dash>*{margin:0!important;min-width:0}.w12{grid-column:span 12}.w4{grid-column:span 4}.stack{display:flex;flex-direction:column;gap:14px}.stack .card{margin:0}
+.dash>*{margin:0!important;min-width:0}.w12{grid-column:span 12}
+.dash .card.ofh{display:flex;align-items:center;gap:18px;flex-wrap:wrap;border-top:4px solid var(--a)}.ofh .logo{width:64px;height:64px;object-fit:contain}.ofh .oft{margin-right:auto}.dash .card.ofh h2{display:block;border:0;padding:0;margin:0;font:800 30px/1.05 var(--disp)}.ofs{text-align:center;min-width:76px}.ofs b{display:block;font:800 24px var(--disp)}.ofs small{color:var(--mute)}.w4{grid-column:span 4}.stack{display:flex;flex-direction:column;gap:14px}.stack .card{margin:0}
 .dash .card h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .more{border:0;background:none;padding:0;font:600 12px Barlow,sans-serif;text-transform:none;letter-spacing:0;color:var(--mute)}
 .dash h3{font:700 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px}
@@ -254,8 +255,9 @@ const teamOf=n=>Object.keys(G.teams).find(t=>G.teams[t].includes(n));
 const role=n=>{const t=teamOf(n), c=t&&G.cfg[t]; return !c?'':c.cap===n?'Captain':c.co===n?'Co-captain':''};
 
 /* ================= commitment: how often they turn up, from games played in the past ================= */
-const commit=n=>clamp(Math.round((P(n).com??60)+(mor(n)-65)*.15+(t=>t===G.me?(rel(n)-50)*.12:0)(teamOf(n))),5,99);
-const missChance=n=>(P(n).com??60)>=90?0:clamp((96-commit(n))*.0055,.02,.45);   // the ever-presents never miss
+const EVER=['Reed Hakim'];   // always there, whatever the record says
+const commit=n=>EVER.includes(n)?99:clamp(Math.round((P(n).com??60)+(mor(n)-65)*.15+(t=>t===G.me?(rel(n)-50)*.12:0)(teamOf(n))),5,99);
+const missChance=n=>EVER.includes(n)||(P(n).com??60)>=90?0:clamp((96-commit(n))*.0055,.02,.45);   // the ever-presents never miss
 const comTag=n=>{const c=commit(n); return `<span class="mo ${c<45?'low':c<70?'mid2':''}" title="Chance of missing a series: ${Math.round(missChance(n)*100)}%">${c}</span>`};
 
 /* ================= playstyles ================= */
@@ -964,29 +966,39 @@ function newsFeed(){ const have=new Set((G.feed||[]).map(f=>f.id)), add=[], put=
   G.feed=[...add,...(G.feed||[])].slice(0,400);
   return G.feed.map(f=>f.src==='griffin'?{...f,a:(G.col||[]).find(a=>a.y===f.y&&a.key===f.key)}:f).filter(f=>f.src==='bwb'||f.a); }
 /* ================= the offseason center ================= */
-let offTab='ratings', offScope='mine';
+let offScope='mine';
 /* everyone's overall, season by season, so changes can be followed year to year */
 function snapOvr(){ G.ovrh=G.ovrh||{}; for(const n in G.players) (G.ovrh[n]=G.ovrh[n]||{})[G.year]=ovr(n); }
 const ovrMove=n=>{ const a=(G.ovrh||{})[n]?.[G.year-1]; if(a==null) return '—'; const d=ovr(n)-a; return d>0?`<span class="up">▲ ${d}</span>`:d<0?`<span class="dn">▼ ${-d}</span>`:'—'; };
+/* league leaders on the home page: pick the stat */
+let ldStat='avg';
+const LD={avg:['Batting average','bat'],ops:['OPS','bat'],hr:['Home runs','bat'],rbi:['RBI','bat'],h:['Hits','bat'],r:['Runs','bat'],bb:['Walks','bat'],era:['ERA','pit'],whip:['WHIP','pit'],pk:['Strikeouts','pit'],w:['Wins','pit'],sv:['Saves','pit'],outs:['Innings pitched','pit']};
+function ldPanel(span){
+  const k=ldStat, kind=LD[k][1], ST=G.stats||{}, all=Object.keys(ST).filter(n=>G.players[n]);
+  const most=Math.max(0,...all.map(n=>ST[n].pa||0)), mo=Math.max(0,...all.map(n=>ST[n].outs||0));
+  const val=x=>k==='avg'?(x.ab?x.h/x.ab:0):k==='ops'?ops(x):k==='era'?era(x):k==='whip'?((x.ha||0)+(x.pbb||0))*3/x.outs:x[k]||0;
+  const ok=n=>{ const x=ST[n]; if(k==='avg'||k==='ops') return x.ab>0&&x.pa>=most*.35; if(k==='era'||k==='whip') return x.outs>0&&x.outs>=mo*.3; return (x[k]||0)>0; };
+  const low=k==='era'||k==='whip', fmt=v=>k==='avg'?avg(Math.round(v*1e6),1e6):k==='ops'?v.toFixed(3):low?v.toFixed(2):k==='outs'?ip(v):v;
+  const rows=all.filter(ok).sort((a,b)=>(val(ST[a])-val(ST[b]))*(low?1:-1)||ovr(b)-ovr(a)).slice(0,8);
+  const pick=`<div class="row"><label>Stat <select data-a="ldstat">${[['bat','Batting'],['pit','Pitching']].map(([g,l])=>`<optgroup label="${l}">${Object.entries(LD).filter(e=>e[1][1]===g).map(([v,e])=>`<option value="${v}" ${v===k?'selected':''}>${e[0]}</option>`).join('')}</optgroup>`).join('')}</select></label></div>`;
+  return panel(`League leaders${G.offseason&&all.length?` · ${G.year-1}`:''}`,pick+(rows.map((n,i)=>{ const t=teamOf(n); return `<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${pl(n)}<small>${t?esc(nick(t)):'Free agent'}</small></span><b>${fmt(val(ST[n]))}</b></div>`; }).join('')||'<p class="mute">Leaders appear after your first game.</p>'),['leaders','All leaders'],span);
+}
 function offCenter(){
   if(!G.offseason||G.draft) return ''; snapOvr();
-  const tabs=[['ratings','Overall changes'],['fa','Best free agents'],['moves','Transactions'],['news','League news']];
-  let body='';
-  if(offTab==='ratings'){
-    const ns=(offScope==='mine'?[...G.teams[G.me]]:Object.keys(G.players)).sort(by(ovr));
-    const ys=[...new Set(ns.flatMap(n=>Object.keys(G.ovrh[n]||{})))].map(Number).sort((a,b)=>a-b).slice(-5);
-    body=`<div class="row">${[['mine','Your club'],['all','Whole league']].map(([k,l])=>`<button data-a="offscope" data-p="${k}" class="${offScope===k?'on':''}">${l}</button>`).join('')}</div>${ys.length<2?'<p class="mute">Year-to-year changes show up after your next season.</p>':''}${table(['Player','Team',...ys.map(String),'Change'],ns.map(n=>{ const t=teamOf(n); return tr([who(n),t?esc(nick(t)):'<span class="mute">Free agent</span>',...ys.map(y=>G.ovrh[n][y]!=null?chip(G.ovrh[n][y]):'—'),ovrMove(n)],t===G.me?'me':''); }))}`;
-  } else if(offTab==='fa'){
-    const l=[...G.free].sort(by(ovr)).slice(0,15);
-    body=(l.length?table(['Player','OVR','Change','Asking','Last club'],l.map(n=>tr([who(n),chip(ovr(n)),ovrMove(n),money(asking(n)),G.last?.[n]?esc(nick(G.last[n])):'<span class="mute">Unsigned</span>']))):'<p class="mute">No free agents left.</p>')+'<p><button class="pri" data-a="tab" data-p="free">Free agency ›</button></p>';
-  } else if(offTab==='moves'){
-    const when=`${G.year} · Offseason`, l=Object.entries(G.txn||{}).flatMap(([n,a])=>a.filter(x=>x.w===when&&/^(Signed|Traded|Left the|Released|Drafted|Walked)|free agent/i.test(x.t)).map(x=>[n,x.t]));
-    const out=(G.retired||[]).filter(r=>r.y===G.year);
-    body=(l.length||out.length)?table(['Player','Move'],[...l.map(([n,t])=>tr([G.players[n]?pl(n):esc(n),esc(t)])),...out.map(r=>tr([esc(r.n),'Retired.']))]):'<p class="mute">No moves yet this offseason.</p>';
-  } else {
-    body=newsFeed().filter(f=>f.src==='griffin'||!/wants a word with you|missing for you/.test(f.t)).slice(0,15).map((f,i)=>f.src==='griffin'?colCard(f.a,i<1):`<div class="li"><span class="nm">${esc(f.t)}<small><b>BWB News</b></small></span></div>`).join('')||'<p class="mute">Nothing yet.</p>';
-  }
-  return `<div class="w12"><section class="card"><h2>${G.year} offseason center</h2><div class="row">${tabs.map(([k,l])=>`<button data-a="offtab" data-p="${k}" class="${offTab===k?'on':''}">${l}</button>`).join('')}</div>${body}</section></div>`;
+  /* laid out like the in-season home page: a banner, then a grid of panels */
+  const c=M(G.me).c, mine=G.teams[G.me], free=[...G.free].sort(by(ovr)), fa=G.fa;
+  const stat=(v,l)=>`<div class="ofs"><b>${v}</b><small>${l}</small></div>`;
+  const head=`<div class="w12"><section class="card ofh" style="--a:${c[0]};--b:${c[1]}">${logo(G.me)}<div class="oft"><span class="mqk2">${esc(M(G.me).nick)}</span><h2>${G.year} offseason center</h2></div>
+    ${stat(money(payroll(G.me)),`payroll of ${money(CAP)}`)}${stat(`${mine.length}/${MAX}`,'roster spots')}${stat(free.length,'free agents')}${stat(!fa||fa.done?'Closed':`${fa.day+1} of ${fa.days}`,'free agency day')}
+    <button class="pri" data-a="tab" data-p="free">Free agency ›</button></section></div>`;
+  const ns=(offScope==='mine'?[...mine]:Object.keys(G.players)).sort(by(ovr)).slice(0,offScope==='mine'?99:20);
+  const ys=[...new Set(ns.flatMap(n=>Object.keys(G.ovrh[n]||{})))].map(Number).sort((a,b)=>a-b).slice(-4);
+  const ratings=panel('Overall changes',`<div class="row">${[['mine','Your club'],['all','League top 20']].map(([k,l])=>`<button data-a="offscope" data-p="${k}" class="${offScope===k?'on':''}">${l}</button>`).join('')}</div>${table(['Player',...(offScope==='mine'?[]:['Team']),...ys.map(String),'Change'],ns.map(n=>{ const t=teamOf(n); return tr([who(n),...(offScope==='mine'?[]:[t?esc(nick(t)):'<span class="mute">Free</span>']),...ys.map(y=>G.ovrh[n][y]!=null?chip(G.ovrh[n][y]):'—'),ovrMove(n)],offScope==='all'&&t===G.me?'me':''); }))}${ys.length<2?'<p class="mute">Year-to-year changes show up after your next season.</p>':''}`,['roster','Roster'],8);
+  const agents=panel('Best free agents',free.slice(0,8).map((n,i)=>`<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${pl(n)}<small>${G.last?.[n]?`Last with the ${esc(nick(G.last[n]))}`:'Unsigned'} · asking ${money(asking(n))}</small></span>${ovrMove(n)==='—'?'':`<small>${ovrMove(n)}</small>`}${chip(ovr(n))}</div>`).join('')||'<p class="mute">No free agents left.</p>',['free','All'],4);
+  const when=`${G.year} · Offseason`, moves=Object.entries(G.txn||{}).flatMap(([n,a])=>a.filter(x=>x.w===when&&/^(Signed|Traded|Left the|Released|Drafted|Walked)|free agent/i.test(x.t)).map(x=>[n,x.t])), out=(G.retired||[]).filter(r=>r.y===G.year);
+  const log=panel('Transactions',moves.map(([n,t])=>{ const to=teamOf(n); return `<div class="li">${to?logo(to):'<span class="num">FA</span>'}<span class="nm">${G.players[n]?pl(n):esc(n)}<small style="white-space:normal">${esc(t)}</small></span></div>`; }).concat(out.map(r=>`<div class="li"><span class="num">—</span><span class="nm">${esc(r.n)}<small>Retired.</small></span></div>`)).slice(0,14).join('')||'<p class="mute">No moves yet this offseason.</p>',null,12);
+  const league=panel('League news',newsFeed().filter(f=>f.src==='griffin'||!/wants a word with you|missing for you/.test(f.t)).slice(0,10).map((f,i)=>f.src==='griffin'?colCard(f.a,i<1):`<div class="li"><span class="nm">${esc(f.t)}<small><b>BWB News</b></small></span></div>`).join('')||'<p class="mute">Nothing yet.</p>',['news','All news'],8);
+  return head+ratings+agents+ldPanel(4)+league+log;
 }
 /* Griffin writes up the moves as they happen */
 function reportMoves(moves){
@@ -2292,7 +2304,7 @@ const screens={
     const around=panel('League news',`<div class="news">${(G.wire||[]).slice(0,8).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Scores, signings and trades from every club appear here.</span>'}</div>`,['news','All news'],8);
     const news=panel('BWB News · your club',`<div class="news">${G.news.filter(s=>!/wants a word with you|^\d+: missing for you/.test(s)).slice(0,7).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Trades, signings and champions will show up here.</span>'}</div>`,['news','All news'],4);
     const race=raceAlerts(), raceCard=race.length?`<div class="w12"><section class="card alert"><h2>⚠ Playoff race</h2>${race.map(([k,t])=>`<p class="al ${k}">${esc(t)}</p>`).join('')}<p><button data-a="tab" data-p="standings">Standings ›</button></p></section></div>`:'';
-    return `${limit}<div class="dash">${offCard()?`<div class="w12">${offCard()}</div>`:''}${offCenter()}${gateCard()}${marqueeCard()}${reqCard()}${raceCard}${nextPanel()}${matchupPanel()}${slateGames().some(g=>[g.a,g.h].includes(G.me))?'':`<div class="w12">${slateCard()}</div>`}${missing?`<div class="w12">${missing}</div>`:''}${offers?`<div class="w12">${offers}</div>`:''}<div class="w12">${inboxPanel()}</div>
+    return `${limit}<div class="dash">${offCard()?`<div class="w12">${offCard()}</div>`:''}${offCenter()}${gateCard()}${marqueeCard()}${reqCard()}${raceCard}${nextPanel()}${matchupPanel()}${slateGames().some(g=>[g.a,g.h].includes(G.me))?'':`<div class="w12">${slateCard()}</div>`}${missing?`<div class="w12">${missing}</div>`:''}${offers?`<div class="w12">${offers}</div>`:''}<div class="w12">${inboxPanel()}</div>${G.offseason?'':ldPanel(12)}
       <div class="w12">${boxCard(4)}</div></div>`;
   },
   live(){
@@ -2630,7 +2642,6 @@ document.addEventListener('click',e=>{
   if(a==='schedview'){ schedView=p; return render(); }
   if(a==='spec'||a==='simspec'){ const x=slateGames().find(x=>gkey(x)===p); if(!x||[x.a,x.h].includes(G.me)) return; return a==='spec'?startSpec(x):simSpec(x); }
   if(a==='sbstep'){ const d=[...new Set((G.boxes||[]).map(b=>b.wk))], k=d.indexOf(d.includes(sbDay)?sbDay:d.at(-1))+ +b.dataset.d; sbDay=d[Math.max(0,Math.min(d.length-1,k))]; return render(); }
-  if(a==='offtab'){ offTab=p; return render(); }
   if(a==='offscope'){ offScope=p; return render(); }
   if(a==='nk'){ newsKind=p; return render(); }
   if(a==='mqx'){ G.mq=(G.mq||[]).filter(m=>String(m.id)!==p); save(); return render(); }
@@ -2703,6 +2714,7 @@ document.addEventListener('change',e=>{ const a=e.target.dataset.a, v=e.target.v
   if(a==='role') setRole(e.target.dataset.p,v);
   if(a==='negrole'){ neg.role=v; render(); }
   if(a==='aucrole'){ const x=G.fa?.auc[e.target.dataset.p]; if(x){ x.role=v; render(); } }
+  if(a==='ldstat'){ ldStat=v; render(); }
   if(a==='with'){ tradeWith=v; picks={give:new Set(),get:new Set()}; note=''; render(); }
   if(a==='change'&&v&&!busy) liveDo({change:v});
   if(a==='phin') phIn=v;
