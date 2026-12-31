@@ -1105,7 +1105,7 @@ const mediatorFor=(a,b)=>{ const c=G.cfg[G.me]||{}, r=G.teams[G.me].filter(x=>x!
 /* sending someone else to do the manager's job: the room notices, and the more often you do it the less they respect it */
 function delegated(m,skip,failed){ G.deleg=(G.deleg||0)+1; const hit=Math.min(5,(1+G.deleg*.8)*(failed?1.5:1)*.6); let n=0; G.teams[G.me].filter(x=>!skip.includes(x)).forEach(x=>{ const q=personality(x), k=(q.lead>=13||q.prof>=15||has(x,'competitor')?1.5:1)*(x===m?.3:1); bump(x,-hit*k); addRel(x,-1.5*k); n++; });
   dlog(`${m} was sent in to settle a feud, and some in the room wonder why the manager did not do it ${G.deleg>=3?'himself, again':'himself'}.`); return hit; }
-const mediatePr=(m,a,b)=>{ const c=G.cfg[G.me]||{}, trust=(lf(lk(m,a))+lf(lk(m,b)))/2, red=[a,b].some(x=>linkKind(lk(m,x))==='red'); return clamp(.22+(infl(m)-24)/90+(m===c.cap?.1:m===c.co?.05:0)+(hasQ(m,'peacemaker')?.15:0)+trust*.2+(personality(m).lead-10)*.012-(red?.25:0)-(feudOff(a,b)?.05:0),.08,.8); };
+const mediatePr=(m,a,b)=>{ const c=G.cfg[G.me]||{}, trust=(lf(lk(m,a))+lf(lk(m,b)))/2, red=[a,b].some(x=>linkKind(lk(m,x))==='red'); const stub=x=>Math.max(personality(x).contro,20-personality(x).temper)/20; return clamp((.22+(infl(m)-24)/90+(m===c.cap?.1:m===c.co?.05:0)+(hasQ(m,'peacemaker')?.15:0)+trust*.2+(personality(m).lead-10)*.012-(red?.25:0)-(feudOff(a,b)?.05:0))*(1-.3*(stub(a)+stub(b))/2)+(rnd()-.5)*.12,.08,.8); };
 /* a feud is one story with two sides: whatever you do with one man counts for the other, and the other remembers it */
 const feudRecent=(a,b)=>{ const d=(G.fdone||{})[pkey(a,b)]; return d&&d.y===G.year&&d.s===seriesKey()?d:null; };
 function feudClose(a,b,res,by){ G.fdone=G.fdone||{}; G.fdone[pkey(a,b)]={y:G.year,s:seriesKey(),res,by}; G.req=(G.req||[]).filter(r=>!(r.type==='feud'&&(r.n===a||r.n===b))); if(G.feud){ delete G.feud[a]; delete G.feud[b]; } }
@@ -1114,7 +1114,7 @@ const feudOff=(a,b)=>!!(G.fcause||{})[pkey(a,b)];
 function feudDrama(A,B,t){ const off=feudOff(A,B), inc=feudIncident(A,B), nm=nick(t), mine=t===G.me; G.feudSeen=G.feudSeen||{}; const sk=seriesKey(); if((G.feudSeen[sk]||0)>=2&&!mine) return; G.feudSeen[sk]=(G.feudSeen[sk]||0)+1;
   const cap=(G.cfg[t]||{}).cap, lastA=lastN(A), lastB=lastN(B);
   if(mine){ const txt=`${A} and ${B} had a falling out ${off?'away from the park':'in the '+nm+' clubhouse'} over ${inc}.`; dlog(txt); announce('Clubhouse drama',txt+' Expect it to show up in practice.','dyn'); G.news.unshift(`${G.year}: ${txt}`);
-    G.feud=G.feud||{}; G.feud[A]=B; if(!(G.req||[]).some(r=>r.n===A)){ (G.req=G.req||[]).push({n:A,type:'feud',s:G.sn||0}); if(G.inbox) mailIn({kind:'player',y:G.year,k:seriesKey(),n:A,type:'feud'}); } }
+    G.feud=G.feud||{}; G.feud[A]=B; if(!(G.req||[]).length&&(G.sn-((G.rq||{})[A]??-99))>=6){ (G.req=G.req||[]).push({n:A,type:'feud',s:G.sn||0}); (G.rq=G.rq||{})[A]=G.sn||0; if(G.inbox) mailIn({kind:'player',y:G.year,k:seriesKey(),n:A,type:'feud'}); } }
   if(!mine&&rnd()<.4) return;
   pushCol(COLP(pk([`${lastA} and ${lastB} are not speaking, and the reason is unbelievable`,`Breaking: ${lastA} and ${lastB} have discovered feelings, all of them bad`,`The ${nm} clubhouse is on fire, and the cause is deeply silly`]),
     [`I have been given two sources, one raised eyebrow and a bucket of popcorn, and here is what I can confirm: ${A} and ${B} of the ${nm} are at war. The cause is ${inc}${off?', and not one second of it happened on the field':''}. ${pk(['I wish I were making this up.','Grown adults. Paid adults. Well, some of them.','I would not have believed it if I were not the one writing it down.'])}`,
@@ -2002,17 +2002,18 @@ function genRequests(){
     bump(r.n,-10); addRel(r.n,-8); if(r.type==='trade') G.wantOut[r.n]=1; if(r.type==='release') G.walk[r.n]=true;
     G.news.unshift(`${G.year}: you never got back to ${r.n} about ${TOPIC[r.type]}. ${r.type==='release'?'He says he will walk.':''}`); return false; });
   const sitting=n=>G.games>=2&&!G.out[n]&&!G.played[n]&&idealRole(n)!=='bench';
-  let made=0;
-  for(const n of [...G.teams[G.me]].sort(()=>rnd()-.5)){ if(made>=2) break; if(G.req.some(r=>r.n===n)) continue;
+  let made=0; G.rq=G.rq||{};
+  if(G.req.length>=1||rnd()<.5) return;   // players do not queue up at the door: one waiting at a time, and half the series are quiet
+  for(const n of [...G.teams[G.me]].sort(()=>rnd()-.5)){ if(made>=1) break; if(G.req.some(r=>r.n===n)) continue; if(G.sn-(G.rq[n]??-99)<6) continue;
     const p=P(n), m=mor(n), r=rel(n), pe=p.pers; let type=null;
-    if(feudFor(n)&&!feudRecent(n,feudFor(n))&&rnd()<.4){ type='feud'; (G.feud=G.feud||{})[n]=feudFor(n); }
+    if(feudFor(n)&&!feudRecent(n,feudFor(n))&&rnd()<.25){ type='feud'; (G.feud=G.feud||{})[n]=feudFor(n); }
     else if(G.wantOut[n]&&!tied(G.me,n)&&m<20&&r<40&&rnd()<.5) type='release';
-    else if(!has(n,'loyal')&&!tied(G.me,n)&&!G.core[n]&&m<25&&r<60&&rnd()<.18) type='trade';
-    else if(sitting(n)&&rnd()<(pe==='hungry'?.55:pe==='team'?.12:.3)) type='time';
-    else if(pe==='money'&&cost(p)<market(p)*.8&&rnd()<.3) type='contract';
-    else if(rnd()<(p.yrs>=3?.08:.04)) type='future';
+    else if(!has(n,'loyal')&&!tied(G.me,n)&&!G.core[n]&&m<25&&r<60&&rnd()<.1) type='trade';
+    else if(sitting(n)&&rnd()<(pe==='hungry'?.35:pe==='team'?.07:.18)) type='time';
+    else if(pe==='money'&&cost(p)<market(p)*.8&&rnd()<.15) type='contract';
+    else if(rnd()<(p.yrs>=3?.04:.02)) type='future';
     if(!type) continue;
-    G.req.push({n,type,s:G.sn}); made++; if(G.inbox) mailIn({kind:'player',y:G.year,k:seriesKey(),n,type});
+    G.req.push({n,type,s:G.sn}); G.rq[n]=G.sn; made++; if(G.inbox) mailIn({kind:'player',y:G.year,k:seriesKey(),n,type});
     if(type==='trade'||type==='release') announce(type==='trade'?'Trade request':'Release demand',`${n} ${type==='trade'?'is asking to be traded':'wants to be released'}. ${mind(n)}`,'home');
   }
 }
@@ -2063,6 +2064,7 @@ function convoScript(n,type){
   if(type==='feud'){ const rd=Object.entries(G.fdone||{}).find(([k,d])=>d.y===G.year&&d.s===seriesKey()&&k.split('|').includes(n)&&G.teams[G.me].includes(k.split('|').find(x=>x!==n))), w=rd?rd[0].split('|').find(x=>x!==n):(G.feud||{})[n]&&G.teams[G.me].includes(G.feud[n])?G.feud[n]:feudFor(n); if(!w) return {line:'“Actually, we sorted it out. Never mind.”',opts:[{l:'Glad to hear it',run:()=>{ bump(n,2); return {say:'“Thanks.”'}; }}]};
     const dn=feudRecent(n,w); if(dn){ const mine=dn.by===n, oth=dn.by, R=dn.res, nm=w.split(' ').pop();
       const L={ok:`“${mine?'Thanks for sorting it out with '+nm+' earlier.':oth.split(' ').pop()+' and I sat down already. It’s sorted, as far as I’m concerned.'}”`,
+        part:`“We talked, but it’s only half-fixed${mine?'':'. '+oth.split(' ').pop()+' says the same'}. Give it time.”`,
         bad:`“We already tried talking it out${mine?'':' with '+oth.split(' ').pop()}. It didn’t work. I don’t know what else to say.”`,
         back:mine?`“Thanks for taking my side earlier. I won’t forget it.”`:`“You took ${oth.split(' ').pop()}’s side. I heard about it. Don’t pretend you didn’t.”`,
         apart:`“We’re keeping our distance, like you said. It’s… working, I guess.”`,
@@ -2071,7 +2073,10 @@ function convoScript(n,type){
     const inc=feudIncident(n,w), key=pkey(n,w), q=personality(n), peace=G.teams[G.me].some(x=>x!==n&&x!==w&&hasQ(x,'peacemaker'));
     const move=d=>{ const l=touch(n,w); l.v=clamp(l.v+d,-100,100); l.k=linkKind(l); };
     return {line:feudOff(n,w)?`“It’s nothing to do with baseball, but it follows us in. It’s ${inc}, and I can’t switch it off when we’re on the field with ${w}.”`:`“I can’t work with ${w}. It started with ${inc}, and it has not stopped.”`,opts:[
-      {l:'Sit them down together',h:'Works better with trust, a peacemaker around, or two calm heads.',run:()=>{ const pr=.3+rel(n)/250+(peace?.2:0)+(personality(w).temper>=12?.1:0)+(q.temper>=12?.1:0); if(rnd()<pr){ move(30); bump(n,5); bump(w,4); addRel(n,5); addRel(w,3); feudClose(n,w,'ok',n); return {say:`“Okay. We talked. It is not perfect, but it is better.”`}; } move(-6); bump(n,-3); bump(w,-3); feudClose(n,w,'bad',n); return {say:'“That went worse than I thought.”'}; }},
+      {l:'Sit them down together',h:'Depends on both of them: calm heads, trust and a peacemaker help. Stubborn or hot-tempered ones may not budge.',run:()=>{ const qw=personality(w), will=(x,qx)=>clamp(.22+rel(x)/320+(qx.temper-10)*.022+(qx.prof-10)*.012-(qx.contro-10)*.012-(hasQ(x,'grudge')?.18:0)-(hasQ(x,'hothead')?.12:0)-(hasQ(x,'diva')?.08:0)+(hasQ(x,'peacemaker')?.12:0)+(peace?.1:0)-Math.abs(lk(n,w).v)/400+(rnd()-.5)*.3,.05,.92), a=rnd()<will(n,q), b=rnd()<will(w,qw);
+      if(a&&b){ move(30); bump(n,5); bump(w,4); addRel(n,5); addRel(w,3); feudClose(n,w,'ok',n); return {say:`“Okay. We talked. It is not perfect, but it is better.”`}; }
+      if(a||b){ move(11); const who=a?n:w, other=a?w:n; bump(who,3); bump(other,-2); feudClose(n,w,'part',who); return {say:a?`“I tried. ${w.split(' ').pop()} wasn’t ready to hear it. It’s a little better, not fixed.”`:`“I was ready to talk, but ${w.split(' ').pop()} turned it into a thing. Maybe next time.”`}; }
+      move(-6); bump(n,-3); bump(w,-3); feudClose(n,w,'bad',n); return {say:'“That went worse than I thought.”'}; }},
       ...((()=>{ const m=mediatorFor(n,w); if(!m) return []; const pr=mediatePr(m,n,w), why=m===(G.cfg[G.me]||{}).cap?'the captain':m===(G.cfg[G.me]||{}).co?'the co-captain':'a leader in the room', odds=pr>=.6?'Good odds.':pr>=.4?'A fair shot.':'Long odds.';
         return [{l:`Ask ${m.split(' ').pop()} to handle it`,h:`${m} is ${why}, and the room listens to him. ${odds} But the room may lose some respect for a manager who sends someone else.`,run:()=>{ if(rnd()<pr){ move(32); bump(n,5); bump(w,5); bump(m,3); addRel(n,3); G.rel[m]=clamp(rel(m)+2,0,100); dlog(`${m} sat ${n} and ${w} down and sorted it out.`); delegated(m,[n,w,m],false); feudClose(n,w,'ok',n); return {say:`“${m.split(' ').pop()} talked to us. It’s fine. We’re good.”`}; } move(-3); bump(m,-2); bump(n,-1); dlog(`${m} tried to settle ${n} and ${w} and got nowhere.`); delegated(m,[n,w,m],true); feudClose(n,w,'bad',n); bump(w,-1); return {say:`“${m.split(' ').pop()} tried. It didn’t help. If anything…”`}; }}]; })()),
       {l:'Back him',h:'He feels heard. The other man will not.',run:()=>{ bump(n,7); addRel(n,4); bump(w,-5); addRel(w,-3); move(-6); feudClose(n,w,'back',n); return {say:`“Good. Someone finally sees it.”`}; }},
@@ -2197,7 +2202,12 @@ function moreFollow(n,type,good){ const pe=P(n).pers, fire=has(n,'competitor')||
       :[['“Somebody’s always late and nobody says anything.”',[o('I’ll handle it','“Good. It’s been bugging everyone.”',4,4),o('You say something',has(n,'veteran')||pe==='team'?'“Alright. I will.”':'“Not my job.”',has(n,'veteran')||pe==='team'?3:-3,has(n,'veteran')?2:-2),o('Let it go','“That’s how we got here.”',-4,-3)]]],
     future:good?[['“Would you name me captain someday?”',[o('I could see it','“Don’t tease me.”',5,3),o('Show me in the room first',pe==='team'||has(n,'veteran')?'“Watch me.”':'“Eh. Fair.”',pe==='team'?3:0,2),o('Probably not','“Wow, no hesitation.”',-4,-2)]]]
       :[['“Would you even notice if I didn’t come back?”',[o('Of course I would','“Okay. Good.”',5,5),o('The whole team would','“That’s the nicest thing you’ve said.”',4,3),o('We’d manage','“Good to know.”',-7,-7)]]]}[type]||[];
-  return own.concat(any.slice().sort(()=>rnd()-.5).slice(0,type==='trade'||type==='release'?0:2)); }
+  /* never the same question twice in a season, and not every talk turns into a quiz */
+  G.fu=G.fu||{}; if(G.fuY!==G.year){ G.fu={}; G.fuY=G.year; } const seen=G.fu[n]=G.fu[n]||[], fresh_=l=>l.filter(q=>!seen.includes(q[0]));
+  G.fuAny=G.fuAny||{}; const recentAny=q=>G.sn-(G.fuAny[q[0]]??-99)<8;   // a stock question goes around the whole room, not to everyone in turn
+  const pickAny=type==='trade'||type==='release'||rnd()<.22?[]:fresh_(any.filter(q=>!recentAny(q)).sort(()=>rnd()-.5)).slice(0,1), pickOwn=fresh_(own);
+  [...pickAny,...pickOwn].forEach(q=>seen.push(q[0])); pickAny.forEach(q=>{ G.fuAny[q[0]]=G.sn; });
+  return pickOwn.concat(pickAny); }
 function showConvo(n,type,req){
   const sc=convoScript(n,type); if(!sc) return; document.getElementById('convo')?.remove();
   const d=document.createElement('div'); d.id='convo'; d.setAttribute('role','dialog');
@@ -2214,7 +2224,7 @@ function showConvo(n,type,req){
       const dm=Math.round(mor(n)-m0), dr=Math.round(rel(n)-r0); bubble('fx',`Mood ${signed(dm)} · Relationship ${signed(dr)}`);
       round++; head(); save();
       /* big decisions end the talk; everything else carries on for a few exchanges */
-      if(r.after||type==='trade'||type==='release'||round>=3) return wrapUp();
+      if(r.after||type==='trade'||type==='release'||type==='feud'||round>=3) return wrapUp();
       const next=round===1?pickFollow(n,type,dm+dr):round===2&&rnd()<.4?pickFollow(n,'',dm+dr):closers(n); bubble('them',next.line); turn(next); button('End the chat','','cv-x',wrapUp); }));
   };
   /* every chat ends on what it did */
