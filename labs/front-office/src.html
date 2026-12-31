@@ -1581,7 +1581,7 @@ const statTables=(rows,title)=>{ const b=rows.filter(x=>x.pa), q=rows.filter(x=>
   const line_=(x,f)=>f(x.label??x.y,x.tm,x);
   return `<div class="card"><h2>${title}</h2>${b.length?table(BH,b.map(x=>line_(x,bRow)).concat(b.length>1?bRow('<b>Total</b>','',total(b)):[])):''}${b.length&&q.length?'<br>':''}${q.length?table(PH,q.map(x=>line_(x,pRow)).concat(q.length>1?pRow('<b>Total</b>','',total(q)):[])):''}</div>`; };
 let pTab='profile';
-const PTABS=[['profile','Profile'],['ratings','Ratings'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['ptx','Transactions'],['phist','History']];
+const PTABS=[['profile','Profile'],['ratings','Ratings'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['ptx','Transactions'],['phist','Accolades & History']];
 const realRows=n=>(P(n).hist||[]).map(unpack).sort((a,b)=>a.y-b.y);
 const simRows=n=>{const t=teamOf(n), sim=(G.log_?.[n]||[]).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
   if(G.stats[n]&&!sim.some(r=>r.y===G.year)) sim.push({...G.stats[n],y:G.year,tm:t?M(t).nick:''}); return sim;};
@@ -1609,6 +1609,12 @@ function seasonTable(n,kind){
   const rows=real.map(x=>f(x.y,x.tm,x)).concat(sim.map(x=>f(`${x.y} <span class="tag">Franchise</span>`,x.tm,x)));
   return rows.length?table(head,rows.concat(f('<b>Career</b>','',total([...real,...sim])))):'<p class="mute">Nothing on record.</p>';
 }
+/* every honor a player has won: the real BWB record plus the franchise years */
+function accolades(n){ const out=[], mine=w=>String(w||'').split(/,|&| and /).map(x=>x.trim()).includes(n);
+  (DATA.champs||[]).forEach(c=>{ if((c.pl||[]).includes(n)) out.push({l:'BWB World Series Champion',y:c.y,t:c.full||c.tm}); });
+  Object.keys(DATA.awards||{}).forEach(y=>{ if(G.history.some(h=>String(h.year)===y&&h.awards)) return; (DATA.awards[y]||[]).forEach(a=>{ if(mine(a.w)) out.push({l:a.a,y:+y,t:(a.t||"").includes(",")?"":a.t}); }); });
+  G.history.forEach(h=>{ if((h.pl||[]).includes(n)) out.push({l:'BWB World Series Champion',y:h.year,t:h.champ+' (franchise)'}); (h.awards||[]).forEach(a=>{ if(a.n===n) out.push({l:a.label,y:h.year,t:a.t&&M(a.t)?M(a.t).nick+' (franchise)':''}); }); });
+  return out; }
 function profile(n){
   const p=P(n), t=teamOf(n), x=scoutLine(n), real=realRows(n), reg=real.filter(r=>!r.po);
   if(pTab==='pgames'){ const g=[...(G.gl?.[n]||[])].reverse();
@@ -1634,7 +1640,10 @@ function profile(n){
     <h3>On the mound</h3>${p.arm?[['stf','Stuff'],['ctl','Control'],['sta','Stamina']].map(([k,l])=>bar(l,rat[k](p))).join(''):'<p class="mute">Has barely pitched in BWB.</p>'}
     <h3>In the field</h3>${bar('Fielding',rat.fld(p))}`;
   if(pTab==='ratings') return `<div class="pgrid two">${box('Ratings',tools)}${box('Traits',traitTags(n)+facts([['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form],['Attendance',x.show]]))}</div>`;
-  if(pTab==='phist'){ const ev=[...(G.wire||[]),...G.news].filter(s=>s.includes(n)); return box('In the news',`<div class="news">${[...new Set(ev)].slice(0,30).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Nothing yet in this franchise.</span>'}</div>`); }
+  if(pTab==='phist'){ const ac=accolades(n), grp={}; ac.forEach(a=>(grp[a.l]=grp[a.l]||[]).push(a));
+    const order=['BWB World Series Champion',...Object.keys(grp).filter(k=>k!=='BWB World Series Champion').sort()];
+    const accHTML=order.filter(k=>grp[k]).map(k=>`<div class="li"><span class="nm"><b>${esc(k)}</b>${grp[k].length>1?` <span class="tag">×${grp[k].length}</span>`:''}<br>${grp[k].sort((a,b)=>b.y-a.y).map(a=>`${a.y}${a.t?` <small>${esc(a.t)}</small>`:''}`).join(' · ')}</span></div>`).join('');
+    return box('Accolades',accHTML||'<p class="mute">No accolades yet.</p>')+box('History · batting by season',seasonTable(n,'bat'),'wide')+(p.arm?box('History · pitching by season',seasonTable(n,'pit'),'wide'):''); }
   const years=[...new Set(reg.map(r=>r.y))], out=G.out[n], left=ip(Math.max(0,18-(G.sOuts[n]||0)));
   return `<div class="pgrid">
     ${box('Personal details',facts([['Team',t?esc(M(t).nick):'Free agent'],['Position',p.arm?'Pitcher / Outfield':'Outfield'],['Role',role(n)||'Player'],['Salary',money(cost(p))],['BWB debut',years[0]||'—'],['Seasons',years.length],['Morale',mood(n)],...(t===G.me?[['With you',relWord(rel(n))],['Promised role',G.role[n]?ROLES[G.role[n]][0]:'None']]:[]),['Personality',TRAITS[p.pers][0]]]))}
@@ -1642,7 +1651,7 @@ function profile(n){
     ${box('Summary',facts([['Overall',`<strong class="num">${ovr(n)}</strong>`],['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form]])+`<h3>Positions</h3>${bar('Batter',rat.bat(p))}${p.arm?bar('Pitcher',rat.pit(p)):''}${bar('Outfield',rat.fld(p))}<h3>Personality</h3><p>${esc(p.why||'')}</p><p class="quote">${mind(n)}</p><div>${traitTags(n)}</div>`)}
     ${box('Percentile rankings',`<h3>Hitting · real career</h3>${percentiles(n,'bat')}<h3>Pitching · real career</h3>${percentiles(n,'pit')}`)}
     ${box('Status',facts([['This series',out?`<span class="mo low">Out</span> · ${esc(excuse(n))}`:'<span class="mo">Available</span>'],['Attendance',`${x.show}`],['Miss chance',Math.round(missChance(n)*100)+'% a series'],['Innings left',left+' this series']]),'side')}
-    <div class="pstats">${gameRows(n)}${box('Batting by season',seasonTable(n,'bat'))}${p.arm?box('Pitching by season',seasonTable(n,'pit')):''}</div>
+    <div class="pstats">${gameRows(n)}${(ev=>ev.length?box('In the news',`<div class="news">${ev.slice(0,12).map(x=>`<div>${esc(x)}</div>`).join('')}</div>`):'')([...new Set([...(G.wire||[]),...G.news].filter(x=>x.includes(n)))])}</div>
   </div>`;
 }
 function playerHead(n){
