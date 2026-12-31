@@ -1621,7 +1621,11 @@ function appoint(n,slot){
       bump(old,-(tier0*3+pride*.4)*w); G.rel[old]=clamp(rel(old)-(tier0*2+pride*.3)*w,0,100);
       grv(old,'cap'+slot,cap?'Stripped of the captaincy.':'Lost the co-captain’s band.',tier0>=2?3:2);
       const mates=grpMates(old,G.me); mates.forEach(x=>bump(x,-(2+tier0*1.5)*w));
-      if(tier0===3&&cap) G.teams[G.me].filter(x=>x!==old&&!mates.includes(x)).forEach(x=>bump(x,-1.5));
+      /* a respected captain or co-captain is the room's man: take the band off him and everyone feels it, the people closest to him most */
+      const reg=clamp((infl(old)-24)/36,0,1);
+      if(reg>=.25){ const soften=1-.45*clamp((infl(n)-24)/36,0,1), calm=G.teams[G.me].some(x=>x!==old&&hasQ(x,'peacemaker'))?.7:1, hit=reg*(cap?3:1.6)*soften*calm;
+        G.teams[G.me].filter(x=>x!==old&&x!==n).forEach(x=>{ const q=personality(x); bump(x,-hit*(mates.includes(x)?1.5:1)*(1+(q.prof<9?.2:0)-(q.prof>=15?.2:0))); });
+        dlog(`${old} was well respected in the room, and the team did not like seeing him lose the ${cap?'captaincy':'co-captain’s band'}${soften<.8?`, even with ${n} stepping in`:''}.`); }
       if(tierN>=2&&mates.length) mates.forEach(x=>bump(x,.8)); } finally{ rippling=false; }
     G.teams[G.me].filter(x=>x!==n&&x!==old&&hasQ(x,'jealous')).forEach(x=>{ rippling=true; try{ bump(x,-3); }finally{ rippling=false; } grv(x,'jealous','Thinks the armband should have been his.',1); dlog(`${x} is sore that ${n} got the ${cap?'captaincy':'co-captain’s band'}.`); });
     if(tier0>=2){ const msg=`${old} did not take losing the ${cap?'captaincy':'co-captain’s band'} well${qo.contro>=12?' and he is not keeping quiet':''}. ${GROUPS[grpOf(old)][0]} are watching how you handle it.`;
