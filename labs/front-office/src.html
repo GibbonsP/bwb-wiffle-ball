@@ -1128,14 +1128,18 @@ const strOf=(t,extra)=>[...G.teams[t],...(extra?[extra]:[])].map(ovr).sort((a,b)
 const gainOf=(t,n)=>strOf(t,n)-strOf(t);
 const contendOf=t=>{ const all=Object.keys(G.teams).map(x=>[x,strOf(x)]).sort((a,b)=>b[1]-a[1]), i=all.findIndex(x=>x[0]===t); const w=wpOf(t), pre=(all.length-1-i)/Math.max(1,all.length-1); return clamp(.65*pre+.35*(G.rec?.[t]&&G.rec[t].w+G.rec[t].l?w:pre),0,1); };
 const roomOf=t=>{ const r=G.teams[t]; return CAP-payroll(t)+(r.length>=7?cost(P([...r].sort((a,b)=>ovr(a)-ovr(b))[0])):0); };
+/* a club that is not contending today still asks what the player would do for it: if adding him makes it a title team, it can switch to winning now */
+function kFor(t,n){ const k=contendOf(t), g=gainOf(t,n); if(g<10) return k;
+  const mine=strOf(t,n), others=Object.keys(G.teams).filter(x=>x!==t).map(x=>strOf(x)).sort((a,b)=>b-a), rank=others.filter(v=>v>mine).length, pre=1-rank/Math.max(1,others.length);
+  return pre>=.6?Math.max(k,.5+.5*pre):k; }
 /* the most a club will pay: a player who lifts a contender a lot can take every dollar it can spare, keeping only enough to fill out the roster */
-function ceilFor(t,n){ const r=G.teams[t], room=roomOf(t), reserve=Math.max(0,6-r.length)*6, cap=Math.max(0,room-reserve), g=gainOf(t,n), k=contendOf(t), v=1.4+2*k;
+function ceilFor(t,n){ const r=G.teams[t], room=roomOf(t), reserve=Math.max(0,6-r.length)*6, cap=Math.max(0,room-reserve), g=gainOf(t,n), k=kFor(t,n), v=1.4+2*k;
   if(g>=16&&k>=.4) return cap;                                   // a difference-maker for a contender: empty the bank
   return Math.min(cap,Math.round(market(P(n))*(.9+rnd()*.3)+g*v*(.8+rnd()*.4))); }
 /* whom a club goes after: the free agent who does the most for its title chances for the price, looking at everyone it could afford */
-function targetFor(t,skip){ const r=G.teams[t], k=contendOf(t);
+function targetFor(t,skip){ const r=G.teams[t];
   let best=null,bv=0; G.free.forEach(x=>{ if(skip(x)||!canAdd(t,x)) return; const c=ceilFor(t,x), price=market(P(x)); if(c<Math.max(3,price*.7)) return;
-    const val=gainOf(t,x)*(1.4+2*k)+(r.length<7?8:0)-price*.9; if(val>bv){ bv=val; best=x; } }); return best; }
+    const val=gainOf(t,x)*(1.4+2*kFor(t,x))+(r.length<7?8:0)-price*.9; if(val>bv){ bv=val; best=x; } }); return best; }
 function aiSignOne(t){ const r=G.teams[t], lock={...(G.fa?.war||{}),...(G.fa?.auc||{})};
   const best=targetFor(t,n=>lock[n])||[...G.free].sort(by(ovr)).find(n=>!lock[n]&&canAdd(t,n)); if(!best) return null;
   const w=[...r].sort((a,b)=>ovr(a)-ovr(b))[0];
