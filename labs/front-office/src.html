@@ -511,7 +511,7 @@ function atBat(bn,pn,off,def,pb,home,late,sign){
   const T=traits(bn), U=traits(pn), has_=(l,k)=>l.includes(k);
   const b=P(bn).b,p=P(pn).p,Q=DATA.plg,L=DATA.lg, bs=stack(stack(off.sty.bat,off.pk||{}),SIGNS.bat[sign]?.[2]), ps=stack(def.sty.pit,SIGNS.pit[sign]?.[2]), mix=(x,y,l)=>x*y/l;
   const over=Math.max(0,pb.outs-P(pn).st-(has_(U,'workhorse')?1:0)), spent=Math.max(0,(G.sOuts[pn]||0)+pb.outs-(pb.xo||0)-wind(pn)-(has_(U,'workhorse')?1:0)), tired=1+(over*.05+spent*.04)*(ps.tire||1);
-  const bf=(fit(bn)+snow(off.t)+emoAdj(off,bn)+((off.coh||60)-60)*.0004+chb(off,bn)*.03+((off.rh||70)-70)*.0004)*(home?1.015:1)*(late&&has_(T,'clutch')?1.06:1), pf=(fit(pn)+snow(def.t)+emoAdj(def,pn)+((def.coh||60)-60)*.0004+chp(def,pn)*.035+((def.rh||70)-70)*.0004)*(late&&has_(U,'clutch')?1.06:1);
+  const bf=(fit(bn)+snow(off.t)+emoAdj(off,bn)+((off.coh||60)-60)*.0004+chb(off,bn)*.03-tox(off,bn)+((off.rh||70)-70)*.0004)*(home?1.015:1)*(late&&has_(T,'clutch')?1.06:1), pf=(fit(pn)+snow(def.t)+emoAdj(def,pn)+((def.coh||60)-60)*.0004+chp(def,pn)*.035-tox(def,pn)+((def.rh||70)-70)*.0004)*(late&&has_(U,'clutch')?1.06:1);
   const o={k:mix(b.k,p.k,Q.k)*(bs.k||1)*(ps.k||1)*(pf/bf)/tired*CAL.k, bb:mix(b.bb,p.bb,Q.bb)*(bs.bb||1)*(ps.bb||1)*(bf/pf)*tired,
     hr:mix(b.hr,p.hr,Q.hr)*(bs.hr||1)*(ps.hr||1)*(bf/pf)*tired*CAL.hr};
   o.hr*=has_(T,'slugger')?1.07:1; o.bb*=(has_(T,'eagle')?1.07:1)*(has_(U,'pinpoint')?.9:1); o.k*=(has_(T,'contact')?.9:1)*(has_(U,'punch')?1.07:1);
@@ -533,7 +533,7 @@ const PARK_PF={'Silver Lake Park':{runs:127,hr:153,use:{hr:1.265,hit:1.135,k:.94
   'Downtown Metro':{runs:91,hr:86,use:{hr:.86,hit:.96,k:1.03,bb:.98}}};
 function* gameSim(away,home,gameNo,x){
   const park=PARK_PF[parkOf(x||{a:away,h:home,no:gameNo})]?.use||{};
-  const sides=[away,home].map(t=>Object.assign(gameSheet(t,gameNo),{i:0,r:0,h:0,e:0,line:[],box:{},pbox:{},subbed:[],pq:{},emo:{},chb:{},chp:{}}));
+  const sides=[away,home].map(t=>Object.assign(gameSheet(t,gameNo),{i:0,r:0,h:0,e:0,line:[],box:{},pbox:{},subbed:[],pq:{},emo:{},chb:{},chp:{},tox:{}}));
   sides.forEach(s=>{s.pk=park; s.p=s.order[0]; s.used=[s.p]; s.pbox[s.p]=blankP();});
   sides.forEach((s,i)=>{ s.coh=cohesion(s.t); s.rh=rhy(s.t); initEmo(s,sides[1-i]); });
   const g={sides,log:[],win:null,lose:null,save:null,inn:1,half:0,outs:0,b:[null,null,null]};
@@ -1053,6 +1053,9 @@ const roleKey=(s,n)=>((G.cfg[s.t]||{}).rot||[]).includes(n)?'ROT':'B'+(s.lu.inde
 const settle=(a,b)=>{ const R=G.chr||{}, x=R[a], y=R[b]; return x&&y?Math.min(1,Math.min(x.g,y.g)/4):1; };
 const lf=l=>clamp(l.v,-60,60)/60;
 const chemOf=(n,m)=>m.length?m.reduce((a,x)=>a+lf(lk(n,x))*settle(n,x),0)/m.length:0;
+/* unresolved bad blood saps a player's own performance, a little more the longer it drags on */
+const toxOf=(a,b)=>{ const l=lk(a,b); if(linkKind(l)!=='red') return 0; const age=(G.fage||{})[pkey(a,b)]||0; return Math.min(.05,.012+age*.0015)*Math.min(1.4,.7+Math.abs(l.v)/50); };
+const tox=(s,n)=>s.tox[n]??(s.tox[n]=Math.min(.06,[...s.lu,...s.of,s.order[0]].filter(x=>x&&x!==n).reduce((a,x)=>a+toxOf(n,x),0)));
 const chb=(s,n)=>s.chb[n]??(s.chb[n]=chemOf(n,[...s.lu,...s.of].filter(x=>x!==n)));
 const chp=(s,n)=>s.chp[n]??(s.chp[n]=chemOf(n,s.of.filter(x=>x!==n)));
 function chemScore(t){ const r=G.teams[t]||[]; let sum=0,k=0; for(let i=0;i<r.length;i++) for(let j=i+1;j<r.length;j++){ sum+=lf(lk(r[i],r[j])); k++; } return k?50+50*clamp(sum/k*1.15,-1,1):50; }
@@ -1095,7 +1098,7 @@ function chemUpdate(g,post){ G.chem=G.chem||{}; G.rhy=G.rhy||{}; const [a,h]=g.s
     const good=n=>{ const b=s.box[n], p=s.pbox[n]; return !!((b&&b.pa>=2&&(b.h+b.bb)/b.pa>=.5)||(b&&b.rbi>=2)||(p&&p.outs>=3&&p.r<=1)); };
     const poor=n=>{ const b=s.box[n], p=s.pbox[n]; return !!((b&&b.pa>=2&&b.h+b.bb===0)||(p&&p.outs>=3&&p.r>=3)); };
     const heavy=!won&&Math.abs(a.r-h.r)>=4, speed=1+(s.t===G.me?((G.bond||{})[s.t]||0)/40*.8:0);
-    for(let x=0;x<unit.length;x++) for(let y=x+1;y<unit.length;y++){ const A=unit[x],B=unit[y], l=touch(A,B), c=compat(A,B).v; l.n++;
+    G.fage=G.fage||{}; for(let x=0;x<unit.length;x++) for(let y=x+1;y<unit.length;y++){ const A=unit[x],B=unit[y], l=touch(A,B), fk=pkey(A,B); if(linkKind(l)==='red') G.fage[fk]=(G.fage[fk]||0)+1; else delete G.fage[fk]; c=compat(A,B).v; l.n++;
       const target=(c>=0?c*1.2:c*1.7)+Math.min(l.n,20)*.95*(c>=0?1:c>=-10?.5:0)-(s.t===G.me&&(G.grv||[]).some(q=>q.n===A||q.n===B)?8:0);
       l.v=clamp(l.v+(target-l.v)*.1*w*speed*(c>=8?1.35:1)+((won?.3:-.25)+(good(A)&&good(B)?.9:0)-(poor(A)&&poor(B)?1.2:0)-(heavy?.9:0))*w,-100,100);
       const k=linkKind(l); if(k!==l.k){ if(s.t===G.me&&l.k!=null){ if(k==='green') dlog(`${A} and ${B} have really clicked.`); else if(k==='red'){ bump(A,-2); bump(B,-2); } } if(k==='red'&&l.k!=='red'&&l.k!=null) try{ feudDrama(A,B,s.t); }catch(e){} l.k=k; } }
@@ -1105,7 +1108,12 @@ function chemUpdate(g,post){ G.chem=G.chem||{}; G.rhy=G.rhy||{}; const [a,h]=g.s
 function offFieldTick(){ G.fcause=G.fcause||{}; Object.keys(G.teams).forEach(t=>{ if(rnd()>(t===G.me?.3:.1)) return; const r=G.teams[t]; if(r.length<2) return; const prs=[]; for(let i=0;i<r.length;i++) for(let j=i+1;j<r.length;j++){ const l=lk(r[i],r[j]); if(linkKind(l)==='red'||G.fcause[pkey(r[i],r[j])]) continue; prs.push([r[i],r[j],Math.exp(-compat(r[i],r[j]).v/10)]); } if(!prs.length) return;
     let x=rnd()*prs.reduce((a,p)=>a+p[2],0), pr=prs[0]; for(const p of prs){ x-=p[2]; if(x<=0){ pr=p; break; } } const [A,B]=pr, k=pkey(A,B); G.fcause[k]=pk(FEUD_OFF); const l=touch(A,B), was=l.k; l.v=clamp(l.v-(28+rnd()*12),-100,100); l.k=linkKind(l); bump(A,-2); bump(B,-2);
     if(l.k==='red'&&was!=='red') try{ feudDrama(A,B,t); }catch(e){} else if(t===G.me) dlog(`${A} and ${B} are having trouble off the field: ${G.fcause[k]}.`); }); }
-function chemSeries(){ try{ offFieldTick(); }catch(e){} const r=G.teams[G.me]; r.forEach(n=>{ const ls=r.filter(x=>x!==n).map(x=>lk(n,x)); if(!ls.length) return; const avg=ls.reduce((a,l)=>a+lf(l),0)/ls.length, reds=ls.filter(l=>linkKind(l)==='red').length; bump(n,avg*1.6-Math.min(2,reds*.8)); }); }
+/* the other clubs have clubhouses too: their staffs sit people down, split them up, or let it fester */
+function aiFeudTick(){ Object.keys(G.teams).forEach(t=>{ if(t===G.me) return; const r=G.teams[t], cap=(G.cfg[t]||{}).cap; for(let i=0;i<r.length;i++) for(let j=i+1;j<r.length;j++){ const A=r[i],B=r[j], l=lk(A,B); if(linkKind(l)!=='red') continue;
+      const p=.35+(cohesion(t)-50)/250+(r.some(x=>x!==A&&x!==B&&hasQ(x,'peacemaker'))?.15:0)+(cap&&cap!==A&&cap!==B?.1:0)+Math.min(.15,((G.fage||{})[pkey(A,B)]||0)/60); if(rnd()>p) continue;
+      const e=touch(A,B); if(rnd()<.55){ e.v=Math.max(e.v+34,-4); e.k=linkKind(e); delete (G.fage||{})[pkey(A,B)]; if(G.fcause) delete G.fcause[pkey(A,B)]; if(rnd()<.6) G.news.unshift(`${G.year}: ${A} and ${B} of the ${nick(t)} sat down with the staff and patched things up.`); }
+      else { e.v+=10; e.k=linkKind(e); if(G.fage) G.fage[pkey(A,B)]=Math.max(0,(G.fage[pkey(A,B)]||0)-6); } } }); }
+function chemSeries(){ try{ offFieldTick(); aiFeudTick(); }catch(e){} const r=G.teams[G.me]; r.forEach(n=>{ const ls=r.filter(x=>x!==n).map(x=>lk(n,x)); if(!ls.length) return; const avg=ls.reduce((a,l)=>a+lf(l),0)/ls.length, reds=ls.filter(l=>linkKind(l)==='red').length; bump(n,avg*1.6-Math.min(2,reds*.8)); }); }
 function chemOff(){ compatMemo={}; for(const k in (G.chem||{})){ const [a,b]=k.split('|'), e=G.chem[k]; e.v*=.75; e.n=Math.floor(e.n*.7); e.k=linkKind(e); if((Math.abs(e.v)<3&&e.n<3)||((!teamOf(a)||teamOf(a)!==teamOf(b))&&Math.abs(e.v)<10)) delete G.chem[k]; } G.rhy=G.rhy||{}; G.rhy[G.me]=60; G.prevLu=null; G.chr={}; }
 
 /* ---- chemistry map: Football-Manager-style links across the field ---- */
@@ -3485,7 +3493,7 @@ const screens={
   dyn(){ const V=[['dyn','Overview'],['chem','Chemistry'],['hier','Squad hierarchy'],['grp','Social groups'],['pers','Personalities']], v=V.some(x=>x[0]===dynView)?dynView:'dyn';
     return `<div class="card row"><div class="seg sm">${V.map(([k,l])=>`<button data-a="dynview" data-p="${k}" class="${v===k?'on':''}"><b>${l}</b></button>`).join('')}</div></div>${v==='dyn'?screens.dynOverview():screens[v]()}`; },
   chem(){ const r=G.teams[G.me], sh=chemSheet(), cs=chemScore(G.me), rl=rhythmLine(sh), all=chemPairs(r).sort((x,y)=>y.l.v-x.l.v), grn=all.filter(p=>p.k==='green'), yel=all.filter(p=>p.k==='yellow'), red=all.filter(p=>p.k==='red').reverse();
-    const row=p=>{ const w=(settle(p.a,p.b)<1?'Rebuilding after a role change':compat(p.a,p.b).why.slice(0,2).map(x=>x[1]).join(' · ')); return `<div class="li"><span class="faces">${face(P(p.a))}${face(P(p.b))}</span><span class="nm">${pl(p.a)} &amp; ${pl(p.b)}<small>${p.l.v>0?'+':''}${Math.round(p.l.v)} · ${p.l.n} game${p.l.n===1?'':'s'} together${w?' · '+esc(w):''}</small></span></div>`; };
+    const row=p=>{ const tx=p.k==='red'?Math.round(toxOf(p.a,p.b)*1000)/10:0; const w=(tx?`Costing both about ${tx}% on every swing until it is fixed`+(feudOff(p.a,p.b)?' · '+feudIncident(p.a,p.b):''):'')||(settle(p.a,p.b)<1?'Rebuilding after a role change':compat(p.a,p.b).why.slice(0,2).map(x=>x[1]).join(' · ')); return `<div class="li"><span class="faces">${face(P(p.a))}${face(P(p.b))}</span><span class="nm">${pl(p.a)} &amp; ${pl(p.b)}<small>${p.l.v>0?'+':''}${Math.round(p.l.v)} · ${p.l.n} game${p.l.n===1?'':'s'} together${w?' · '+esc(w):''}</small></span></div>`; };
     const sec=(t,k,list,txt)=>`<div class="card"><h2><i class="cdot" style="background:${KC[k]}"></i>${t} <span class="mute">(${list.length})</span></h2><p class="mute">${txt}</p>${list.length?list.slice(0,8).map(row).join(''):'<p class="mute">None right now.</p>'}</div>`;
     return `<div class="card"><h2>Team chemistry</h2><div class="grs"><div class="gr"><span>Chemistry</span><i class="pbar"><b style="width:${cs}%" class="${cs<45?'lo':cs<60?'mid':'hi'}"></b></i><em>${Math.round(cs)}</em><small>${chemWord(cs)}: how well the whole roster gets on. It feeds the team's cohesion and every swing.</small></div>
       <div class="gr"><span>Rhythm</span><i class="pbar"><b style="width:${rl.r}%" class="${rl.r<50?'lo':rl.r<70?'mid':'hi'}"></b></i><em>${Math.round(rl.r)}</em><small>${rhyWord(rl.r)}: ${rl.txt}</small></div></div>
