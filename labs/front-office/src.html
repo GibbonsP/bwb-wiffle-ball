@@ -973,15 +973,19 @@ const ovrMove=n=>{ const a=(G.ovrh||{})[n]?.[G.year-1]; if(a==null) return '—'
 /* league leaders on the home page: pick the stat */
 let ldStat='avg';
 const LD={avg:['Batting average','bat'],ops:['OPS','bat'],hr:['Home runs','bat'],rbi:['RBI','bat'],h:['Hits','bat'],r:['Runs','bat'],bb:['Walks','bat'],era:['ERA','pit'],whip:['WHIP','pit'],pk:['Strikeouts','pit'],w:['Wins','pit'],sv:['Saves','pit'],outs:['Innings pitched','pit']};
+/* before the franchise has played a season of its own, "last season" is the real BWB one */
+function realSeason(y){ const out={}; for(const n in G.players){ const rows=(G.players[n].hist||[]).map(unpack).filter(x=>x.y===y&&!x.po); if(!rows.length) continue;
+    const t={}; for(const k of ['pa','ab','h','hr','rbi','bb','tb','outs','w','sv','pk','pbb','er']) t[k]=rows.reduce((a,x)=>a+(x[k]||0),0); out[n]=t; } return out; }
 function ldPanel(span){
-  const k=ldStat, kind=LD[k][1], ST=G.stats||{}, all=Object.keys(ST).filter(n=>G.players[n]);
+  const k=ldStat, kind=LD[k][1], real=G.offseason&&!Object.keys(G.stats||{}).length, ST=real?realSeason(G.year-1):G.stats||{}, all=Object.keys(ST).filter(n=>G.players[n]);
   const most=Math.max(0,...all.map(n=>ST[n].pa||0)), mo=Math.max(0,...all.map(n=>ST[n].outs||0));
-  const val=x=>k==='avg'?(x.ab?x.h/x.ab:0):k==='ops'?ops(x):k==='era'?era(x):k==='whip'?((x.ha||0)+(x.pbb||0))*3/x.outs:x[k]||0;
+  const val=x=>k==='avg'?(x.ab?x.h/x.ab:0):k==='ops'?(real?(x.pa?(x.h+x.bb)/x.pa:0)+(x.ab?x.tb/x.ab:0):ops(x)):k==='era'?era(x):k==='whip'?((x.ha||0)+(x.pbb||0))*3/x.outs:x[k]||0;
   const ok=n=>{ const x=ST[n]; if(k==='avg'||k==='ops') return x.ab>0&&x.pa>=most*.35; if(k==='era'||k==='whip') return x.outs>0&&x.outs>=mo*.3; return (x[k]||0)>0; };
   const low=k==='era'||k==='whip', fmt=v=>k==='avg'?avg(Math.round(v*1e6),1e6):k==='ops'?v.toFixed(3):low?v.toFixed(2):k==='outs'?ip(v):v;
-  const rows=all.filter(ok).sort((a,b)=>(val(ST[a])-val(ST[b]))*(low?1:-1)||ovr(b)-ovr(a)).slice(0,8);
+  const missing=real&&(k==='r'||k==='whip');   // the real record books do not keep these
+  const rows=missing?[]:all.filter(ok).sort((a,b)=>(val(ST[a])-val(ST[b]))*(low?1:-1)||ovr(b)-ovr(a)).slice(0,8);
   const pick=`<div class="row"><label>Stat <select data-a="ldstat">${[['bat','Batting'],['pit','Pitching']].map(([g,l])=>`<optgroup label="${l}">${Object.entries(LD).filter(e=>e[1][1]===g).map(([v,e])=>`<option value="${v}" ${v===k?'selected':''}>${e[0]}</option>`).join('')}</optgroup>`).join('')}</select></label></div>`;
-  return panel(`League leaders${G.offseason&&all.length?` · ${G.year-1}`:''}`,pick+(rows.map((n,i)=>{ const t=teamOf(n); return `<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${pl(n)}<small>${t?esc(nick(t)):'Free agent'}</small></span><b>${fmt(val(ST[n]))}</b></div>`; }).join('')||'<p class="mute">Leaders appear after your first game.</p>'),['leaders','All leaders'],span);
+  return panel(`League leaders${G.offseason&&all.length?` · ${G.year-1}`:''}`,pick+(rows.map((n,i)=>{ const t=teamOf(n); return `<div class="li"><span class="num">${i+1}</span>${face(P(n))}<span class="nm">${pl(n)}<small>${t?esc(nick(t)):'Free agent'}</small></span><b>${fmt(val(ST[n]))}</b></div>`; }).join('')||`<p class="mute">${missing?`Not recorded for the ${G.year-1} season.`:'Leaders appear after your first game.'}</p>`),['leaders','All leaders'],span);
 }
 function offCenter(){
   if(!G.offseason||G.draft) return ''; snapOvr();
