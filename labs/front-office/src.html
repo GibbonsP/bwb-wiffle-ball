@@ -67,7 +67,7 @@ tr.cut td{border-bottom:2px dashed var(--mute)}
 .pct i{position:relative;height:8px;border-radius:4px;background:#000;margin:0 11px}.pct i b{position:absolute;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--disp);color:#000}
 @media(max-width:1150px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pstats{grid-column:1/-1}}
 @media(max-width:620px){.pgrid,.pgrid.two{grid-template-columns:minmax(0,1fr)}.phead h2{font-size:28px}}
-.w6{grid-column:span 6}
+.w6{grid-column:span 6}.bwr.why{font-weight:500;opacity:.7;font-size:11px}.bwr{display:block;font-style:normal;font-size:12px;font-weight:700;opacity:.85}
 .bk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px;align-items:center}.bk-col{display:flex;flex-direction:column;gap:18px}
 .bk-m{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:8px 10px}.bk-m>small{display:block;color:var(--mute);font:700 11px var(--disp);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
 .bk-col:first-child .bk-m::after{content:'';position:absolute;left:100%;top:50%;width:17px;border-top:2px solid var(--line)}.bk-col.final .bk-m::before{content:'';position:absolute;right:100%;top:50%;width:17px;border-top:2px solid var(--line)}
@@ -707,7 +707,7 @@ function startSeason(pre){
   const may=new Date(G.year,4,1); may.setDate(1+(6-may.getDay()+7)%7);   // first Saturday in May
   G.weeks=[0,1,2,3,4].map(i=>{const d=new Date(may); d.setDate(may.getDate()+7*(i*3+(rnd()*3|0))); return d.getTime();});
   G.soff=null; G.pos={}; G.streak={}; G.day=0; G.po=null; G.champ=null; G.last=null; G.stats={}; G.pst={}; G.rec={}; G.h2h={}; G.log=[]; G.gl={}; G.res=[]; G.offers=[]; G.sOuts={}; G.out={};
-  G.promise={}; G.played={}; G.batted={}; G.started={}; G.games=0; G.sw={};
+  G.promise={}; G.played={}; G.batted={}; G.started={}; G.games=0; G.sw={}; G.vow={};
   ts.forEach(t=>{G.rec[t]={w:0,l:0,rf:0,ra:0}; if(t!==G.me) autoSheet(t); else cleanSheet(t);});
   if(!pre) newSeries();
 }
@@ -721,12 +721,18 @@ function sOff(w){ if(!G.soff) G.soff=[]; if(!G.soff[w]){ const d=[0,1,2,3,4,5,6]
 const sDate=(w,i)=>G.weeks[w]+(sOff(w)[i]||0)*864e5;
 const serIdx=(w,t)=>Math.max(0,((G.sched&&G.sched[w*3])||[]).findIndex(g=>g.includes(t)));
 const weekOf=t=>G.po?fmtDay(G.weeks[4]+(G.po.round==='Semifinals'?1:2)*6048e5):(w=>fmtDay(sDate(w,serIdx(w,t||G.me))))(Math.min(4,Math.floor(G.day/3)));
+/* a broken promise costs morale and trust, whatever the promise was */
+function broke(n,why,m,r){ G.broke[n]=true; G.rel[n]=clamp(rel(n)-r,0,100); bump(n,-m); if(G.teams[G.me].includes(n)) grv(n,'promise',why,2); G.news.unshift(`${G.year}: you broke a promise to ${n}. ${why}`); }
+/* letting go of someone who was told they were wanted: they take it hard, and the others notice */
+function dropped(n){ if(!(G.vow||{})[n]&&!(G.pledge||{})[n]) return; broke(n,'You told them they had a place here.',14,18); G.teams[G.me].forEach(x=>{ if(x!==n) bump(x,-3); }); if(G.vow) delete G.vow[n]; if(G.pledge) delete G.pledge[n]; }
+const roleRank=r=>r?ROLES[r][1]:0;
 function checkPromises(){ for(const n in G.promise){ if(!G.teams[G.me].includes(n)||G.out[n]) continue;
     if((G.played[n]||0)>=(+G.promise[n]||2)){ G.rel[n]=clamp(rel(n)+8,0,100); G.news.unshift(`${G.year}: you kept your word to ${n}.`); }
-    else { G.broke[n]=true; G.rel[n]=clamp(rel(n)-18,0,100); bump(n,-14); grv(n,'promise','You broke your word about playing time.',2); G.news.unshift(`${G.year}: ${n} did not get the playing time you promised.`); } } }
+    else broke(n,'They did not get the playing time you promised.',18,18); } }
 function newSeries(){
   try{ syncInbox(); }catch(e){}
   checkPromises(); checkRoles(); grvTick(); quirkTick(); try{ chemSeries(); }catch(e){} G.bond=G.bond||{}; for(const t in G.bond) G.bond[t]=Math.max(0,G.bond[t]*.8-1); G.bonded=false; genRequests(); G.sw={}; G.batted={}; G.started={}; G.games=0; G.nego={}; G.promise={}; G.played={}; G.talked={}; G.talks=2; G.asked={}; G.reason={}; G.shop=null; G.shopped={};
+  if(!G.po&&!G.offseason&&!G.draft&&G.day>0&&G.day<=DEADLINE) tidyLeague(false,1);
   G.sOuts={}; G.out={}; G.meeting=false; G.meetN=Math.max(0,(G.meetN||0)-.5);
   Object.keys(G.teams).forEach(t=>{ G.teams[t].forEach(n=>{ if(rnd()<missChance(n,t)){ G.out[n]=true; G.reason[n]=pickExcuse(n); } }); });
   const away=G.teams[G.me].filter(n=>G.out[n]); if(away.length) G.news.unshift(`${G.year}, ${G.po?G.po.round:'week '+(Math.floor(G.day/3)+1)}: missing for you: ${away.map(n=>`${n} (${excuse(n)})`).join(', ')}.`);
@@ -1519,7 +1525,7 @@ function offseason(){
     else { G.sal[n]=Math.round(market(P(n))*1.4); notes.push(`${n} wants star money to stay with the ${t}: ${money(G.sal[n])}.`); } }); });
   Object.entries(before).forEach(([n,v])=>{const d=ovr(n)-v; if(Math.abs(d)>=5) notes.push(`${n} ${d>0?'improved':'declined'}: ${v} → ${v+d}.`);});
   Object.keys(G.players).forEach(n=>{G.morale[n]=mor(n)*.5+35; G.form[n]=0; if(n in G.rel) G.rel[n]=G.rel[n]*.85+7.5;});
-  G.promise={}; G.played={}; G.talked={}; G.talks=2;
+  G.promise={}; G.pledge={}; G.played={}; G.talked={}; G.talks=2;
   const had={}; Object.keys(G.teams).forEach(t=>had[t]=[...G.teams[t]]);
   Object.keys(G.teams).filter(t=>t!==G.me).forEach(t=>{
     const r=G.teams[t];
@@ -1572,6 +1578,19 @@ function pull(n,t){ const p=P(n), k=p.pers; let v=0;
   if(has(n,'veteran')&&wpOf(t)>.55) v+=.04;
   v+=(1-clamp(mor(n),0,100)/100)*.06*(rnd()-.5)*2;   // a sour player is erratic
   return v*(k==='money'?.4:1); }
+/* what a club would promise a player: where he would slot in among the people already there */
+const clubRole=(n,t)=>{ const above=G.teams[t].filter(x=>x!==n&&ovr(x)>ovr(n)).length; return above<CORE_MAX?'core':above<START_MAX?'starter':'bench'; };
+/* everything about a club that is not the money or the role: how much it wins, how its way of playing suits him, and home.
+   Yours is judged exactly like everyone else's, and it is capped so that a clearly lower offer cannot win on this alone */
+function clubFit(n,t){ const p=P(n), k=p.pers, c=G.cfg[t]||{}, why=[]; let v=0;
+  const w=wpOf(t), win=(w-.5)*(k==='winner'?.5:k==='competitor'?.35:.2); v+=win; if(Math.abs(w-.5)>=.05) why.push(w>.5?'winning club':'losing club');
+  const arm=p.arm, want=arm?{attack:'ctl',strikeout:'stf',nibble:'stf'}[c.pit]:{patient:'eye',power:'pow',contact:'con'}[c.bat];
+  if(want){ const keys=arm?['stf','ctl']:['con','pow','eye'], d=rat[want](p)-keys.reduce((a,x)=>a+rat[x](p),0)/keys.length, f=clamp(d/15,-1,1)*.06; v+=f; if(Math.abs(f)>=.02) why.push(f>0?'style suits him':'style does not suit him'); }
+  if(k==='loyal'){ if(p.home===t){ v+=.08; why.push('his old club'); } else v-=.04; }
+  if(k==='team'&&c.cap&&c.cap!==n) v+=(mor(c.cap)-65)/400;
+  return {v:clamp(v,-.12,.12)*(k==='money'?.4:1),why}; }
+const appeal=(n,t,role)=>clamp(clubFit(n,t).v+roleSway(n,role)*(P(n).pers==='hungry'?1.5:1),-.5,.4);
+const lure=(n,t)=>appeal(n,t,clubRole(n,t));
 const wantsMoney=n=>P(n).pers==='money';
 const suitors=n=>Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)&&CAP-payroll(t)>=Math.max(3,market(P(n))*.7));
 const leaning=n=>{ const k=P(n).pers, m=mor(n); return ({winner:'wants a contender',money:'follows the money',hungry:'wants playing time',loyal:`pulled toward the ${P(n).home}`,team:'wants a good clubhouse',easy:'easygoing, no strong pull',competitor:'wants to win and be featured'})[k]+(m<40?'; in a sour mood':m>=70?'; in a good mood':''); };
@@ -1595,6 +1614,25 @@ function ceilFor(t,n){ const r=G.teams[t], room=roomFor(t,n), reserve=Math.max(0
 function targetFor(t,skip){ const r=G.teams[t];
   let best=null,bv=0; G.free.forEach(x=>{ if(skip(x)||!canAdd(t,x)) return; const c=ceilFor(t,x), price=market(P(x)); if(c<Math.max(3,price*.7)) return;
     const val=gainOf(t,x)*(1.4+2*kFor(t,x))+(r.length<7?8:0)-price*.9; if(val>bv){ bv=val; best=x; } }); return best; }
+/* computer clubs put their money to work: fill out to a playing roster, then trade up wherever the cap allows a better team.
+   Between seasons letting a player go costs nothing; during one his salary stays on the books */
+const TARGET=8;
+function tidyRoster(t,off,most=8){ const r=G.teams[t], lock={...(G.fa?.war||{}),...(G.fa?.auc||{})}, open=()=>G.free.filter(n=>!lock[n]);
+  const depth=list=>{ const v=list.map(ovr).sort((a,b)=>b-a); return v.slice(0,7).reduce((a,b)=>a+b,0)+v.slice(7,10).reduce((a,b)=>a+b*.15,0); };
+  for(let i=0;i<most;i++){
+    if(r.length<TARGET){ const spare=roomOf(t)-(TARGET-r.length-1)*8, all=open().filter(n=>canAdd(t,n));
+      const pick=all.filter(n=>cost(P(n))<=spare).sort(by(ovr))[0]||all.filter(n=>cost(P(n))<=roomOf(t)).sort((a,b)=>cost(P(a))-cost(P(b)))[0];
+      if(pick){ take(t,pick); wire(`${nick(t)} add ${pick} for ${money(cost(P(pick)))}.`); continue; } }
+    const now=depth(r); let best=null;
+    open().forEach(f=>{ const c=cost(P(f));
+      if(r.length<MAX&&payroll(t)+c<=CAP){ const g=depth([...r,f])-now; if(g>=(off?10:16)&&(!best||g>best.g)) best={f,g}; }
+      r.forEach(x=>{ if(tied(t,x)) return; const after=payroll(t)+c-(off?cost(P(x)):0); if(after>CAP||after<FLOOR) return;
+        const g=depth([...r.filter(y=>y!==x),f])-now; if(g>=(off?4:12)&&(!best||g>best.g)) best={f,x,g}; }); });
+    if(!best) break;
+    if(best.x){ if(off){ r.splice(r.indexOf(best.x),1); G.free.push(best.x); G.sal[best.x]=market(P(best.x)); } else cut(t,best.x); }
+    take(t,best.f); wire(`${nick(t)} sign ${best.f}${best.x?` and let ${best.x} go`:''}.`); }
+}
+const tidyLeague=(off,most)=>Object.keys(G.teams).filter(t=>t!==G.me).sort((a,b)=>strOf(a)-strOf(b)).forEach(t=>{ tidyRoster(t,off,most); setCaptains(t); autoSheet(t); });
 function aiSignOne(t){ const r=G.teams[t], lock={...(G.fa?.war||{}),...(G.fa?.auc||{})};
   const best=targetFor(t,n=>lock[n])||[...G.free].sort(by(ovr)).find(n=>!lock[n]&&canAdd(t,n)); if(!best) return null;
   const w=r.filter(x=>!tied(t,x)).sort((a,b)=>ovr(a)-ovr(b))[0];
@@ -1607,37 +1645,36 @@ function aucStart(n){ if(!G.fa||G.fa.done||G.fa.auc[n]||!G.free.includes(n)) ret
   Object.keys(G.teams).filter(t=>t!==G.me&&canAdd(t,n)).sort((a,b)=>ceilFor(b,n)-ceilFor(a,n)).slice(0,5).forEach(t=>{
     const c=Math.min(roomFor(t,n),Math.round(ceilFor(t,n)*STAR_COST[joining(t,n)]));
     if(c>=Math.max(3,base*.7)){ ceil[t]=c; bids[t]=Math.max(3,Math.round(c*(.86+rnd()*.12))); } });
-  G.fa.auc[n]={role:capRole(n,idealRole(n)),mine:asking(n),ceil,bids,age:0,log:[w?'Rival clubs were already bidding when you stepped in.':'Bidding is open.'],pul:{}}; { const a=G.fa.auc[n]; Object.keys(bids).forEach(t=>a.pul[t]=pull(n,t)); a.lead=leadOf(n,a).t; } neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is in on ${n}. He will weigh your offer on its own.`; save(); render(); }
+  G.fa.auc[n]={role:capRole(n,idealRole(n)),mine:asking(n),ceil,bids,age:0,log:[w?'Rival clubs were already bidding when you stepped in.':'Bidding is open.'],pul:{}}; { const a=G.fa.auc[n]; Object.keys(bids).forEach(t=>a.pul[t]=lure(n,t)); a.lead=leadOf(n,a).t; } neg=null; note=Object.keys(bids).length?`${Object.keys(bids).length} club${Object.keys(bids).length===1?'':'s'} jumped into the bidding for ${n}.`:`Nobody else is in on ${n}. He will weigh your offer on its own.`; save(); render(); }
 /* a club that stepped aside keeps its ceiling, and comes back if it can once more take the lead */
 function reenter(n,a,chance){ const top=Math.max(a.mine||0,...Object.values(a.bids)); a.log=a.log||[];
   Object.keys(a.ceil).forEach(t=>{ if(a.bids[t]||!canAdd(t,n)||a.ceil[t]<=top||a.ceil[t]>roomFor(t,n)||rnd()>=chance) return;
-    a.bids[t]=Math.min(a.ceil[t],Math.max(3,top+1+(rnd()*3|0))); if(a.pul) a.pul[t]=a.pul[t]??pull(n,t); a.log.unshift(`Day ${(a.age||0)+1}: the ${nick(t)} jump back in at ${money(a.bids[t])}.`); a.log=a.log.slice(0,8); G.news.unshift(`${G.year}: the ${nick(t)} are back in the bidding for ${n}.`); }); }
+    a.bids[t]=Math.min(a.ceil[t],Math.max(3,top+1+(rnd()*3|0))); if(a.pul) a.pul[t]=a.pul[t]??lure(n,t); a.log.unshift(`Day ${(a.age||0)+1}: the ${nick(t)} jump back in at ${money(a.bids[t])}.`); a.log=a.log.slice(0,8); G.news.unshift(`${G.year}: the ${nick(t)} are back in the bidding for ${n}.`); }); }
 function aucRaise(n,d){ const a=G.fa?.auc[n]; if(!a) return; const most=Math.max(3,CAP-payroll(G.me)); if(d>0&&a.mine+d>most){ a.mine=Math.max(a.mine,most); note=`You only have ${money(CAP-payroll(G.me))} of cap room.`; } else a.mine=Math.max(3,a.mine+d);
   if(d<0) reenter(n,a,.9);
   if(d>0) Object.keys(a.bids).forEach(t=>{ if(a.mine>=a.bids[t]&&a.mine<a.ceil[t]){ if(rnd()<.05){ delete a.bids[t]; G.news.unshift(`${G.year}: the ${nick(t)} backed out of the bidding for ${n}.`); } else a.bids[t]=Math.min(a.ceil[t],a.mine+1+(rnd()*3|0)); } else if(a.mine>=a.ceil[t]&&a.mine>a.bids[t]){} });
   save(); render(); }
 /* before a player decides, every rival that can still beat your offer gets a chance to */
-function lastCall(n,a){ const role=a.role||idealRole(n), fs=factors(n,role,a.mine||0).slice(1).reduce((x,f)=>x+f[0],0)+(mor(n)-50)/250, score=(a.mine||0)*(1+clamp(fs,-.5,.4)), up=[];
-  a.pul=a.pul||{}; Object.keys(a.ceil||{}).forEach(t=>{ if(!canAdd(t,n)) return; if(a.pul[t]==null) a.pul[t]=pull(n,t); const need=Math.floor(score/(1+a.pul[t]))+1, most=Math.min(a.ceil[t],roomFor(t,n));
+function lastCall(n,a){ const role=a.role||idealRole(n), score=(a.mine||0)*(1+appeal(n,G.me,role)), up=[];
+  a.pul=a.pul||{}; Object.keys(a.ceil||{}).forEach(t=>{ if(!canAdd(t,n)) return; a.pul[t]=lure(n,t); const need=Math.floor(score/(1+a.pul[t]))+1, most=Math.min(a.ceil[t],roomFor(t,n));
     if(need<=most&&need>(a.bids[t]||0)&&rnd()<.9){ a.bids[t]=need; up.push(t); (a.log=a.log||[]).unshift(`Last call: the ${nick(t)} offer ${money(need)}.`); a.log=a.log.slice(0,8); } });
   return up; }
 function aucClose(n){ const a=G.fa?.auc[n]; if(!a) return; const up=lastCall(n,a); if(!up.length) return aucResolve(n);
   a.lead=leadOf(n,a).t; note=`Not so fast: the ${up.map(nick).join(' and ')} answer with ${up.map(t=>money(a.bids[t])).join(' and ')}. Raise your offer, or close the bidding again to let ${fname(n)} decide.`; save(); render(); }
 function aucResolve(n,quiet){ const a=G.fa?.auc[n]; if(!a) return; if(quiet) lastCall(n,a); delete G.fa.auc[n]; if(!G.free.includes(n)) return;
   const {role,mine}=a, rost=G.teams[G.me];
-  const fs=factors(n,role,mine).slice(1).reduce((x,f)=>x+f[0],0)+(mor(n)-50)/250, mineScore=mine*(1+clamp(fs,-.5,.4));
-  let top=null, ts=0; Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||payroll(t)+a.bids[t]>CAP) return; const sc=a.bids[t]*(1+pull(n,t)); if(sc>ts){ ts=sc; top=t; } });
+  const mineScore=mine*(1+appeal(n,G.me,role));
+  let top=null, ts=0; Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||payroll(t)+a.bids[t]>CAP) return; const sc=a.bids[t]*(1+lure(n,t)); if(sc>ts){ ts=sc; top=t; } });
   const can=rost.length<MAX&&payroll(G.me)+mine<=CAP&&mine>=asking(n)*.9;
-  if(can&&mineScore>=ts){ G.sal[n]=mine; take(G.me,n); G.role[n]=capRole(n,role); bump(n,8); G.rel[n]=clamp(rel(n)+4,0,100); placeRole(n);
+  if(can&&mineScore>=ts){ G.sal[n]=mine; take(G.me,n); G.role[n]=capRole(n,role); (G.pledge=G.pledge||{})[n]=G.role[n]; bump(n,8); G.rel[n]=clamp(rel(n)+4,0,100); placeRole(n);
     wire(`The ${nick(G.me)} win the bidding war for ${n}${top?`, beating the ${nick(top)}`:''}.`); G.news.unshift(`${G.year}: you won the bidding war for ${n} at ${money(mine)}${top?`, over the ${nick(top)}’s ${money(a.bids[top])}`:''}.`); note=`${n} signed with you for ${money(mine)}.`; }
   else if(top){ G.sal[n]=a.bids[top]; take(top,n); wire(`The ${nick(top)} sign ${n} for ${money(a.bids[top])}.`); G.news.unshift(`${G.year}: you lost the bidding war for ${n} to the ${nick(top)} (${money(a.bids[top])}).`); note=`${n} chose the ${nick(top)}${can?'':' — your offer could not be accepted'}.`; }
   else note=`${n} turned everyone down and is still a free agent.`;
   if(!quiet){ save(); render(); } }
 /* who a player would pick right now: money scaled by how each club looks to him (felt once, not re-rolled each day) */
 function leadOf(n,a){ const rost=G.teams[G.me], sc=[];
-  const fs=factors(n,a.role||idealRole(n),a.mine||0).slice(1).reduce((x,f)=>x+f[0],0)+(mor(n)-50)/250;
-  if(a.mine!=null&&rost.length<MAX&&payroll(G.me)+a.mine<=CAP&&a.mine>=asking(n)*.9) sc.push([G.me,a.mine*(1+clamp(fs,-.5,.4))]);
-  Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||a.bids[t]>roomFor(t,n)) return; a.pul=a.pul||{}; if(a.pul[t]==null) a.pul[t]=pull(n,t); sc.push([t,a.bids[t]*(1+a.pul[t])]); });
+    if(a.mine!=null&&rost.length<MAX&&payroll(G.me)+a.mine<=CAP&&a.mine>=asking(n)*.9) sc.push([G.me,a.mine*(1+appeal(n,G.me,a.role||idealRole(n)))]);
+  Object.keys(a.bids).forEach(t=>{ if(!canAdd(t,n)||a.bids[t]>roomFor(t,n)) return; a.pul=a.pul||{}; a.pul[t]=lure(n,t); sc.push([t,a.bids[t]*(1+a.pul[t])]); });
   sc.sort((x,y)=>y[1]-x[1]); return {t:sc[0]?sc[0][0]:null,score:sc[0]?sc[0][1]:0,margin:sc[1]?(sc[0][1]-sc[1][1])/Math.max(1,sc[1][1]):1,n:sc.length}; }
 /* a day passes: rivals match or raise, new clubs jump in, and only then does he decide whether to sign or wait */
 function bidDay(n,a,final,mineAuc){ a.age=(a.age||0)+1; a.log=a.log||[]; const say=t=>{ a.log.unshift(`Day ${a.age}: ${t}`); a.log=a.log.slice(0,8); };
@@ -1669,7 +1706,7 @@ function faDay(){ const fa=G.fa; if(!fa||fa.done) return; closeCuts(); fa.war=fa
   if(!final){ const teams=Object.keys(G.teams).filter(t=>t!==G.me).sort(()=>rnd()-.5);
     teams.forEach(t=>{ if(rnd()<.35+.4*contendOf(t)){ const n=targetFor(t,x=>fa.auc[x]||(fa.war[x]&&fa.war[x].bids[t])); if(!n) return;
         const w=fa.war[n]||(fa.war[n]={bids:{},ceil:{},pul:{},age:0,log:[]}), c=Math.min(ceilFor(t,n),roomFor(t,n));
-        if(c<3){ if(!Object.keys(w.bids).length) delete fa.war[n]; return; } w.ceil[t]=c; w.bids[t]=Math.max(3,Math.round(c*(.8+rnd()*.15))); w.pul[t]=pull(n,t);
+        if(c<3){ if(!Object.keys(w.bids).length) delete fa.war[n]; return; } w.ceil[t]=c; w.bids[t]=Math.max(3,Math.round(c*(.8+rnd()*.15))); w.pul[t]=lure(n,t);
         if(!w.lead) w.lead=leadOf(n,w).t; w.log.unshift(`the ${nick(t)} bid ${money(w.bids[t])}.`);
         if(Object.keys(w.bids).length>1) wired.push(`${Object.keys(w.bids).map(nick).join(' and ')} are in a bidding war for ${n}`); } }); }
   trimBids();
@@ -1688,7 +1725,7 @@ function placeStars(){
 function faClose(){ const fa=G.fa; Object.keys(fa.auc).forEach(n=>aucResolve(n,true));
   Object.keys(fa.war||{}).forEach(n=>{ const w=fa.war[n], L=leadOf(n,w); delete fa.war[n]; if(L.t&&G.free.includes(n)&&canAdd(L.t,n)){ G.sal[n]=w.bids[L.t]; take(L.t,n); wire(`${nick(L.t)} sign ${n} for ${money(w.bids[L.t])}`); } });
   Object.keys(G.teams).filter(t=>t!==G.me).forEach(t=>{ for(let i=0;i<3;i++) aiSignOne(t); meetFloor(t); });
-  placeStars();
+  placeStars(); tidyLeague(true);
   Object.keys(G.teams).forEach(setCaptains); fa.done=true; fa.day=fa.days; wire(`Free agency is closed for ${G.year}.`); }
 
 /* ================= the other managers ================= */
@@ -1732,7 +1769,7 @@ function deal(t,give,get){          // from your side: give -> t, get <- t
 }
 function swapPlayers(t,give,get){
   G.txHint=G.txHint||{}; give.forEach(n=>G.txHint[n]=`Traded to the ${nick(t)} for ${get.join(' and ')}.`); get.forEach(n=>G.txHint[n]=`Acquired from the ${nick(t)} in a trade for ${give.join(' and ')}.`);
-  const d=deal(t,give,get); G.teams[G.me]=d.mine2; G.teams[t]=d.them2; give.forEach(n=>delete G.role[n]);
+  const d=deal(t,give,get); G.teams[G.me]=d.mine2; G.teams[t]=d.them2; give.forEach(n=>{ dropped(n); delete G.role[n]; });
   give.concat(get).forEach(n=>{ const to=give.includes(n)?t:G.me; bump(n,G.rec&&G.rec[to].w>G.rec[to===t?G.me:t].w?-2:-9); });
   give.forEach(n=>G.teams[G.me].forEach(x=>bump(x,-1.5)));
   setCaptains(G.me); setCaptains(t);   // a traded captain passes the C to a teammate
@@ -1786,7 +1823,7 @@ const freeCuts=()=>!!(G.offseason&&G.fa&&!G.fa.done&&!G.fa.open&&G.fa.day===0);
 const marked=()=>G.teams[G.me].filter(n=>G.fa?.cut?.[n]);
 function markCut(n,go){ if(!freeCuts()||!G.teams[G.me].includes(n)) return; G.fa.cut=G.fa.cut||{}; if(go) G.fa.cut[n]=1; else delete G.fa.cut[n]; note=go?`${n} will be let go when free agency opens, at no cost.`:`${n} is coming back.`; save(); render(); }
 function closeCuts(){ if(!G.fa||G.fa.open) return; const gone=marked(); G.fa.open=true; G.fa.cut={}; if(!gone.length) return;
-  const r=G.teams[G.me]; gone.forEach(n=>{ r.splice(r.indexOf(n),1); G.free.push(n); delete G.role[n]; G.sal[n]=market(P(n)); bump(n,-20); (G.txHint=G.txHint||{})[n]=`Not brought back by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} let ${n} go.`); });
+  const r=G.teams[G.me]; gone.forEach(n=>{ dropped(n); r.splice(r.indexOf(n),1); G.free.push(n); delete G.role[n]; G.sal[n]=market(P(n)); bump(n,-20); (G.txHint=G.txHint||{})[n]=`Not brought back by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} let ${n} go.`); });
   r.forEach(x=>bump(x,-2*gone.length)); cleanSheet(G.me); G.news.unshift(`${G.year}: you did not bring back ${gone.join(', ')}.`); }
 function keepBody(m){
   if(m.y!==G.year||!freeCuts()) return `<p>Free agency has opened, so these decisions are made.</p>`;
@@ -1795,7 +1832,7 @@ function keepBody(m){
     <p>Bringing back <b>${r.length-gone.length}</b> of ${r.length} · payroll <b>${money(after)}</b> (floor ${money(FLOOR)}, cap ${money(CAP)}).</p>
     ${r.map(n=>{ const go=!!G.fa.cut?.[n]; return `<div class="li" style="flex-wrap:wrap">${face(P(n))}<span class="nm">${pl(n)}<small>${ovr(n)} overall ${ovrMove(n)} · ${money(cost(P(n)))} · ${moodWord(mor(n))}</small></span><span class="row"><button data-a="keep" data-p="${esc(n)}" data-k="1" class="${go?'':'pri'}" aria-pressed="${!go}">Bring back</button><button data-a="keep" data-p="${esc(n)}" data-k="0" class="${go?'pri':''}" aria-pressed="${go}">Let go</button></span></div>`; }).join('')}`;
 }
-function release(n,sure){ if(freeCuts()) return markCut(n,!G.fa.cut?.[n]); const r=G.teams[G.me]; if(!signOpen()||r.length<=MIN) return; const owed=cost(P(n)); if(!sure) return askOk(`Release ${n}? Their ${money(owed)} salary stays on your payroll until the ${G.year} season is over.`,()=>release(n,true)); cut(G.me,n); delete G.role[n]; r.forEach(x=>bump(x,-2)); bump(n,-20); cleanSheet(G.me); G.news.unshift(`${G.year}: you released ${n}. ${money(owed)} stays on the books.`); (G.txHint=G.txHint||{})[n]=`Released by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} release ${n}.`); save(); render(); }
+function release(n,sure){ if(freeCuts()) return markCut(n,!G.fa.cut?.[n]); const r=G.teams[G.me]; if(!signOpen()||r.length<=MIN) return; const owed=cost(P(n)); if(!sure) return askOk(`Release ${n}? Their ${money(owed)} salary stays on your payroll until the ${G.year} season is over.`,()=>release(n,true)); dropped(n); cut(G.me,n); delete G.role[n]; r.forEach(x=>bump(x,-2)); bump(n,-20); cleanSheet(G.me); G.news.unshift(`${G.year}: you released ${n}. ${money(owed)} stays on the books.`); (G.txHint=G.txHint||{})[n]=`Released by the ${nick(G.me)}.`; wire(`The ${nick(G.me)} release ${n}.`); save(); render(); }
 
 /* ================= you and your players ================= */
 function talk(n,kind){
@@ -1951,12 +1988,12 @@ function followUps(n,type,res){
   const F={
     form:good?['“So what are you seeing that I’m not?”',[o('Your swing decisions have been better',pick1(['“Huh. I’ve been waiting for someone to notice.”','“That’s the thing I worked on.”']),3,3,.02),o('Just keep doing what you’re doing','“Easy enough.”',1,1),o('Honestly, it’s mostly luck',pe==='easy'?'“Ha. I’ll take lucky.”':'“Luck. Cool.”',pe==='easy'?1:-4,pe==='easy'?1:-3)]]
       :['“Fine. What would you do, then?”',[o('Extra swings before the next series',fire?'“Alright. I’m in.”':'“I’ve got a life, you know.”',fire?3:-3,fire?3:-2,fire?.03:0),o('One bad stretch doesn’t change what I think of you','“Okay. I needed that.”',5,4,.02),o('Figure it out','“Great. Thanks, coach.”',-5,-5)]],
-    time:good?['“Can I count on getting in there?”',[o('If you keep showing up, yes',trust?'“I’ll be there. Every time.”':'“We’ll see if you mean it.”',trust?4:1,trust?3:1),o('I can’t promise, but you’re in my plans','“I can live with that.”',2,2),o('No promises',pe==='easy'||pe==='team'?'“Fair enough.”':'“Then why did we talk?”',pe==='easy'||pe==='team'?0:-4,pe==='easy'||pe==='team'?0:-3)]]
+    time:good?['“Can I count on getting in there?”',[((q)=>({l:q.l+' (a promise)',run:()=>{ G.promise[n]=(G.played[n]||0)+Math.min(2,G.po?2:gamesLeft()||2); return q.run(); }}))(o('If you keep showing up, yes',trust?'“I’ll be there. Every time.”':'“We’ll see if you mean it.”',trust?4:1,trust?3:1)),o('I can’t promise, but you’re in my plans','“I can live with that.”',2,2),o('No promises',pe==='easy'||pe==='team'?'“Fair enough.”':'“Then why did we talk?”',pe==='easy'||pe==='team'?0:-4,pe==='easy'||pe==='team'?0:-3)]]
       :['“Who’s ahead of me, and why?”',[o('Here’s what you need to show me',fire?'“Done. Watch.”':'“Okay. At least I know.”',fire?3:1,4,fire?.02:0),o('It’s matchups, nothing personal','“Feels personal from the bench.”',0,1),o('That’s my call, not yours','“Wow.”',-6,-6)]],
     club:good?['“You want to know what would really bring guys together?”',[o('Tell me',pick1(['“Food after games. I’m serious.”','“A real practice, everybody there.”','“Stop shuffling the lineup so much.”']),3,5),o('Set it up and I’ll back you',pe==='team'||has(n,'veteran')?'“Consider it done.”':'“Me? Uh, alright.”',pe==='team'||has(n,'veteran')?5:1,3),o('Winning fixes everything',pe==='winner'||pe==='competitor'?'“Can’t argue with that.”':'“If you say so.”',pe==='winner'||pe==='competitor'?3:-2,0)]]
       :['“Some of the guys think you don’t care how they feel.”',[o('Then I need to do better','“That’s all anyone wants to hear.”',4,5),o('Who said that?','“I’m not naming names.”',-2,-4),o('They can take it up with me',trust?'“I’ll pass it on.”':'“Yeah, that’ll go great.”',trust?0:-4,trust?0:-3)]],
     future:good?['“What do you see me being on this club?”',[o('A leader',pe==='team'||pe==='loyal'?'“I’d be honored.”':'“As long as I’m playing.”',pe==='team'||pe==='loyal'?6:2,4),o('A big part of winning a title',pe==='winner'||pe==='competitor'?'“Now you’re talking.”':'“I like the sound of that.”',pe==='winner'||pe==='competitor'?6:3,3),o('Depends how you play',fire?'“Good. I like earning it.”':'“Right. Of course.”',fire?2:-4,fire?1:-3)]]
-      :['“So I should be worried?”',[o('No. I want you here','“Alright. I’ll take your word.”',5,4),o('Everybody has to earn their spot',fire?'“Then I will.”':'“Okay…”',fire?1:-3,fire?1:-2),o('I’d be lying if I said no',trust?'“At least you’re straight with me.”':'“Good to know where I stand.”',-4,trust?2:-5)]],
+      :['“So I should be worried?”',[((q)=>({l:q.l+' (a promise)',run:()=>{ (G.vow=G.vow||{})[n]=1; return q.run(); }}))(o('No. I want you here','“Alright. I’ll take your word.”',5,4)),o('Everybody has to earn their spot',fire?'“Then I will.”':'“Okay…”',fire?1:-3,fire?1:-2),o('I’d be lying if I said no',trust?'“At least you’re straight with me.”':'“Good to know where I stand.”',-4,trust?2:-5)]],
     contract:good?['“And when we do sit down, you’ll be fair?”',[o('You have my word',trust?'“That’s good enough for me.”':'“We’ll see what your word’s worth.”',trust?4:1,3),o('As fair as the cap lets me be','“I respect the honesty.”',1,2),o('Fair goes both ways',pe==='money'?'“There it is.”':'“Sure, I get that.”',pe==='money'?-5:0,pe==='money'?-4:0)]]
       :['“Other clubs would pay me more.”',[o('I don’t want you anywhere else','“Then show it, one of these days.”',3,3),o('Money isn’t why we play',pe==='team'||pe==='loyal'||pe==='easy'?'“True. It’s wiffle ball.”':'“Easy for you to say.”',pe==='team'||pe==='loyal'||pe==='easy'?2:-4,pe==='team'||pe==='loyal'||pe==='easy'?1:-3),o('Go find out, then','“Maybe I will.”',-7,-7)]],
     life:good?[pick1(['“My cousin wants to come watch a game. Is that weird?”','“Honestly, these games are the best part of my week.”','“You ever think about how long we’ve been doing this?”']),[o('That’s what this is all about','“Yeah. It really is.”',4,4),o('Bring anyone you like','“Appreciate that.”',3,3),o('Just don’t be late',has(n,'optimist')||pe==='easy'?'“No promises.”':'“Wow, okay, boss.”',has(n,'optimist')||pe==='easy'?1:-3,0)]]
@@ -2053,7 +2090,7 @@ const roleBlock=(n,r)=>r!=='bench'&&startFull(n)?`You can only have ${START_MAX}
 const capRole=(n,r)=>r!=='bench'&&startFull(n)?'bench':r==='core'&&coreFull(n)?'starter':r;
 const noCore=(n,k,cur)=>k!==cur&&roleBlock(n,k)?'disabled':'';
 /* what the role on offer is worth to a player, next to the one they think they deserve */
-const roleSway=(n,role)=>{ const d=ROLES[role][1]-ROLES[idealRole(n)][1]; return d>=4?.16:d>0?.1:d===0?.04:d>=-2?-.22:-.45; };
+const roleSway=(n,role)=>{ const d=ROLES[role][1]-ROLES[idealRole(n)][1]; return d>=4?.22:d>0?.14:d===0?.05:d>=-2?-.22:-.45; };
 function idealRole(n){ const p=P(n), v=ovr(n); if(v>=75) return 'core'; return v>=58||rat.bat(p)>=58||(p.arm&&rat.pit(p)>=62)?'starter':'bench'; }
 /* saves from before there were three roles */
 function newRoles(g){ const map={ace:'core',hitter:'starter',reliever:'bench'}; for(const n in g.role||{}) g.role[n]=map[g.role[n]]||g.role[n]; for(const a of Object.values(g.fa?.auc||{})){ a.role=map[a.role]||a.role; }
@@ -2068,11 +2105,15 @@ function placeRole(n){ const c=G.cfg[G.me], role=G.role[n]; cleanSheet(G.me);
   if(role==='starter') bat();
   if(role==='bench'&&c.rot.includes(n)&&c.rot.length>1){ c.rot=c.rot.filter(x=>x!==n); if(!c.bp.includes(n)) c.bp.push(n); }
   cleanSheet(G.me); }
-function setRole(n,role){ if(role&&roleBlock(n,role)){ note=roleBlock(n,role); return render(); } if(!role){ delete G.role[n]; } else { const fit=roleFit(n,role); if(fit<-.1&&G.role[n]!==role){ bump(n,fit*25); note=`${n} sees themself as ${ROLEWORD[idealRole(n)]} and is not thrilled.`; } G.role[n]=role; placeRole(n); } save(); render(); }
+function setRole(n,role){ if(role&&roleBlock(n,role)){ note=roleBlock(n,role); return render(); }
+  G.pledge=G.pledge||{}; const held=G.pledge[n]||((G.games||G.day||G.po)&&!G.offseason?G.role[n]:'');
+  if(held&&roleRank(role)<roleRank(held)){ broke(n,`You took away the ${ROLEWORD[held]} role you gave them.`,14,10); if(role) G.pledge[n]=role; else delete G.pledge[n]; G.role[n]=role||undefined; if(!role) delete G.role[n]; else placeRole(n); note=`${n} was promised more than that. Morale and trust are down.`; save(); return render(); }
+  if(G.pledge[n]&&role) G.pledge[n]=role;
+  if(!role){ delete G.role[n]; } else { const fit=roleFit(n,role); if(fit<-.1&&G.role[n]!==role){ bump(n,fit*25); note=`${n} sees themself as ${ROLEWORD[idealRole(n)]} and is not thrilled.`; } G.role[n]=role; placeRole(n); } save(); render(); }
 function checkRoles(){ if(!G.games) return; const need=Math.min(2,G.games);
   G.teams[G.me].forEach(n=>{ const role=G.role[n]; if(!role||G.out[n]) return;
     const ok=role==='bench'||(G.batted[n]||0)>=need||(G.started[n]||0)>=1;
-    if(ok) bump(n,1); else { bump(n,-7); G.rel[n]=clamp(rel(n)-6,0,100); G.news.unshift(`${G.year}: ${n} was told they'd be your ${ROLEWORD[role]} and wasn't used that way.`); } }); }
+    if(ok) bump(n,1); else broke(n,`They were told they would be your ${ROLEWORD[role]} and were not used that way.`,role==='core'?13:10,8); }); }
 /* superteams: a star is 75 or better. A second one costs more, a third much more, and nobody gets a fourth. */
 const STAR=75, STAR_MAX=3, STAR_COST=[1,1.25,1.8,1.8];
 const isStar=n=>false, starsIn=list=>list.filter(isStar).length;
@@ -3312,15 +3353,15 @@ const screens={
     const faCard=()=>{ const fa=G.fa; if(!G.offseason||!fa) return ''; if(fa.done) return `<div class="card"><h2>Free agency is closed</h2><p class="mute">Every club has filled out its roster. You can still sign anyone left, then open the season.</p></div>`;
       const A=Object.keys(fa.auc);
       return `<div class="card"><h2>Free agency · day ${fa.day+1} of ${fa.days}</h2><p class="mute">Every free agent weighs his options. Open talks with anyone, and the clubs that are in on him will bid. Where he goes depends on the money, his personality, his mood and how each club looks to him. The other clubs start signing when you advance the day, and two clubs after the same player will go to war over him.</p><div class="row"><button class="pri" data-a="fa">Advance a day</button><button data-a="fafin">Finish free agency</button></div></div>`
-      +A.map(n=>{ const a=fa.auc[n], bids=Object.entries(a.bids).sort((x,y)=>y[1]-x[1]), lead=bids[0]?bids[0][1]:0, v=interest(n,a.role,a.mine);
-        const sv=suitors(n), tops=Math.max(lead,a.mine,1), tiles=[...new Set([...bids.map(x=>x[0]),...sv])].filter(t=>t!==G.me).map(t=>({t,b:a.bids[t]||0})).sort((x,y)=>y.b-x.b), you=a.mine>=lead, p=P(n), mc=M(G.me).c;
-        const tile=(t,b,me)=>`<div class="bw ${me?'me':''} ${b&&b===tops&&!me?'top':''}" style="--a:${M(t).c[0]};--b:${M(t).c[1]}">${b===tops&&b?'<i class="crown">♛ leads</i>':''}${logo(t)}<b>${esc(M(t).nick)}</b><strong>${b?money(b):'watching'}</strong><span class="bar"><u style="width:${b?clamp(b/tops*100,8,100):0}%"></u></span><small>${me?(you?'you hold the top bid':`${money(lead-a.mine)} behind`):b>a.mine?'ahead of you':b===a.mine&&b?'level with you':b?'behind you':'not bid yet'}</small></div>`;
+      +A.map(n=>{ const a=fa.auc[n], bids=Object.entries(a.bids).sort((x,y)=>y[1]-x[1]), lead=bids[0]?bids[0][1]:0, v=a.mine*(1+appeal(n,G.me,a.role))/Math.max(1,...bids.map(([t,b])=>b*(1+lure(n,t))),asking(n)*.9);
+        const sv=suitors(n), tops=Math.max(lead,a.mine,1), pick=leadOf(n,a).t, tiles=[...new Set([...bids.map(x=>x[0]),...sv])].filter(t=>t!==G.me).map(t=>({t,b:a.bids[t]||0})).sort((x,y)=>y.b-x.b), you=a.mine>=lead, p=P(n), mc=M(G.me).c;
+        const tile=(t,b,me)=>`<div class="bw ${me?'me':''} ${t===pick&&!me?'top':''}" style="--a:${M(t).c[0]};--b:${M(t).c[1]}">${t===pick?'<i class="crown">♛ his pick</i>':''}${logo(t)}<b>${esc(M(t).nick)}</b><strong>${b?money(b):'watching'}</strong><em class="bwr">${b||me?`${ROLES[me?a.role:clubRole(n,t)][0]} role`:''}</em><em class="bwr why">${clubFit(n,t).why.join(' · ')}</em><span class="bar"><u style="width:${b?clamp(b/tops*100,8,100):0}%"></u></span><small>${me?(you?'you hold the top bid':`${money(lead-a.mine)} behind`):b>a.mine?'ahead of you':b===a.mine&&b?'level with you':b?'behind you':'not bid yet'}</small></div>`;
         return `<div class="card bwar" style="--a:${mc[0]};--b:${mc[1]}"><div class="bwh">${face(p).replace('class="h"','class="h big"')}<div><span class="mqk2">Bidding war</span><h2>${esc(n)} <span class="r ${ovr(n)>=75?'hi':''}">${ovr(n)}</span></h2><span class="mute">Wants to be <b>${ROLES[idealRole(n)][0]}</b> · ${TRAITS[P(n).pers][0]} · ${leaning(n)} · asking about ${money(asking(n))} · market ${money(market(p))}</span></div></div>
         <div class="bwt">${tile(G.me,a.mine,true)}${tiles.map(x=>tile(x.t,x.b,false)).join('')||'<p class="mute">Nobody else is bidding.</p>'}</div>
         <div class="row" style="margin:10px 0"><label>Role <select data-a="aucrole" data-p="${esc(n)}">${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${a.role===k?'selected':''} ${noCore(n,k,a.role)}>${l}</option>`).join('')}</select></label>
         <span class="row">Your bid <button data-a="aucbid" data-p="${esc(n)}" data-n="-1" aria-label="Bid less">−</button><b>${money(a.mine)}</b><button data-a="aucbid" data-p="${esc(n)}" data-n="1" aria-label="Bid more">+</button><button data-a="aucbid" data-p="${esc(n)}" data-n="5">+5</button><button data-a="aucbid" data-p="${esc(n)}" data-n="10">+10</button><button data-a="aucbid" data-p="${esc(n)}" data-n="25">+25</button></span></div>
         ${(a.log||[]).length?`<ul class="bwlog">${a.log.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-        <p class="mute">${lead>a.mine?`The top rival offer is ${money(lead)}.`:'You hold the top bid.'} Interest in you: ${v>=1?'strong':v>=.85?'close':'cool'}. Bids can move when you raise.</p>
+        <p class="mute">${pick===G.me?'Right now he would choose you.':pick?`Right now he would choose the ${esc(nick(pick))}.`:'He is not ready to choose anyone.'} He weighs salary and promised role first, then how much a club wins and whether its style suits him. Interest in you: ${v>=1?'strong':v>=.85?'close':'cool'}. Bids can move when you raise.</p>
         <div class="row"><button class="pri" data-a="aucend" data-p="${esc(n)}" ${payroll(G.me)+a.mine>CAP||G.teams[G.me].length>=MAX?'disabled':''}>Close the bidding</button><button data-a="aucpull" data-p="${esc(n)}">Pull out</button></div></div>`; }).join(''); };
     const full=G.teams[G.me].length>=MAX&&G.offseason&&G.fa&&!G.fa.done?`<div class="msg"><b>Your roster is full (${MAX} of ${MAX}).</b> You can't weigh offers until there is an open spot. Release a player from the <b>Roster</b> tab, or trade one away, and the buttons here will unlock.</div>`:'';
     return `${full}${faCard()}${panel()}<div class="card"><h2>Free agents · payroll ${money(payroll(G.me))} of ${money(CAP)} · ${G.teams[G.me].length} of ${MAX} roster spots</h2>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Field','Commit','Salary',''],list.map(n=>{const p=P(n);return tr([who(n)+`<div class="tg">${traitTags(n)}</div>`,...['ovr','con','pow','eye','stf','ctl','fld'].map(k=>chip(rat[k](p))),comTag(n),money(cost(p))+(G.fa&&!G.fa.done?`<br><small>${G.fa.war&&G.fa.war[n]?esc(Object.keys(G.fa.war[n].bids).map(nick).join(', '))+' bidding':`${suitors(n).length} rival club${suitors(n).length===1?'':'s'} in${suitors(n).length>1?' · bidding war':''}`}</small>`:''),(G.fa&&!G.fa.done?(G.fa.auc[n]?'<small>In talks</small>':`<button data-a="aucstart" data-p="${esc(n)}" ${G.teams[G.me].length>=MAX?'disabled title="Your roster is full. Release a player first."':''}>Weigh offers</button>`):`<button data-a="talks" data-p="${esc(n)}" ${!signOpen()||G.teams[G.me].length>=MAX?'disabled':''}>Negotiate</button>`)])}))}</div>`;
