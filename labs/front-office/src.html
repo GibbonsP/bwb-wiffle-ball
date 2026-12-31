@@ -952,7 +952,7 @@ function crown(t){
   G.teams[t].forEach(n=>{ bump(n,14); txn(n,`Won the ${G.year} BWB World Series with the ${nick(t)}.`); if(G.career[n]) G.career[n].rings++; });
   G.news.unshift(`${G.year}: the ${t} won the BWB World Series.`);
   wire(`${G.year} awards: ${list.filter(a=>!a.team).map(a=>`${a.label} ${a.n}`).join('; ')}.`);
-  wire(`The ${t} won the BWB World Series.${mvp?` ${mvp} is MVP`:''}${poy?` and ${poy} is Pitcher of the Year`:''}${mvp?'.':''}`);
+  wire(`The ${t} won the BWB World Series.${mvp?` ${mvp} is MVP`:''}${poy?` and ${poy} takes the CY Young`:''}${mvp?'.':''}`);
 }
 
 /* ================= league setup ================= */
@@ -1303,7 +1303,7 @@ const artCold=()=>{ const c=Object.keys(G.gl||{}).filter(n=>G.players[n]).map(n=
 const artArm=()=>{ const c=Object.keys(G.gl||{}).filter(n=>G.players[n]).map(n=>({n,p:pSum(n)})).filter(x=>x.p.outs>=6);
   const best=[...c].filter(x=>x.p.outs>=9&&x.p.r<=1).sort(by(x=>x.p.k*2+x.p.outs-x.p.r*4))[0], worst=[...c].filter(x=>x.p.r>=5).sort(by(x=>x.p.r))[0];
   const good=best&&(!worst||rnd()<.5), x=good?best:worst; if(!x) return null; const {n,p}=x, t=teamOf(n)||'';
-  return good?COLP(pk([`${lastN(n)} is the ace of this league and it is not a debate`,`Nobody can touch ${lastN(n)}, so stop pretending`]),[`${n} has thrown ${ip(p.outs)} innings over his last ${p.g===1?'outing':p.g+' outings'} and allowed ${p.r} run${p.r===1?'':'s'} with ${p.k} strikeouts. ${pk(['He is not pitching to hitters. He is bullying them.','Half the lineups in this league look beaten before they pick up a bat.'])}`,`${t?`${nick(t)} should hand him every big game and tell the other starters to get comfortable watching. `:''}${pk(['Give him the award now and save us the suspense.','If you think someone is better, you are wrong and I would love to hear you try.'])}`],[n],'player',[{n,d:2}])
+  return good?COLP(pk([`${lastN(n)} is the ace of this league and it is not a debate`,`Nobody can touch ${lastN(n)}, so stop pretending`]),[`${n} has thrown ${ip(p.outs)} innings over his last ${p.g===1?'outing':p.g+' outings'} and allowed ${p.r} run${p.r===1?'':'s'} with ${p.k} strikeouts. ${pk(['He is not pitching to hitters. He is bullying them.','Half the lineups in this league look beaten before they pick up a bat.'])}`,`${t?`${nick(t)} should hand him every big game and tell the other starters to get comfortable watching. `:''}${pk(['Hand him the CY Young now and save us the suspense.','If you think someone is better, you are wrong and I would love to hear you try.'])}`],[n],'player',[{n,d:2}])
    :COLP(pk([`${lastN(n)} should not be starting games`,`Take the ball away from ${lastN(n)}`]),[`${n} gave up ${p.r} runs in ${ip(p.outs)} innings across his last ${p.g===1?'outing':p.g+' outings'}, with ${p.bb} walks. ${pk(['That was not pitching. That was batting practice with a scoreboard.','Hitters are fighting each other to get to the plate.'])}`,`${t?`If the ${nick(t)} run him out there again, they are asking for it. `:''}${pk(['There is no sugarcoating this, and I am not going to try.','Somebody has to say it, so here I am.'])}`],[n],'player',[{n,d:-2}]); };
 const artTeam=()=>{ const pr=powerRank(), hot=pr.filter(x=>x.lg.length===3&&x.lg.every(v=>v===1)), cold=pr.filter(x=>x.lg.length===3&&x.lg.every(v=>v===0)); const pool=hot.length&&cold.length?(rnd()<.5?hot:cold):hot.length?hot:cold; if(!pool.length) return null; const x=pk(pool), up=hot.includes(x), nm=nick(x.t);
   return COLP(up?pk([`The ${nm} are the team to beat, and the rest of you know it`,`The ${nm} are for real. Get over it.`]):pk([`The ${nm} are a mess`,`Blow up the ${nm}`]),[
@@ -2134,13 +2134,70 @@ function followUps(n,type,res){
   if(!F) return {line:'“Anything else?”',opts:[o('I believe in you','“Thanks.”',3,2),o('No, that’s it','“Cool.”',0,-1),o('Keep me posted','“Will do.”',1,2)]};
   return {line:F[0],opts:F[1]};
 }
+/* the second exchange: the usual thread for this subject, or one of the others */
+function pickFollow(n,type,res){ const base=type?followUps(n,type,res):null, more=moreFollow(n,type,res>=0).map(([line,opts])=>({line,opts}));
+  const all=(base?[base]:[]).concat(more); if(!all.length) return closers(n); const line=fresh(all.map(x=>x.line)); return all.find(x=>x.line===line); }
 function closers(n){
   const say=(t,m,r)=>()=>{ if(m) bump(n,m); if(r) addRel(n,r); return {say:t}; }, up=mor(n)>=55;
-  return {line:up?'“Anyway, I should get going.”':'“Are we done here?”',opts:[
+  return {line:fresh(up?['“Anyway, I should get going.”','“Alright, my ride’s here.”','“Good talk. I’m going to go stretch. Or eat.”','“Okay, that’s enough feelings for one day.”']:['“Are we done here?”','“Can I go now?”','“I’ve got somewhere to be.”','“Is that everything?”']),opts:[
     {l:'Thanks for talking',run:say(up?'“Any time.”':'“Yeah. Thanks.”',1,2)},
     {l:'My door is always open',run:say('“I’ll remember that.”',1,3)},
     {l:'Go get ready for the next one',run:say(up?'“You got it.”':'“Sure.”',up?2:-1,0)}]};
 }
+/* ---- chat variety: many ways into each subject, many ways it can go, and nobody saying the same thing twice running ---- */
+function fresh(list){ const said=(G.said=G.said||[]), open=list.filter(x=>!said.includes(x)), x=pick1(open.length?open:list); said.push(x); if(said.length>80) said.splice(0,said.length-80); return x; }
+/* something true about right now that a player might bring up */
+function chatFacts(n){ const x=G.stats[n]||{}, r=G.rec?.[G.me], g=G.res?.at(-1), out=[];
+  if(x.hr>=2) out.push(`“${x.hr} homers so far. I’m not saying I’m keeping count, but I am.”`);
+  if(x.pa>=8&&x.k/x.pa>=.35) out.push(`“${x.k} strikeouts. I see them when I close my eyes.”`);
+  if(x.pa>=8&&x.bb/x.pa>=.25) out.push(`“${x.bb} walks. I’ll take my base all day.”`);
+  if(x.outs>=9&&x.pk) out.push(`“${x.pk} strikeouts on the mound. The arm feels alive.”`);
+  if(g&&!g.ff) out.push(g.w?`“That ${g.rf}-${g.ra} win over the ${nick(g.opp)} was fun. More of that.”`:`“I keep replaying that ${g.rf}-${g.ra} loss to the ${nick(g.opp)}.”`);
+  if(r&&r.w+r.l>=3) out.push(r.w>r.l?`“${r.w}-${r.l}. I could get used to this.”`:`“${r.w}-${r.l}. We’re better than that and you know it.”`);
+  return out; }
+const OPENERS={
+  time:sit=>sit?['“Got a second? It’s about the lineup.”','“I keep showing up and I keep watching. What gives?”','“Be straight with me. When do I get in?”','“I didn’t drive over here to keep score.”','“I’ve been patient. I’m running a little low.”']
+    :['“Just wanted to say the at-bats have been good.”','“I like how you’re using me. Don’t let me talk you out of it.”','“Keep writing my name in there and we won’t have a problem.”','“No complaints on playing time. Weird for me, I know.”'],
+  future:()=>['“I’ve been thinking about next year. Have you?”','“People are asking if I’m coming back. What do I tell them?”','“How long do you see me doing this here?”','“I’m not getting any younger. What’s the plan for me?”','“Give it to me straight. Am I a keeper?”'],
+  contract:()=>['“Can we talk money for a minute?”','“I saw what some other guys are getting.”','“Not to make it weird, but about my number…”','“I did some math on the back of a napkin.”'],
+  form:()=>['“Be honest, what have you seen from me lately?”','“I’ve been in my own head a bit.”','“You watch every game. What’s your read?”','“Tell me if my swing looks different. It feels different.”'],
+  club:losing=>losing?['“Somebody has to say it. The vibe is off.”','“Guys are checking their phones between innings.”','“We stopped talking to each other out there.”','“Feels like everyone’s waiting for someone else to fix it.”']
+    :['“Good group this year. Don’t mess with it.”','“The group chat has never been louder.”','“Guys actually want to be here right now.”','“Whatever you’re doing, the room likes it.”'],
+  life:()=>['“I’m moving next week. Want to carry a couch?”','“My boss asked why I keep leaving early on Saturdays.”','“I bought new sneakers for this. Don’t laugh.”','“I’ve been practicing against my garage. The garage is losing.”','“My mom wants to know why she isn’t on the livestream.”','“I haven’t eaten since noon. Is anyone getting food after?”','“I dreamed we won the World Series. You cried.”','“Sunburn from last week is still with me.”'],
+  trade:()=>['“I’ve been sitting on this for a while. I want to be moved.”','“No drama, but I think my time here is up.”','“Can you find me somewhere else to play?”'],
+  release:()=>['“I’m done, man. Cut me loose.”','“I’m not coming back to this. Let me go.”']};
+const REPLIES={
+  '“That’s good to hear.”':['“Alright. That helps.”','“Good to know you notice.”'],'“Nice. I’d still rather play.”':['“Sweet of you. Play me anyway.”'],
+  '“Fair. Watch me.”':['“Challenge accepted.”','“Good. Hand me a bat.”'],'“Earn it? I’m trying.”':['“What do you think I’ve been doing?”'],
+  '“Makes sense. Thanks for telling me.”':['“Okay. I can work with that.”'],'“I hear you. I don’t love it.”':['“I get it. Doesn’t mean I like it.”'],
+  '“Alright. Straight answer, at least.”':['“Fine. Appreciate no runaround.”'],'“Wow. Okay.”':['“Cool. Great chat.”','“Noted.”'],
+  '“That means everything to me.”':['“I’m not going anywhere then.”'],'“Good. That’s what I needed to hear.”':['“Say less. I’m in.”','“Then let’s build something.”'],
+  '“Not exactly comforting.”':['“That’s a yikes from me.”'],'“Okay. I’m holding you to that.”':['“I’ve got a long memory.”'],'“Sounds good.”':['“Works for me.”'],
+  '“Appreciate you saying it.”':['“Needed that one.”','“You’re going to make me blush.”'],'“I needed to hear that.”':['“Head’s clear. Thanks.”'],'“Sure thing.”':['“Simple enough.”'],
+  '“Thanks for asking. Seriously.”':['“Most people don’t ask.”','“I didn’t know I needed to say that out loud.”'],'“…Sure.”':['“Was that the joke?”','“Don’t quit your day job.”'],'“Ha. Okay, that was good.”':['“I’m stealing that.”','“Alright, you got me.”'],
+  '“Thanks.”':['“Appreciate it.”'],'“Yeah. Time. Sure.”':['“If you say so.”'],'“Any time.”':['“Good talk.”','“See you out there.”'],'“Yeah. Thanks.”':['“Mm-hm.”'],'“You got it.”':['“On it.”'],'“Sure.”':['“Yep.”'],'“I’ll remember that.”':['“Might take you up on it.”']};
+const say_=t=>REPLIES[t]?fresh([t,...REPLIES[t]]):t;
+const move_=(n,l,t,m,r,f)=>({l,run:()=>{ if(m) bump(n,m); if(r) addRel(n,r); if(f) G.form[n]=clamp(form(n)+f,-.14,.14); return {say:t}; }});
+/* more places a talk can go after the first answer */
+function moreFollow(n,type,good){ const pe=P(n).pers, fire=has(n,'competitor')||rel(n)>=55, trust=rel(n)>=50, win=pe==='winner'||pe==='competitor', chill=pe==='easy'||pe==='team', o=(...a)=>move_(n,...a), out=[];
+  const any=good?[
+    ['“While I’ve got you, what’s one thing you want from me this month?”',[o('Be the loudest guy on the bench',chill?'“Oh, I was born for that.”':'“Loud’s not really me, but fine.”',chill?4:0,3),o('Show up early and throw',fire?'“I’ll beat you there.”':'“Early. On a weekend. Wow.”',fire?3:-2,2,fire?.02:0),o('Nothing. Keep being you','“Easiest job I’ve ever had.”',4,2)]],
+    ['“Who on this team would you take in a home run derby?”',[o('You, obviously',trust?'“Correct answer.”':'“You’re just saying that.”',trust?4:1,3),o('I’m not touching that one','“Politician.”',0,1),o('Honestly? Not you',win?'“Set up a tee. Right now.”':'“Brutal.”',win?1:-4,win?0:-2,win?.03:0)]],
+    ['“Some of us are getting food after. You in?”',[o('I’m buying',pe==='money'?'“Now you’re speaking my language.”':'“Legend.”',6,6),o('I’ll stop by','“Good. Don’t just stand by the door.”',2,3),o('I’ve got film to watch','“You film wiffle ball? …Okay.”',-2,-3)]]]
+   :[
+    ['“Do you even want to hear my side?”',[o('Go ahead. I’m listening','“…Okay. That’s all I wanted.”',4,5),o('Make it quick','“Forget it, then.”',-4,-5),o('Write it down and send it to me',pe==='team'?'“Fine. It’ll be long.”':'“Homework. Great.”',pe==='team'?1:-3,-2)]],
+    ['“Level with me. Are you happy with how I’ve been?”',[o('I’ve seen you work, and it counts','“Good. Sometimes I can’t tell.”',5,3,.02),o('I’ve seen better from you',fire?'“So have I. It’s coming.”':'“Yeah. Pile on.”',fire?2:-5,fire?1:-3,fire?.03:0),o('Happy isn’t my job','“Clearly.”',-4,-4)]],
+    ['“Maybe I just need a fresh start somewhere in this lineup.”',[o('Where do you want to hit?','“Nobody’s asked me that. Let me think on it.”',4,4),o('Let’s try a few things',trust?'“I trust you. Shake it up.”':'“We’ll see.”',trust?4:1,2),o('The spot isn’t the problem',win?'“Fine. Then it’s me, and I’ll fix it.”':'“Ouch.”',win?1:-4,-2)]]];
+  const own={
+    time:good?[['“If somebody can’t make it, I want the first call. Deal?”',[o('You’re first on my list','“Phone’s on.”',4,3),o('Depends who’s out','“Reasonable. Annoying, but reasonable.”',1,1),o('I go by who fits','“So that’s a no.”',-3,-2)]]]
+      :[['“I could pitch more, you know. Or less. Whatever gets me in.”',[o('I like the attitude','“Just use it.”',4,4),o('Stick to your game',fire?'“My game is playing. So play me.”':'“Okay. Fair.”',fire?-2:1,1),o('We’ve got that covered','“Course you do.”',-5,-4)]]],
+    form:good?[['“I’ve been messing with a new grip. Want me to use it in a real game?”',[o('Let it rip',fire?'“That’s why I like you.”':'“Okay, no pressure.”',4,3,.02),o('Get it ready first','“Smart. Few more reps.”',1,2),o('Don’t you dare','“Fun police.”',-3,-2)]]]
+      :[['“Every time I step in I’m thinking about the last one.”',[o('Next pitch is the only one that exists','“Next pitch. Okay.”',4,3,.03),o('Sit one game and breathe',pe==='competitor'||pe==='hungry'?'“Absolutely not.”':'“Honestly, maybe.”',pe==='competitor'||pe==='hungry'?-5:2,0),o('Then stop thinking about it','“Wow, cured. Thanks, doc.”',-3,-3)]]],
+    club:good?[['“We should get matching shirts. I’m serious.”',[o('Order them',chill?'“Already designing.”':'“I’ll wear it once.”',chill?5:2,3),o('Win first, shirts later',win?'“Spoken like a champion.”':'“Buzzkill.”',win?3:-1,1),o('Absolutely not','“You have no vision.”',-2,-1)]]]
+      :[['“Somebody’s always late and nobody says anything.”',[o('I’ll handle it','“Good. It’s been bugging everyone.”',4,4),o('You say something',has(n,'veteran')||pe==='team'?'“Alright. I will.”':'“Not my job.”',has(n,'veteran')||pe==='team'?3:-3,has(n,'veteran')?2:-2),o('Let it go','“That’s how we got here.”',-4,-3)]]],
+    future:good?[['“Would you name me captain someday?”',[o('I could see it','“Don’t tease me.”',5,3),o('Show me in the room first',pe==='team'||has(n,'veteran')?'“Watch me.”':'“Eh. Fair.”',pe==='team'?3:0,2),o('Probably not','“Wow, no hesitation.”',-4,-2)]]]
+      :[['“Would you even notice if I didn’t come back?”',[o('Of course I would','“Okay. Good.”',5,5),o('The whole team would','“That’s the nicest thing you’ve said.”',4,3),o('We’d manage','“Good to know.”',-7,-7)]]]}[type]||[];
+  return own.concat(any.slice().sort(()=>rnd()-.5).slice(0,type==='trade'||type==='release'?0:2)); }
 function showConvo(n,type,req){
   const sc=convoScript(n,type); if(!sc) return; document.getElementById('convo')?.remove();
   const d=document.createElement('div'); d.id='convo'; d.setAttribute('role','dialog');
@@ -2153,16 +2210,18 @@ function showConvo(n,type,req){
   const finish=()=>{ d.remove(); if(req&&started&&G.req) G.req=G.req.filter(r=>r!==req); save(); render(); if(after) after(); };
   const button=(label,hint,cls,fn)=>{ const b=document.createElement('button'); b.className=cls||''; b.innerHTML='<b></b><small></small>'; b.querySelector('b').textContent=label; b.querySelector('small').textContent=hint||''; b.onclick=fn; o.appendChild(b); };
   const turn=stage=>{ o.innerHTML=''; head();
-    stage.opts.map(op=>[rnd(),op]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).forEach(op=>button(op.l,op.h,'',()=>{ const m0=mor(n), r0=rel(n); started=true; bubble('me',op.l); const r=op.run(); after=r.after||after; bubble('them',r.say);
+    stage.opts.map(op=>[rnd(),op]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).forEach(op=>button(op.l,op.h,'',()=>{ const m0=mor(n), r0=rel(n); started=true; bubble('me',op.l); const r=op.run(); after=r.after||after; bubble('them',say_(r.say));
       const dm=Math.round(mor(n)-m0), dr=Math.round(rel(n)-r0); bubble('fx',`Mood ${signed(dm)} · Relationship ${signed(dr)}`);
       round++; head(); save();
       /* big decisions end the talk; everything else carries on for a few exchanges */
       if(r.after||type==='trade'||type==='release'||round>=3) return wrapUp();
-      const next=round===1?followUps(n,type,dm+dr):closers(n); bubble('them',next.line); turn(next); button('End the chat','','cv-x',wrapUp); }));
+      const next=round===1?pickFollow(n,type,dm+dr):round===2&&rnd()<.4?pickFollow(n,'',dm+dr):closers(n); bubble('them',next.line); turn(next); button('End the chat','','cv-x',wrapUp); }));
   };
   /* every chat ends on what it did */
   const wrapUp=()=>{ head(); const line=(label,was,now,word)=>`<div class="li"><span class="nm">${label}<small>${word(was)===word(now)?word(now):word(was)+' → '+word(now)}</small></span><b class="${now>was?'cv-up':now<was?'cv-down':''}">${signed(Math.round(now-was))}</b></div>`;
     o.innerHTML=`<div class="cv-sum"><h4>What this chat did</h4>${line('Mood',mood0,mor(n),moodWord)}${line('Relationship',rel0,rel(n),relWord)}</div>`; button('Done','','pri',finish); o.scrollIntoView({block:'nearest'}); };
+  if(OPENERS[type]){ const pool=OPENERS[type](type==='club'?winPct()<.45:type==='time'?G.games>=2&&!G.out[n]&&!G.played[n]&&idealRole(n)!=='bench':undefined);
+    sc.line=fresh([sc.line,...pool,...(type==='form'||type==='life'?chatFacts(n):[])]); }
   bubble('them',sc.line); turn(sc);
   if(req) button('Not now','','cv-x',()=>d.remove());
   document.body.appendChild(d);
@@ -3190,11 +3249,13 @@ const mailPic=m=>(m.kind==='player'||m.kind==='reply')&&G.players[m.n]?`<span cl
   :(m.kind==='preview'||m.kind==='recap')&&m.opp?`<span class="gk club">${logo(m.opp,'h')}</span>`
   :m.kind==='offseason'?`<span class="gk club">${logo(G.me,'h')}</span>`
   :m.kind==='awards'||m.kind==='allstar'?newsPic():'';
-const MAIL={all:'All',preview:'Previews',recap:'Recaps',awards:'Awards',offseason:'Offseason',player:'Players'};
+const MAIL={all:'All',preview:'Previews',recap:'Recaps',awards:'Awards',offseason:'Offseason',player:'Players',team:'Team'};
 const inboxLabel=()=>{ const n=(G.inbox||[]).filter(m=>m.unread).length; return n?`Inbox (${n})`:'Inbox'; };
 function mailBadge(){ for(const [,tabs] of MENU) for(const q of tabs) if(q[0]==='inbox') q[1]=inboxLabel(); }
+/* messages still waiting on an answer: never filtered or pushed off a list */
+function unanswered(){ const seen=new Set(); return (G.inbox||[]).filter(m=>{ if(m.kind!=='player'||!G.teams[G.me].includes(m.n)) return false; const k=m.n+'|'+m.type; if(seen.has(k)||!(G.req||[]).some(r=>r.n===m.n&&r.type===m.type)) return false; seen.add(k); return true; }); }
 function inboxPanel(){
-  const l=(G.inbox||[]).filter(m=>mailItem(m)).slice(0,5);
+  const wait=unanswered(), l=wait.concat((G.inbox||[]).filter(m=>!wait.includes(m)&&mailItem(m)).slice(0,Math.max(0,5-wait.length)));
   return panel(inboxLabel(),l.map(m=>mailRow(m,false,true)).join('')||'<p class="mute">Nothing yet.</p>',['inbox','All messages'],12);
 }
 /* any inbox or news item opens in full in a pop-up */
@@ -3266,8 +3327,8 @@ function newsView(){
     <div class="ml-read">${x?`<button class="ml-back" data-a="nsel" data-p="">‹ All news</button><header style="--k:${open.src==='griffin'?'#ffd24a':'#4c9dff'}">${x.pic||''}<h3>${esc(x.title)}</h3><small>${esc(x.sub)}</small></header>${x.body}`:''}</div></div>`:'<p class="mute">Nothing yet.</p>'}</div>`;
 }
 function inboxView(){
-  const all=(G.inbox||[]).filter(m=>mailItem(m)), of=k=>all.filter(m=>k==='all'||m.kind===k||k==='player'&&m.kind==='reply'||k==='awards'&&m.kind==='allstar');
-  const list=of(mailKind); list.forEach(mailKey);
+  const all=(G.inbox||[]).filter(m=>mailItem(m)), of=k=>all.filter(m=>k==='all'||m.kind===k||k==='player'&&m.kind==='reply'||k==='awards'&&m.kind==='allstar'||k==='team'&&['camp','keep','roles'].includes(m.kind));
+  const wait=mailKind==='all'||mailKind==='player'?unanswered():[], list=wait.concat(of(mailKind).filter(m=>!wait.includes(m))); list.forEach(mailKey);
   let open=list.find(m=>m.id===mailSel); const picked=!!open; if(!open&&innerWidth>560) open=list[0];
   if(open&&open.unread){ delete open.unread; save(); mailBadge(); $('#chrome').innerHTML=chrome(); }
   const tabs=Object.entries(MAIL).map(([k,l])=>{ const n=of(k).filter(m=>m.unread).length; return `<button data-a="mail" data-p="${k}" class="${mailKind===k?'on':''}">${l}${n?` <span class="ml-n">${n}</span>`:''}</button>`; }).join('');
@@ -3356,11 +3417,11 @@ const screens={
     const around=panel('League news',`<div class="news">${(G.wire||[]).slice(0,8).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Scores, signings and trades from every club appear here.</span>'}</div>`,['news','All news'],8);
     const news=panel('BWB News · your club',`<div class="news">${G.news.filter(s=>!/wants a word with you|^\d+: missing for you/.test(s)).slice(0,7).map(s=>`<div>${esc(s)}</div>`).join('')||'<span class="mute">Trades, signings and champions will show up here.</span>'}</div>`,['news','All news'],4);
     const race=raceAlerts(), raceCard=race.length?`<div class="w12"><section class="card alert"><h2>⚠ Playoff race</h2>${race.map(([k,t])=>`<p class="al ${k}">${esc(t)}</p>`).join('')}<p><button data-a="tab" data-p="standings">Standings ›</button></p></section></div>`:'';
-    const sec=t=>`<h2 class="w12 sec">${t}</h2>`, todo=[missing&&`<div class="w12">${missing}</div>`,reqCard(),offers&&`<div class="w12">${offers}</div>`,marqueeCard(),raceCard].filter(Boolean).join('');
+    const sec=t=>`<h2 class="w12 sec">${t}</h2>`, todo=[missing&&`<div class="w12">${missing}</div>`,offers&&`<div class="w12">${offers}</div>`,marqueeCard(),raceCard].filter(Boolean).join('');
     /* the offseason has its own page: the center, anything waiting on you, and the inbox */
-    if(G.offseason&&!G.draft) return `${limit}<div class="dash">${offCenter()}${todo?`<div class="w12 hgrid">${todo}</div>`:''}<div class="w12">${inboxPanel()}</div></div>`;
+    if(G.offseason&&!G.draft) return `${limit}<div class="dash">${reqCard()}${offCenter()}${todo?`<div class="w12 hgrid">${todo}</div>`:''}<div class="w12">${inboxPanel()}</div></div>`;
     const game=nextPanel()+matchupPanel(), rest=`${slateGames().some(g=>[g.a,g.h].includes(G.me))?'':`<div class="w12">${slateCard()}</div>`}${G.offseason?'':ldPanel(12)}`;
-    return `${limit}<div class="dash">${bracketCard()}${offCenter()}${G.offseason?'':sec('Gameday')}${game}<div class="w12">${weekMatchups()}</div>${todo?sec('Needs your attention')+`<div class="w12 hgrid">${todo}</div>`:''}${sec('Inbox and news')}<div class="w12 hgrid fit"><div>${inboxPanel()}</div><div>${homeNews()}</div></div>${G.offseason?'':sec('Your team')+`<div class="w12 hgrid fit">${teamLeadersPanel()}</div>`}${sec('Around the league')}<div class="w12 hgrid fit">${rest}</div><div class="w12">${myScheduleCard()}</div></div>`;
+    return `${limit}<div class="dash">${reqCard()}${bracketCard()}${offCenter()}${G.offseason?'':sec('Gameday')}${game}<div class="w12">${weekMatchups()}</div>${todo?sec('Needs your attention')+`<div class="w12 hgrid">${todo}</div>`:''}${sec('Inbox and news')}<div class="w12 hgrid fit"><div>${inboxPanel()}</div><div>${homeNews()}</div></div>${G.offseason?'':sec('Your team')+`<div class="w12 hgrid fit">${teamLeadersPanel()}</div>`}${sec('Around the league')}<div class="w12 hgrid fit">${rest}</div><div class="w12">${myScheduleCard()}</div></div>`;
   },
   live(){
     if(!live) return screens.home();
@@ -3608,7 +3669,7 @@ const screens={
   news(){ return newsView(); },
   history(){
     const car=Object.keys(G.career).sort(by(n=>G.career[n].hr*3+G.career[n].h+G.career[n].w*4)).slice(0,12);
-    return `<div class="card"><h2>Franchise history · ${G.history.filter(h=>h.won).length} titles</h2>${G.history.length?table(['Season','Champion','Your record','MVP','Pitcher of the Year','HR leader'],G.history.map(h=>tr([h.year,tname(h.champ),h.me,esc(h.mvp||'—'),esc(h.poy||'—'),h.hr?`${esc(h.hr)} (${h.hrN})`:'—'],h.won?'me':''))):'<span class="mute">Finish a season to start your history.</span>'}</div>
+    return `<div class="card"><h2>Franchise history · ${G.history.filter(h=>h.won).length} titles</h2>${G.history.length?table(['Season','Champion','Your record','MVP','CY Young','HR leader'],G.history.map(h=>tr([h.year,tname(h.champ),h.me,esc(h.mvp||'—'),esc(h.poy||'—'),h.hr?`${esc(h.hr)} (${h.hrN})`:'—'],h.won?'me':''))):'<span class="mute">Finish a season to start your history.</span>'}</div>
     ${car.length?`<div class="card"><h2>Career totals in this franchise</h2>${table(['Player','Seasons','Hits','HR','RBI','Wins','Strikeouts','Rings'],car.map(n=>{const c=G.career[n];return tr([G.players[n]?pl(n):esc(n),c.yrs,c.h,c.hr,c.rbi,c.w,c.pk,c.rings])}))}</div>`:''}`+champsList();
   },
   draft(){
