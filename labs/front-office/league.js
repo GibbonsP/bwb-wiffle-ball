@@ -137,7 +137,7 @@ render=function(){
 };
 document.addEventListener('click',e=>{
   const vb=e.target.closest&&e.target.closest('[data-lg]'); if(vb&&G&&G.gate&&G.gate.k==='vote'){ const g=G.gate, a=vb.dataset.lg;
-    if(a==='lobby'){ const t=vb.dataset.t; if(g.lob<1) return; g.lob--; if(Math.random()<.7){ g.bias[t]=(g.bias[t]||0)+.3; g.note[t]='You made a fair point.'; } else { g.bias[t]=(g.bias[t]||0)-.08; g.note[t]='Do not lobby me.'; } save(); return render(); }
+    if(a==='lobby'){ const t=vb.dataset.t; if(g.lob<1) return; g.lob--; if(Math.random()<.7){ g.bias[t]=(g.bias[t]||0)+.3; g.note[t]='Fair point. You have my vote.'; } else { g.bias[t]=(g.bias[t]||0)-.08; g.note[t]='I do not like being pressured.'; } save(); return render(); }
     if(a==='ver'){ g.ver=vb.dataset.v; save(); return render(); }
     if(a==='vote') return castVote(vb.dataset.v==='1');
     if(a==='cand'){ const t=vb.dataset.t; g.sel=g.sel||[]; const i=g.sel.indexOf(t); if(i>=0) g.sel.splice(i,1); else if(g.sel.length<2) g.sel.push(t); save(); return render(); }
@@ -174,14 +174,15 @@ const STEP_TITLE={expand:'Expand to eight teams',pick:'Choose the two new clubs'
 const STEP_ORDER=()=>['expand',R().expand?'pick':null,'divs','games','post','series',R().post>4?'seed':null,'home','final'].filter(Boolean);
 const VOTED=['expand','divs','games','post','series','seed','home'];
 const QUOTES={
-  expand:[['More clubs, more rivals. Let them in.','We have the room. Bring them in.','A bigger league is a healthier league.'],['Two more clubs thins out free agency for everybody.','We like this league the size it is.','We are short on players as it is.']],
-  divs:[['Two divisions gives everybody something to play for.','A division banner is worth having.','Rivalries need a home. Give them one.'],['One table is honest. Everybody plays everybody.','We do not need another banner to hang.','Why fix what nobody asked you to fix?']],
-  games:[['More games means the best clubs actually rise to the top.','Five games is a series. Fifteen is a long weekend.','I want more baseball for my money.'],['Players have jobs. Nobody has the time.','More games means more injuries and more excuses.','Fifteen games was enough for a reason.']],
-  post:[['More teams in October means more October.','Nobody should be done by week five.','Ask the fans which games they would rather watch.'],['If everyone makes it, nobody earns it.','Four teams is a postseason. More is a participation trophy.','Win the regular season, then we will talk.']],
-  series:[['A longer series means the better club wins. Fair is fair.','Three games is a coin flip with extra steps.','Make them earn it.'],['Players have jobs. Nobody wants a seven-game series.','Best of three is what made this league.','Every extra game is another cancelled Tuesday.']],
-  seed:[['Reward the regular season. The best seed should play the worst.','Fixed brackets let a lucky seed dodge the best team.','Reseed it. Make the top seed count.'],['A bracket is a bracket. Everybody knows their path.','Reseeding is a headache for the schedule.','Leave the bracket alone.']],
-  home:[['Home-field should mean something. Earn it.','Give the better club the last at-bat. Simple.','I like a rule a kid could explain.'],['Our head-to-head record ought to count for something.','Beat them all year, host them in October.','Records against the opponent tell the truth.']],
+  expand:[['More clubs means more rivals. Let them in.','We have the room. Bring them in.','A bigger league is a healthier league.'],['Two more clubs thins out free agency for everybody.','I like this league the size it is.','We are short on players as it is.'],['I like the idea. I worry about the player pool.','Depends on who comes in.','Ask me again after I see the numbers.']],
+  divs:[['Two divisions give everybody something to play for.','A division banner is worth having.','Rivalries need a home. Give them one.'],['One table is honest. Everybody plays everybody.','We do not need another banner to hang.','Nobody asked for this. Why fix it?'],['A banner is nice, but I do not want a weaker schedule.','I could go either way.','Show me how the divisions would split.']],
+  games:[['A longer schedule lets the best clubs rise to the top.','I would play more wiffle ball for a full season.','More games, more chances to prove it.'],['Everybody has jobs. Nobody has the time.','More games means more sore arms and more excuses.','The short season is what makes every game count.'],['I want more games, but my roster is thin.','Fine by me if my guys can handle it.','Depends on who is healthy in August.']],
+  post:[['More teams in the postseason means more postseason.','Nobody should be done by week five.','The fans would rather watch more games that matter.'],['If everyone makes it, nobody earns it.','Four teams is a postseason. More is a participation trophy.','Win the regular season, then we will talk.'],['It helps the clubs on the bubble. I am not one of them.','I like it, as long as the top seeds get rewarded.','Show me how the bracket works first.']],
+  series:[['A longer series means the better club wins.','Best of three is a coin flip with extra steps.','Make them earn it.'],['Nobody wants to play a seven-game series in the cold.','Best of three is what made this league.','Every extra game is another cancelled weeknight.'],['Longer is fairer, but I do not want to lose a whole weekend.','I would take five, not seven.','My pitchers are my concern.']],
+  seed:[['Reward the regular season. The best seed should play the worst.','A fixed bracket lets a lucky seed dodge the best team.','Reseed it and make the top seed count.'],['A bracket is a bracket. Everybody knows their path.','Reseeding is a scheduling headache.','Leave the bracket alone.'],['Reseeding is fair, but I like knowing the bracket.','I will go with whatever the majority wants.','Ask me after the standings are final.']],
+  home:[['Home field should mean something. Earn it.','Give the better club the last at-bat. Simple.','I like a rule a kid could explain.'],['Our head-to-head record ought to count for something.','Beat them all year, host them in the postseason.','The record against the opponent tells the truth.'],['Both ways make sense to me.','I could see it going either way.','Whatever keeps the arguments short.']],
 };
+Object.values(QUOTES).forEach(q=>{ q[2].push('I have not made up my mind.','Let me talk it over with my roster.'); q[0].push('I am in, as long as it is done right.'); q[1].push('I am a no unless something changes.'); });
 function leanP(step,t){
   const st=standings(), r=st.indexOf(t), N=st.length, g=G.gate, v=g.ver||'A', size=G.teams[t].length; let p;
   if(step==='expand') p=.62+(r>=N-3?.08:0)-(t===G.champ?.14:0);
@@ -191,7 +192,7 @@ function leanP(step,t){
   else if(step==='series'){ const L={A:1,B:2,C:3,D:4}[v]; p=.7+(r<=1?.05*L:r>=4?-.13-.05*L:-.03*L); }
   else if(step==='seed'){ p=.58+(r<=1?.2:r>=4?-.18:0); }
   else { p=v==='A'?.62+(r<=2?.12:-.1):.6+(r>=3?.08:-.04); }
-  return clamp(p+noise(t+step+G.year,7,.13)+((g.bias||{})[t]||0),.04,.96);
+  return clamp(p+noise(t+step+G.year,7,.2)+((g.bias||{})[t]||0),.04,.96);
 }
 const leanLabel=p=>p>=.74?['Leaning yes','y']:p<=.42?['Leaning no','n']:['Undecided','u'];
 const startVote=()=>{ lg().rules=defaultRules(); lg().voted=0; G.gate={k:'vote',s:'expand',lob:2,ver:'A',bias:{},note:{}}; save(); scrollTo(0,0); return render(); };
@@ -222,12 +223,12 @@ function ruleInfo(step){
 function ballotHTML(){
   const g=G.gate, s=g.s, info=ruleInfo(s), N=Object.keys(G.teams).length, need=needFor(N), ais=Object.keys(G.teams).filter(t=>t!==G.me);
   const vs=VERS[s]&&VERS[s](); const idx=VOTED.filter(x=>STEP_ORDER().includes(x)).indexOf(s)+1, tot=VOTED.filter(x=>STEP_ORDER().includes(x)).length;
-  const poll=ais.map(t=>{ const p=leanP(s,t), [lab,c]=leanLabel(p), q=g.note[t]||pickq(QUOTES[s][p>=.58?0:1],t+s);
+  const usedQ={}; const poll=ais.map(t=>{ const p=leanP(s,t), [lab,c]=leanLabel(p), pi=lab==='Leaning yes'?0:lab==='Leaning no'?1:2, pool=QUOTES[s][pi]; let k=hsh(t+s,5)%pool.length; const u=usedQ[pi]=usedQ[pi]||[]; for(let i=0;i<pool.length&&u.includes(k);i++) k=(k+1)%pool.length; u.push(k); const q=g.note[t]||pool[k];
     return `<div class="lgp"><span class="lgt">${logo(t,'')}<b>${esc(nick(t))}</b></span><span class="chip ${c}">${lab}</span><em>“${esc(q)}”</em><button data-lg="lobby" data-t="${esc(t)}" ${g.lob<1?'disabled':''}>Lobby</button></div>`; }).join('');
   return `<div class="lgs"><div class="hero card"><small>League meeting · ${G.year} · Rule ${idx} of ${tot}</small><h2>${STEP_TITLE[s]}</h2><p class="mute">${esc(info.text)}</p></div>
     ${vs?`<div class="card"><b>The version you are proposing</b><div class="seg lgver">${vs.map(([k,l])=>`<button data-lg="ver" data-v="${k}" class="${(g.ver||'A')===k?'on':''}">${esc(l)}</button>`).join('')}</div></div>`:''}
     <div class="card"><b>What it means</b><ul>${info.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="margin:10px 0 0">A rule needs <b>${need} of ${N}</b> votes to pass. Your vote counts as one.</p></div>
-    <div class="card"><b>Where the other owners stand</b><p class="mute" style="margin:2px 0 8px">You have <b>${g.lob}</b> ${g.lob===1?'chance':'chances'} left to lobby an owner before the vote. It usually works, not always.</p><div class="lgpoll">${poll}</div></div>
+    <div class="card"><b>Where the other owners stand</b><p class="mute" style="margin:2px 0 8px">Not every owner will agree with you. You have <b>${g.lob}</b> ${g.lob===1?'chance':'chances'} left to lobby one before the vote. It usually helps, but it is no guarantee.</p><div class="lgpoll">${poll}</div></div>
     <div class="acts"><button class="pri" data-lg="vote" data-v="1">Vote yes</button><button data-lg="vote" data-v="0">Vote no</button></div></div>`;
 }
 const verLabel=(s,v)=>((VERS[s]&&VERS[s]()||[]).find(x=>x[0]===v)||[])[1]||'';
