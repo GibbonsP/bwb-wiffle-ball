@@ -3,15 +3,15 @@
 (()=>{
 /* the swaps, read off the league's division history. `y` is the season the new club plays its first year. */
 const SWAPS=[
-  {y:2016,out:'Brookside Squirrels',in:'Brentwood Braves',aka:'They played as the Dashers in 2016 and 2017.'},
-  {y:2017,out:'Brentwood Aces',in:'Glenwood Process',aka:'They started out as the Wildcats in 2017.'},
-  {y:2018,out:'Brentwood Braves',in:'Harris Kings',aka:"They played as Special K's from 2018 to 2021."},
+  {y:2016,out:'Brookside Squirrels',in:'Brentwood Braves'},
+  {y:2017,out:'Brentwood Aces',in:'Glenwood Process'},
+  {y:2018,out:'Brentwood Braves',in:'Harris Kings'},
   {y:2019,out:'Brentwood Mustangs',in:'Purchase PawSox'},
   {y:2021,out:'Beaver Brook Lavahogs',in:'Brentwood Gladiators'},
   {y:2021,out:'Purchase PawSox',in:'Purchase Dragons'},
   {y:2022,out:'Harris Kings',in:'Shelton Shock'},
   {y:2022,out:'Glenwood Process',in:'Brentwood Bananas'},
-  {y:2024,out:'Purchase Dragons',in:'Brentwood Braves',aka:'They played as the Dashers in 2016 and 2017.'},
+  {y:2024,out:'Purchase Dragons',in:'Brentwood Braves'},
   {y:2025,out:'Brentwood Bananas',in:'Silver Lake Snapping Turtles'},
   {y:2025,out:'Shelton Shock',in:'Downtown Titans'},
   {y:2026,out:'Brentwood Braves',in:'Harris Kings'},
@@ -45,14 +45,14 @@ const due=()=>SWAPS.filter(s=>s.y===G.year+1&&!lg().done[swapKey(s)]);
 const loyalOn=t=>(G.teams[t]||[]).filter(n=>(P(n).pers||'')==='loyal');
 const list=a=>a.length<=1?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 function doSwap(s){
-  const out=s.out, inn=s.in, mine=out===G.me;
+  const out=s.out, inn=s.in, mine=out===G.me, inNick=(clubEra(inn,s.y)||{}).nick||nick(inn);
   renameTeam(out,inn); lg().done[swapKey(s)]=1;
-  const txt=`The ${nick(inn)} joined the league for ${s.y}, taking over the ${nick(out)} franchise${mine?'':`'s spot. Same players, new name`}.`;
+  const txt=`The ${inNick} joined the league for ${s.y}, taking over the ${nick(out)} franchise${mine?'':`'s spot. Same players, new name`}.`;
   if(mine){ const up=loyalOn(inn); up.forEach(n=>{ try{ bump(n,-12); addRel(n,-8); }catch(e){} });
     if(up.length){ const t2=`${list(up)} ${up.length>1?'are':'is'} upset about the ${nick(out)} name disappearing. ${up.length>1?'They were':'He was'} loyal to the franchise, not the logo.`; G.news.unshift(`${G.year}: ${t2}`); try{ dlog(t2); announce('Loyalty hurt',t2,'dyn'); }catch(e){} } }
-  G.news.unshift(`${G.year}: ${mine?`you rebranded the ${nick(out)} as the ${nick(inn)}. Same players, new name, colors and logo.`:txt}`);
-  wire(mine?`Your club is now the ${nick(inn)}.`:txt);
-  announce('League news',mine?`The ${nick(out)} are now the ${nick(inn)}.`:txt,'home');
+  G.news.unshift(`${G.year}: ${mine?`you rebranded the ${nick(out)} as the ${inNick}. Same players, new name, colors and logo.`:txt}`);
+  wire(mine?`Your club is now the ${inNick}.`:txt);
+  announce('League news',mine?`The ${nick(out)} are now the ${inNick}.`:txt,'home');
 }
 function skipSwap(s,why){ lg().done[swapKey(s)]=why||1; if(why==='declined') lg().declined[s.in]=1; }
 
@@ -86,21 +86,35 @@ const css=document.createElement('style'); css.textContent=`
 `; document.head.appendChild(css);
 function swapHTML(s){
   const out=s.out, inn=s.in, rk=debutants(s), N=Object.keys(G.teams).length, lo=loyalOn(out);
+  const ie=clubEra(inn,s.y)||{nick:DATA.meta[inn].nick,loc:inn.split(' ').slice(0,-1).join(' ')}, inNick=ie.nick, modern=DATA.meta[inn].nick;
+  const later=inNick!==modern?` The franchise plays as the ${esc(ie.loc)} ${esc(inNick)} to start with, and becomes the ${esc(modern)} later.`:'';
   return `<div class="lgs"><div class="hero card"><small>League meeting · before the ${s.y} season</small>
-    <h2>The ${esc(nick(inn))} are joining the league</h2>
-    <p class="mute">The ${esc(nick(inn))} are taking a spot in the BWB for ${s.y}, and the league has a seat for them: yours. The owners would like the ${esc(nick(out))} to rebrand. ${esc(s.aka||'')}</p></div>
-    <div class="card lgswap"><div>${logo(out,'')}<b>${esc(M(out).nick)}</b><small>your club now</small></div><span class="arr">→</span><div>${logo(inn,'')}<b>${esc(M(inn).nick)}</b><small>${esc(inn.split(' ').slice(0,-1).join(' '))}</small></div></div>
+    <h2>The ${esc(inNick)} are joining the league</h2>
+    <p class="mute">The ${esc(inNick)} are taking a spot in the BWB for ${s.y}, and the league has a seat for them: yours. The owners would like the ${esc(nick(out))} to rebrand.${later}</p></div>
+    <div class="card lgswap"><div>${logo(out,'')}<b>${esc(M(out).nick)}</b><small>your club now</small></div><span class="arr">→</span><div><img src="${IMG+(ie.logo||DATA.meta[inn].logo)}" alt=""><b>${esc(inNick)}</b><small>${esc(ie.loc)}</small></div></div>
     <div class="card"><b>If you say yes</b><ul>
       <li>Everyone stays. Your roster, captains, contracts and chemistry carry over. Only the name, colors and logo change.</li>
       ${lo.length?`<li><b>${esc(list(lo))}</b> ${lo.length>1?'are':'is'} loyal to the ${esc(nick(out))} and will be hurt to see the name go. Expect a hit to ${lo.length>1?'their':'his'} morale and trust in you.</li>`:`<li>Nobody on your roster is especially loyal to the ${esc(nick(out))} name, so the locker room should take it in stride.</li>`}</ul>
       <b style="display:block;margin-top:12px">If you say no</b><ul>
-      <li>The ${esc(nick(inn))} never join the league. You stay the ${esc(nick(out))} and the league stays at ${N} teams.${lo.length?` ${esc(list(lo))} will appreciate it.`:''}</li></ul>
-      ${rk.length?`<p class="mute" style="margin:12px 0 0">Either way, ${esc(list(rk.slice(0,6)))}${rk.length>6?` and ${rk.length-6} more`:''} ${rk.length===1?'has':'have'} come up through the ${esc(nick(inn))} and will be in this winter's free agent class.</p>`:''}</div>
-    <div class="acts"><button class="pri" data-lg="swapyes">Become the ${esc(nick(inn))}<small>Rebrand the ${esc(nick(out))}</small></button><button data-lg="swapno">Stay the ${esc(nick(out))}<small>The ${esc(nick(inn))} do not join</small></button></div></div>`;
+      <li>The ${esc(inNick)} never join the league. You stay the ${esc(nick(out))} and the league stays at ${N} teams.${lo.length?` ${esc(list(lo))} will appreciate it.`:''}</li></ul>
+      ${rk.length?`<p class="mute" style="margin:12px 0 0">Either way, ${esc(list(rk.slice(0,6)))}${rk.length>6?` and ${rk.length-6} more`:''} ${rk.length===1?'has':'have'} come up through the ${esc(inNick)} and will be in this winter's free agent class.</p>`:''}</div>
+    <div class="acts"><button class="pri" data-lg="swapyes">Become the ${esc(inNick)}<small>Rebrand the ${esc(nick(out))}</small></button><button data-lg="swapno">Stay the ${esc(nick(out))}<small>The ${esc(inNick)} do not join</small></button></div></div>`;
+}
+/* full names ("Brentwood Braves") show as they were in the season being played ("Brentwood Dashers") */
+const yr=()=>{ try{ return G?G.year:(+setupEra||0); }catch(e){ return 0; } };
+function relabel(root){
+  const y=yr(); if(!root||!y||!DATA.eras) return; const map={};
+  for(const t in DATA.eras){ const e=clubEra(t,y); if(e&&DATA.meta[t]){ const full=`${e.loc} ${e.nick}`; if(full!==t) map[t]=full; } }
+  const keys=Object.keys(map); if(!keys.length) return;
+  const re=new RegExp(keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const hits=[]; let n;
+  while((n=w.nextNode())){ if(n.nodeValue.length>=8&&re.test(n.nodeValue)){ hits.push(n); } re.lastIndex=0; }
+  hits.forEach(n=>{ n.nodeValue=n.nodeValue.replace(re,m=>map[m]); });
 }
 const origRender=render;
 render=function(){
   origRender();
+  try{ relabel($('#chrome')); relabel($('#app')); }catch(e){ console.error(e); }
   try{ if(G&&G.gate&&!G.showdown&&document.querySelector('#app')&&!document.querySelector('#app .hero .gm')){
     const g=G.gate; if(g.k==='swap') $('#app').innerHTML=swapHTML(g.s); } }catch(e){ console.error(e); }
 };
@@ -109,7 +123,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.lg, g=G.gate;
   if(g.k==='swap'&&(a==='swapyes'||a==='swapno')){
     const s=g.s; G.gate=null;
-    if(a==='swapyes') doSwap(s); else { skipSwap(s,'declined'); loyalOn(s.out).forEach(n=>{ try{ bump(n,4); addRel(n,3); }catch(e){} }); G.news.unshift(`${G.year}: you turned down the league's offer. The ${nick(s.in)} never joined, and you stay the ${nick(s.out)}.`); wire(`The ${nick(s.in)} will not join the league.`); }
+    if(a==='swapyes') doSwap(s); else { skipSwap(s,'declined'); loyalOn(s.out).forEach(n=>{ try{ bump(n,4); addRel(n,3); }catch(e){} }); G.news.unshift(`${G.year}: you turned down the league's offer. The ${(clubEra(s.in,s.y)||{}).nick||nick(s.in)} never joined, and you stay the ${nick(s.out)}.`); wire(`The ${(clubEra(s.in,s.y)||{}).nick||nick(s.in)} will not join the league.`); }
     save(); return offseason();
   }
 });

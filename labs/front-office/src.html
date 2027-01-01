@@ -372,7 +372,12 @@ const form=n=>G.form[n]||0;
 const tags=n=>(form(n)>.06?'<span class="tag hot">Hot</span>':form(n)<-.06?'<span class="tag cold">Cold</span>':'')+(G.out[n]?'<span class="tag bad">Out this series</span>':'')+(P(n).last<2024&&!G.stats?.[n]?`<span class="tag">Last played ${P(n).last}</span>`:'');
 const chip=v=>`<span class="r ${v>=78?'hi':v<=52?'lo':''}">${v}</span>`;
 const face=p=>p.ph?`<img class="h" src="${IMG+p.ph}" alt="" loading="lazy">`:`<span class="h">${esc(p.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
-const M=t=>DATA.meta[t];
+/* a club wears the name, town and logo it had in the season being played */
+const clubEra=(t,y)=>{ const e=DATA.eras&&DATA.eras[t]; if(!e||!y) return null; let best=null,bd=1e9; for(const x of e){ const d=y<x.from?x.from-y:y>x.to?y-x.to:0; if(d<bd){ bd=d; best=x; } } return best; };
+const _eraM={};
+const M=t=>{ const m=DATA.meta[t]; if(!m||!DATA.eras) return m; let y=0; try{ y=G?G.year:(typeof setupEra!=='undefined'&&+setupEra)||0; }catch(e){ try{ y=(typeof setupEra!=='undefined'&&+setupEra)||0; }catch(e2){} }
+  const e=clubEra(t,y); if(!e||(e.nick===m.nick&&!e.logo)) return m;
+  const k=t+'|'+e.from+'|'+e.nick; return _eraM[k]||(_eraM[k]={...m,nick:e.nick,loc:e.loc,...(e.logo?{logo:e.logo,c:e.c}:{})}); };
 const logo=(t,c='logo')=>`<img class="${c}" src="${IMG+M(t).logo}" alt="">`;
 const tname=t=>logo(t)+esc(t);
 const pl=n=>`<button class="link" data-a="player" data-p="${esc(n)}">${esc(n)}</button>`;
