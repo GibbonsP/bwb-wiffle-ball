@@ -59,6 +59,7 @@ function skipSwap(s,why){ lg().done[swapKey(s)]=why||1; if(why==='declined') lg(
 const origOff=offseason;
 offseason=function(){
   if(!G||G.showdown||G.gate) return G&&G.gate?render():origOff();
+  if(G.year===2027&&!lg().voted&&!(lg().rules&&lg().rules.started)){ return startVote(); }
   if(G.era){
     for(const s of due()){
       if(!G.teams[s.out]||G.teams[s.in]){ skipSwap(s,'none'); continue; }       /* that slot is not there to replace (you turned down its club earlier) */
@@ -82,6 +83,22 @@ const css=document.createElement('style'); css.textContent=`
 .lgs .acts{display:grid;gap:10px;grid-template-columns:1fr 1fr}
 .lgs .acts button{padding:14px 12px;text-align:center;line-height:1.3}
 .lgs .acts button small{display:block;font-weight:400;opacity:.8;margin-top:3px}
+
+.lgs .acts.one{grid-template-columns:1fr}
+.lgpoll{display:grid;gap:8px}
+.lgp{display:grid;grid-template-columns:150px 110px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+.lgp:first-child{border-top:0}
+.lgp.me{background:rgba(255,255,255,.04);border-radius:8px;padding:8px}
+.lgt{display:flex;align-items:center;gap:8px;min-width:0}.lgt img{width:28px;height:28px;object-fit:contain}.lgt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lgp em{font-style:normal;opacity:.78;font-size:13px;min-width:0}
+.lgp button{padding:6px 12px}
+.chip{display:inline-block;text-align:center;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.1)}
+.chip.y{background:#1f7a3f;color:#fff}.chip.n{background:#9a2a2a;color:#fff}.chip.u{background:#6b6b73;color:#fff}
+.lgver{display:grid;gap:8px;margin-top:8px}.lgver button{text-align:left;padding:10px 12px}.lgver button.on{outline:2px solid var(--tm2,#d9a441)}
+.lgcands{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.lgc{display:grid;gap:4px;justify-items:center;padding:12px 8px;text-align:center;cursor:pointer}.lgc img{width:64px;height:64px;object-fit:contain}.lgc small{opacity:.7}
+.lgc.on{outline:3px solid var(--tm2,#d9a441)}
+@media(max-width:620px){.lgp{grid-template-columns:1fr auto;grid-template-areas:'t c' 'e e' 'b b'}.lgp .lgt{grid-area:t}.lgp .chip{grid-area:c}.lgp em{grid-area:e}.lgp button{grid-area:b}}
 @media(max-width:520px){.lgs .acts{grid-template-columns:1fr}.lgswap img{width:70px;height:70px}}
 `; document.head.appendChild(css);
 function swapHTML(s){
@@ -116,9 +133,19 @@ render=function(){
   origRender();
   try{ relabel($('#chrome')); relabel($('#app')); }catch(e){ console.error(e); }
   try{ if(G&&G.gate&&!G.showdown&&document.querySelector('#app')&&!document.querySelector('#app .hero .gm')){
-    const g=G.gate; if(g.k==='swap') $('#app').innerHTML=swapHTML(g.s); } }catch(e){ console.error(e); }
+    const g=G.gate; if(g.k==='swap') $('#app').innerHTML=swapHTML(g.s); else if(g.k==='vote') $('#app').innerHTML=voteHTML(); } }catch(e){ console.error(e); }
 };
 document.addEventListener('click',e=>{
+  const vb=e.target.closest&&e.target.closest('[data-lg]'); if(vb&&G&&G.gate&&G.gate.k==='vote'){ const g=G.gate, a=vb.dataset.lg;
+    if(a==='lobby'){ const t=vb.dataset.t; if(g.lob<1) return; g.lob--; if(Math.random()<.7){ g.bias[t]=(g.bias[t]||0)+.3; g.note[t]='You made a fair point.'; } else { g.bias[t]=(g.bias[t]||0)-.08; g.note[t]='Do not lobby me.'; } save(); return render(); }
+    if(a==='ver'){ g.ver=vb.dataset.v; save(); return render(); }
+    if(a==='vote') return castVote(vb.dataset.v==='1');
+    if(a==='cand'){ const t=vb.dataset.t; g.sel=g.sel||[]; const i=g.sel.indexOf(t); if(i>=0) g.sel.splice(i,1); else if(g.sel.length<2) g.sel.push(t); save(); return render(); }
+    if(a==='ballot') return castPick();
+    if(a==='next') return goStep(nextVoteStep());
+    if(a==='close'){ lg().voted=1; G.gate=null; try{ applyRules(); }catch(e){ console.error(e); } save(); return offseason(); }
+    return; }
+
   const b=e.target.closest&&e.target.closest('[data-lg]'); if(!b||!G||!G.gate) return;
   const a=b.dataset.lg, g=G.gate;
   if(g.k==='swap'&&(a==='swapyes'||a==='swapno')){
@@ -127,5 +154,141 @@ document.addEventListener('click',e=>{
     save(); return offseason();
   }
 });
-globalThis.bwbLeague={SWAPS,due,doSwap,renameTeam};
+
+/* ---------- the league rules meeting (after the 2027 season) ---------- */
+const defaultRules=()=>({expand:false,newClubs:[],divs:false,games:3,post:4,len:{wc:3,semi:3,fin:3},seed:'fixed',home:null});
+const noise=(s,k,amp)=>((hsh(s,k)%1000)/1000-.5)*2*amp;
+const pickq=(a,s)=>a[hsh(s,5)%a.length];
+const stren=t=>{ const r=G.teams[t].map(ovr).sort((a,b)=>b-a).slice(0,5); return r.reduce((a,b)=>a+b,0)/Math.max(1,r.length); };
+const R=()=>lg().rules||{};
+const clubsNow=()=>Object.keys(G.teams).length+(R().expand?2:0);
+const needFor=n=>Math.ceil(n*5/6);
+const totalG=k=>(clubsNow()-1)*k;
+const VERS={
+  games:()=>[['A',`25 games: 5 against every opponent${clubsNow()>6?` (${totalG(5)} with ${clubsNow()} clubs)`:''}`],['B',`40 games: 8 against every opponent${clubsNow()>6?` (${totalG(8)} with ${clubsNow()} clubs)`:''}`]],
+  post:()=>clubsNow()>=8?[['A','5 clubs qualify: the top three seeds get a bye, 4 plays 5'],['B','6 clubs qualify: the top two seeds get a bye, 3 plays 6 and 4 plays 5']]:null,
+  series:()=>[['A','Semifinals best of 3, World Series best of 5'],['B','Semifinals best of 5, World Series best of 5'],['C','Semifinals best of 5, World Series best of 7'],['D','Everything best of 7 (Wild Card best of 5)']],
+  home:()=>[['A','The higher seed hosts in every round, World Series included'],['B','The club with the better record against that opponent hosts in every round']],
+};
+const STEP_TITLE={expand:'Expand to eight teams',pick:'Choose the two new clubs',divs:'Split into two divisions',games:'A longer regular season',post:'Expanded postseason',series:'Postseason series lengths',seed:'Postseason seeding',home:'Home-field advantage'};
+const STEP_ORDER=()=>['expand',R().expand?'pick':null,'divs','games','post','series',R().post>4?'seed':null,'home','final'].filter(Boolean);
+const VOTED=['expand','divs','games','post','series','seed','home'];
+const QUOTES={
+  expand:[['More clubs, more rivals. Let them in.','We have the room. Bring them in.','A bigger league is a healthier league.'],['Two more clubs thins out free agency for everybody.','We like this league the size it is.','We are short on players as it is.']],
+  divs:[['Two divisions gives everybody something to play for.','A division banner is worth having.','Rivalries need a home. Give them one.'],['One table is honest. Everybody plays everybody.','We do not need another banner to hang.','Why fix what nobody asked you to fix?']],
+  games:[['More games means the best clubs actually rise to the top.','Five games is a series. Fifteen is a long weekend.','I want more baseball for my money.'],['Players have jobs. Nobody has the time.','More games means more injuries and more excuses.','Fifteen games was enough for a reason.']],
+  post:[['More teams in October means more October.','Nobody should be done by week five.','Ask the fans which games they would rather watch.'],['If everyone makes it, nobody earns it.','Four teams is a postseason. More is a participation trophy.','Win the regular season, then we will talk.']],
+  series:[['A longer series means the better club wins. Fair is fair.','Three games is a coin flip with extra steps.','Make them earn it.'],['Players have jobs. Nobody wants a seven-game series.','Best of three is what made this league.','Every extra game is another cancelled Tuesday.']],
+  seed:[['Reward the regular season. The best seed should play the worst.','Fixed brackets let a lucky seed dodge the best team.','Reseed it. Make the top seed count.'],['A bracket is a bracket. Everybody knows their path.','Reseeding is a headache for the schedule.','Leave the bracket alone.']],
+  home:[['Home-field should mean something. Earn it.','Give the better club the last at-bat. Simple.','I like a rule a kid could explain.'],['Our head-to-head record ought to count for something.','Beat them all year, host them in October.','Records against the opponent tell the truth.']],
+};
+function leanP(step,t){
+  const st=standings(), r=st.indexOf(t), N=st.length, g=G.gate, v=g.ver||'A', size=G.teams[t].length; let p;
+  if(step==='expand') p=.62+(r>=N-3?.08:0)-(t===G.champ?.14:0);
+  else if(step==='divs') p=.6+(t===G.champ?.1:0)+(r>=N-2?-.04:.04);
+  else if(step==='games'){ p=.64+(size>=8?.1:size<=5?-.2:0)+(v==='B'?-.12:0); }
+  else if(step==='post'){ p=.5+(r>=4?.34:r===3?.2:0)-(r<=1?.16:0)+(v==='B'?.04:0); }
+  else if(step==='series'){ const L={A:1,B:2,C:3,D:4}[v]; p=.7+(r<=1?.05*L:r>=4?-.13-.05*L:-.03*L); }
+  else if(step==='seed'){ p=.58+(r<=1?.2:r>=4?-.18:0); }
+  else { p=v==='A'?.62+(r<=2?.12:-.1):.6+(r>=3?.08:-.04); }
+  return clamp(p+noise(t+step+G.year,7,.13)+((g.bias||{})[t]||0),.04,.96);
+}
+const leanLabel=p=>p>=.74?['Leaning yes','y']:p<=.42?['Leaning no','n']:['Undecided','u'];
+const startVote=()=>{ lg().rules=defaultRules(); lg().voted=0; G.gate={k:'vote',s:'expand',lob:2,ver:'A',bias:{},note:{}}; save(); scrollTo(0,0); return render(); };
+const nextVoteStep=()=>{ const o=STEP_ORDER(), i=o.indexOf(G.gate.s); return o[i+1]; };
+function goStep(s){ const g=G.gate; G.gate={k:'vote',s,lob:g.lob,ver:'A',bias:g.bias||{},note:{},sel:[]}; if(s==='pick') G.gate.cands=candidates(); save(); scrollTo(0,0); render(); }
+const candidates=()=>Object.keys(DATA.meta).filter(t=>!G.teams[t]&&DATA.eras&&DATA.eras[t]);
+const titlesOf=t=>(DATA.champs||[]).filter(c=>c.full===t||c.tm===t).length;
+const activeOf=t=>{ const e=DATA.eras[t]; return [Math.min(...e.map(x=>x.from)),Math.max(...e.map(x=>x.to))]; };
+const candBlurb=t=>{ const [a,b]=activeOf(t), n=titlesOf(t); return `${a===b?a:a+'–'+b} · ${n?n+(n>1?' titles':' title'):'no titles'}`; };
+/* which clubs would sit in each division: today's alignment, and new clubs go where their town is, or to the smaller side */
+function divPlan(){ const all=Object.keys(G.teams).concat(R().newClubs||[]), d={}; const cnt=[0,0];
+  all.forEach(t=>{ const x=(G.teams[t]?divOf(t):null); if(x!==null&&x!==undefined&&(DATA.div&&DATA.div[t]!==undefined||lg().div&&lg().div[t]!==undefined)){ d[t]=x; cnt[x]++; } });
+  all.filter(t=>d[t]===undefined).forEach(t=>{ const loc=t.split(' ')[0]; let x=loc==='Brookside'?0:loc==='Brentwood'?1:(cnt[0]<=cnt[1]?0:1); if(cnt[x]>=all.length/2) x=1-x; d[t]=x; cnt[x]++; }); return d; }
+const divNames=()=>['Brookside','Brentwood'];
+function ruleInfo(step){
+  const r=R(), st=standings(), me=st.indexOf(G.me)+1, N=clubsNow(), v=G.gate.ver||'A';
+  if(step==='expand') return {text:`Add two clubs for 2028, taking the league from ${Object.keys(G.teams).length} teams to ${Object.keys(G.teams).length+2}. The new clubs come from the league's former franchises, picked in a second vote. They stock their rosters from free agency.`,
+    pts:[`Every club plays every other club the same number of times, so the season gets one series longer per new club: ${Object.keys(G.teams).length+1} series instead of ${Object.keys(G.teams).length-1}.`,`The new clubs sign from the same free agent pool you do, so the market gets thinner.`,`Eight clubs does not split into divisions on its own. That is a separate vote.`]};
+  if(step==='divs'){ const p=divPlan(), side=x=>Object.keys(p).filter(t=>p[t]===x).map(t=>DATA.meta[t]?DATA.meta[t].nick:t);
+    return {text:`Split the league into the Brookside Division and the Brentwood Division instead of one table.`,pts:[`Brookside: ${side(0).join(', ')}.`,`Brentwood: ${side(1).join(', ')}.`,`Everyone still plays everyone the same number of times. A division title is a banner and a morale boost for the whole clubhouse.`]}; }
+  if(step==='games'){ const k=v==='B'?8:5; return {text:`Lengthen the regular season. Every club plays every other club the same number of times, in longer series.`,pts:[`${k} games against each opponent, ${totalG(k)} games with ${N} clubs. Today it is 3 against each, ${totalG(3)} games.`,`Deep rosters matter more over a long season. Thin clubs get worn down.`,`The trade deadline and the All-Star break move with the calendar.`]}; }
+  if(step==='post'){ const n=N>=8?(v==='B'?6:5):5; return {text:`${n} of ${N} clubs make the postseason, up from four. ${n===6?'The top two seeds get a bye. Seeds 3 to 6 play a Wild Card round first.':'The top three seeds get a bye. Seeds 4 and 5 play a Wild Card round first.'}`,
+    pts:[me<=4?`You finished ${ordinal(me)}, so you are in under either format.`:me<=n?`You finished ${ordinal(me)}. Under this format you would have been in.`:`You finished ${ordinal(me)}. You would still have missed out.`,`A bye lets a top seed skip a round of best-of-three risk.`]}; }
+  if(step==='series') return {text:`Lengthen the postseason. Choose the version you want to put to the league.`,pts:[`Longer series favor the deeper roster. The better club wins more often, and a hot pitcher matters less.`,`The Wild Card round, if there is one, stays best of three.`]};
+  if(step==='seed') return {text:`After the Wild Card round, the best surviving seed plays the worst, instead of a fixed bracket.`,pts:[`A fixed bracket has seed 1 playing the winner of 4 versus 5 no matter who wins. Reseeding rewards the top seeds and punishes a run from the bottom.`]};
+  return {text:`Decide who hosts the first, second and last games of a series. Choose the version you want to put to the league.`,pts:[`Today the higher seed hosts until the World Series, where the club with the better head-to-head record does.`,`Ties go to the higher seed.`]};
+}
+function ballotHTML(){
+  const g=G.gate, s=g.s, info=ruleInfo(s), N=Object.keys(G.teams).length, need=needFor(N), ais=Object.keys(G.teams).filter(t=>t!==G.me);
+  const vs=VERS[s]&&VERS[s](); const idx=VOTED.filter(x=>STEP_ORDER().includes(x)).indexOf(s)+1, tot=VOTED.filter(x=>STEP_ORDER().includes(x)).length;
+  const poll=ais.map(t=>{ const p=leanP(s,t), [lab,c]=leanLabel(p), q=g.note[t]||pickq(QUOTES[s][p>=.58?0:1],t+s);
+    return `<div class="lgp"><span class="lgt">${logo(t,'')}<b>${esc(nick(t))}</b></span><span class="chip ${c}">${lab}</span><em>“${esc(q)}”</em><button data-lg="lobby" data-t="${esc(t)}" ${g.lob<1?'disabled':''}>Lobby</button></div>`; }).join('');
+  return `<div class="lgs"><div class="hero card"><small>League meeting · ${G.year} · Rule ${idx} of ${tot}</small><h2>${STEP_TITLE[s]}</h2><p class="mute">${esc(info.text)}</p></div>
+    ${vs?`<div class="card"><b>The version you are proposing</b><div class="seg lgver">${vs.map(([k,l])=>`<button data-lg="ver" data-v="${k}" class="${(g.ver||'A')===k?'on':''}">${esc(l)}</button>`).join('')}</div></div>`:''}
+    <div class="card"><b>What it means</b><ul>${info.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="margin:10px 0 0">A rule needs <b>${need} of ${N}</b> votes to pass. Your vote counts as one.</p></div>
+    <div class="card"><b>Where the other owners stand</b><p class="mute" style="margin:2px 0 8px">You have <b>${g.lob}</b> ${g.lob===1?'chance':'chances'} left to lobby an owner before the vote. It usually works, not always.</p><div class="lgpoll">${poll}</div></div>
+    <div class="acts"><button class="pri" data-lg="vote" data-v="1">Vote yes</button><button data-lg="vote" data-v="0">Vote no</button></div></div>`;
+}
+const verLabel=(s,v)=>((VERS[s]&&VERS[s]()||[]).find(x=>x[0]===v)||[])[1]||'';
+function effectText(s,v){
+  const r=R();
+  return {expand:'Two clubs will join for 2028. Next, the owners choose which.',divs:'The Brookside and Brentwood Divisions start in 2028.',games:`From 2028: ${verLabel('games',v).toLowerCase()}.`,post:`From 2028, ${r.post} clubs make the postseason.`,series:`From 2028: ${verLabel('series',v).toLowerCase()}.`,seed:'From 2028 the bracket is reseeded after every round.',home:`From 2028: ${verLabel('home',v).toLowerCase()}.`}[s];
+}
+function resultHTML(){
+  const g=G.gate, r=g.res, ais=Object.keys(r.votes);
+  const rows=[`<div class="lgp me"><span class="lgt">${logo(G.me,'')}<b>${esc(nick(G.me))}</b> <small>(you)</small></span><span class="chip ${r.mine?'y':'n'}">${r.mine?'Yes':'No'}</span><em></em></div>`].concat(ais.map(t=>`<div class="lgp"><span class="lgt">${logo(t,'')}<b>${esc(nick(t))}</b></span><span class="chip ${r.votes[t]?'y':'n'}">${r.votes[t]?'Yes':'No'}</span><em>“${esc(pickq(QUOTES[g.s][r.votes[t]?0:1],t+g.s+'r'))}”</em></div>`)).join('');
+  return `<div class="lgs"><div class="hero card"><small>League meeting · ${G.year}</small><h2>${STEP_TITLE[g.s]}: ${r.pass?'passed':'failed'}</h2><p class="mute"><b>${r.yes} yes, ${r.total-r.yes} no.</b> ${r.pass?esc(effectText(g.s,g.ver||'A')):`It needed ${r.need}. Nothing changes.`}</p></div>
+    <div class="card"><div class="lgpoll">${rows}</div></div><div class="acts one"><button class="pri" data-lg="next">Continue</button></div></div>`;
+}
+function pickHTML(){
+  const g=G.gate, sel=g.sel||[];
+  return `<div class="lgs"><div class="hero card"><small>League meeting · ${G.year}</small><h2>${STEP_TITLE.pick}</h2><p class="mute">Each club approves two of the league's former franchises. The two with the most approvals join in 2028. Choose yours.</p></div>
+    <div class="lgcands">${g.cands.map(t=>`<button class="card lgc ${sel.includes(t)?'on':''}" data-lg="cand" data-t="${esc(t)}"><img src="${IMG+DATA.meta[t].logo}" alt=""><b>${esc(DATA.meta[t].nick)}</b><small>${esc(t.split(' ').slice(0,-1).join(' '))}</small><small>${esc(candBlurb(t))}</small></button>`).join('')}</div>
+    <div class="acts one"><button class="pri" data-lg="ballot" ${sel.length===2?'':'disabled'}>${sel.length===2?'Cast your approvals':'Pick '+(2-sel.length)+' more'}</button></div></div>`;
+}
+function pickResultHTML(){
+  const g=G.gate, r=g.res, rows=r.tally.map(([t,n],i)=>`<div class="lgp ${i<2?'in':''}"><span class="lgt"><img class="logo" src="${IMG+DATA.meta[t].logo}" alt=""><b>${esc(DATA.meta[t].nick)}</b></span><span class="chip ${i<2?'y':'u'}">${n} approval${n===1?'':'s'}</span><em>${i<2?'Joins the league':''}</em></div>`).join('');
+  return `<div class="lgs"><div class="hero card"><small>League meeting · ${G.year}</small><h2>The ${esc(DATA.meta[r.tally[0][0]].nick)} and ${esc(DATA.meta[r.tally[1][0]].nick)} are in</h2><p class="mute">The new clubs start in 2028 and stock their rosters from free agency.</p></div><div class="card"><div class="lgpoll">${rows}</div></div><div class="acts one"><button class="pri" data-lg="next">Continue</button></div></div>`;
+}
+function finalHTML(){
+  const r=R(), L=r.len, items=[r.expand?`Expansion to eight teams, with the ${r.newClubs.map(t=>DATA.meta[t].nick).join(' and ')}.`:null,r.divs?'Two divisions, Brookside and Brentwood.':null,r.games>3?`${r.games} games against every opponent (${totalG(r.games)} games).`:null,r.post>4?`${r.post} clubs make the postseason.`:null,(L.semi!==3||L.fin!==3)?`Semifinals best of ${L.semi}, World Series best of ${L.fin}.`:null,r.seed==='reseed'?'The bracket is reseeded after every round.':null,r.home?(r.home==='seed'?'The higher seed hosts in every round.':'The better head-to-head record hosts in every round.'):null].filter(Boolean);
+  return `<div class="lgs"><div class="hero card"><small>League meeting · ${G.year}</small><h2>${items.length?'New rules for 2028':'No changes for 2028'}</h2><p class="mute">${items.length?'These take effect when the next season opens.':'The owners could not agree on anything. The league plays on as it is.'}</p></div>
+    ${items.length?`<div class="card"><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}<div class="acts one"><button class="pri" data-lg="close">Close the meeting, start the offseason</button></div></div>`;
+}
+const voteHTML=()=>{ const g=G.gate; return g.s==='final'?finalHTML():g.s==='pick'?(g.res?pickResultHTML():pickHTML()):(g.res?resultHTML():ballotHTML()); };
+function castVote(yes){
+  const g=G.gate, s=g.s, v=g.ver||'A', ais=Object.keys(G.teams).filter(t=>t!==G.me), votes={}; ais.forEach(t=>votes[t]=rnd()<leanP(s,t));
+  const total=ais.length+1, need=needFor(total), n=ais.filter(t=>votes[t]).length+(yes?1:0), pass=n>=need, r=R();
+  g.res={votes,mine:yes,yes:n,total,need,pass};
+  if(pass){
+    if(s==='expand') r.expand=true; if(s==='divs') r.divs=true; if(s==='games') r.games=v==='B'?8:5;
+    if(s==='post') r.post=clubsNow()>=8&&v==='B'?6:5;
+    if(s==='series') r.len={wc:v==='D'?5:3,semi:{A:3,B:5,C:5,D:7}[v],fin:{A:5,B:5,C:7,D:7}[v]};
+    if(s==='seed') r.seed='reseed'; if(s==='home') r.home=v==='B'?'h2h':'seed';
+  }
+  const txt=`League meeting: ${STEP_TITLE[s].toLowerCase()} ${pass?'passed':'failed'}, ${n} to ${total-n}.`; G.news.unshift(`${G.year}: ${txt}`); wire(txt); save(); render();
+}
+function castPick(){
+  const g=G.gate, ais=Object.keys(G.teams).filter(t=>t!==G.me), tally={}; g.cands.forEach(t=>tally[t]=0);
+  g.sel.forEach(t=>tally[t]++);
+  ais.forEach(t=>{ const sc=g.cands.map(c=>[c,titlesOf(c)*1.6+(activeOf(c)[1]-activeOf(c)[0])*.3+noise(t+c,11,1.6)]).sort((a,b)=>b[1]-a[1]); sc.slice(0,2).forEach(([c])=>tally[c]++); });
+  const list=Object.entries(tally).sort((a,b)=>b[1]-a[1]||titlesOf(b[0])-titlesOf(a[0])||hsh(a[0],1)-hsh(b[0],1));
+  g.res={tally:list}; R().newClubs=[list[0][0],list[1][0]];
+  const txt=`League meeting: the ${DATA.meta[list[0][0]].nick} and ${DATA.meta[list[1][0]].nick} were chosen to join the league in ${G.year+1}.`; G.news.unshift(`${G.year}: ${txt}`); wire(txt); save(); render();
+}
+/* ---- what the passed rules do when the meeting closes ---- */
+function applyRules(){
+  const r=R();
+  if(r.expand&&r.newClubs.length&&!lg().expanded){ lg().expanded=1;
+    r.newClubs.forEach(t=>{ G.teams[t]=[]; G.cfg[t]={lineup:[],rot:[],of:[],...histStyle(t)}; G.rec&&(G.rec[t]={w:0,l:0,rf:0,ra:0}); G.sal&&0; });
+    for(let k=0;k<6;k++) for(const t of r.newClubs){ const n=bestFree(t); if(n) take(t,n); }
+    const txt=`The ${r.newClubs.map(t=>nick(t)).join(' and ')} join the league for ${G.year+1}, stocked from free agency.`; G.news.unshift(`${G.year}: ${txt}`); wire(txt); announce('Expansion',txt,'teams'); }
+  if(r.divs&&!lg().divSet){ lg().divSet=1; lg().div=divPlan(); }
+}
+/* division winners at the end of the regular season, and the standings line */
+globalThis.bwbDivTitles=()=>{ if(!R().divs) return; const st=standings(), won=[0,1].map(d=>st.find(t=>divOf(t)===d)).filter(Boolean);
+  (lg().dw=lg().dw||{})[G.year]=won; won.forEach(t=>{ G.teams[t].forEach(n=>{ try{ bump(n,5); }catch(e){} }); wire(`The ${nick(t)} won the ${divName(t)} Division.`); if(t===G.me){ G.news.unshift(`${G.year}: you won the ${divName(t)} Division.`); try{ announce('Division champions',`The ${nick(t)} won the ${divName(t)} Division.`,'standings'); }catch(e){} } }); };
+globalThis.bwbDivLine=()=>{ if(!R().divs) return ''; const st=standings(); return `<p class="mute legend">Division leaders: ${[0,1].map(d=>{ const t=st.find(x=>divOf(x)===d); return t?`<b>${esc(divNames()[d])}</b> ${esc(nick(t))}`:''; }).filter(Boolean).join(' · ')}</p>`; };
+globalThis.bwbLeague={SWAPS,due,doSwap,renameTeam,leanP};
 })();

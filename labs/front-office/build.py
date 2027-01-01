@@ -249,9 +249,16 @@ for _m in re.finditer(r"\{full:'([^']+)', nick:'[^']*', eras:\[(.*?)\]\}", _gen,
         if hit and hit[-1]['logo'] != (D['teams'].get(_full) or {}).get('logo'):
             e['logo'] = thumb(hit[-1]['logo'], 200); e['c'] = colors(hit[-1]['logo'], meta[_full]['c'])
     if _l: eras[_full] = _l
+# real divisions in each season, so an older season starts with the league's own alignment
+dv, dvn = {}, {}
+for _y, _d in D['divisions'].items():
+    _names = list(_d.keys())
+    if len(_names) != 2: continue
+    dvn[_y] = _names
+    dv[_y] = {t[0]: i for i, k in enumerate(_names) for t in _d[k]}
 import base64
 bwb='data:image/png;base64,'+base64.b64encode(open(os.path.join(here,'..','..','favicon.png'),'rb').read()).decode()
-data = dict(hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
+data = dict(hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, dv=dv, dvn=dvn, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
 out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
 open(os.path.join(here, 'index.html'), 'w').write(out)
 print(len(data['players']), 'players,', len(free), 'free agents,', len(out) // 1024, 'KB', {t: len(r) for t, r in teams.items()})
