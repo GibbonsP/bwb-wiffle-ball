@@ -25,6 +25,89 @@ boothIntro=function(){
     `We're set. Let's play some wiffle ball.`].filter(Boolean);
 };
 
+/* ---------- a franchise that starts in a past season ---------- */
+/* every season on file for each player: name -> year -> {row, team} */
+let seasons_=null;
+const seasons=()=>{ if(seasons_) return seasons_; seasons_={};
+  for(const y in SD_DATA) for(const tm in SD_DATA[y]) for(const row of SD_DATA[y][tm]) { const all=seasons_[row[0]]||(seasons_[row[0]]={}); if(!all[y]||seen(row)>seen(all[y].row)) all[y]={row,tm}; }   /* two clubs in a season: the one they played most for */
+  return seasons_; };
+const seen=row=>row[8].reduce((a,h)=>a+(h[4]||0)+(h[14]||0),0);
+/* one player as they were in season y. A thin season borrows from the two on either side, then from the league average */
+function asOf(n,y,start){
+  const all=seasons()[n], {row,tm}=all[y], [,b,p,f,st,arm,com,yrs]=row, mine=seen(row), FULL=60;
+  const near=mine>=FULL?[[row,1]]:Object.keys(all).filter(k=>Math.abs(k-y)<=2).map(k=>[all[k].row,Math.max(1,seen(all[k].row))*(1-.3*Math.abs(k-y))]);
+  const total=near.reduce((a,x)=>a+x[1],0), pad=mine>=FULL?0:Math.max(0,FULL-total);
+  const mix=(i,keys,lg)=>Object.fromEntries(keys.map((key,j)=>[key,+((near.reduce((a,[r,w])=>a+r[i][j]*w,0)+lg[key]*pad)/(total+pad)).toFixed(4)]));
+  const base=DATA.players[n]||DATA.old[n]||{};
+  const pl={n,b:mix(1,['bb','k','b1','b2','b3','hr'],DATA.lg),p:mix(2,['k','bb','h','hr'],DATA.plg),f,st,arm:!!arm,com,yrs,clutch:false,last:+y,smp:mine,
+    ph:base.ph||'',pers:base.pers||'team',why:base.why||'',home:tm,hist:Object.keys(all).filter(k=>+k<start).flatMap(k=>all[k].row[8]),hv:2,pv:2,lf:1,rc:1,tn:3};
+  rerate(pl,n,false); return pl; }
+/* every season has at least six clubs. 2018, 2019 and 2021 have no stat lines for Glenwood Process, who played those years */
+globalThis.eraTeams=function(y){ const out=Object.fromEntries(Object.entries(SD_DATA[y]).map(([tm,r])=>[tm,r.map(x=>x[0]).filter(n=>seasons()[n][y].tm===tm)]));
+  if(Object.keys(out).length<6) out['Glenwood Process']=(DATA.hf['Glenwood Process']?.[y]||[]).filter(n=>seasons()[n]&&!Object.values(out).flat().includes(n));
+  return out; };
+/* the first season anyone turns up, from the stat lines, the franchise rosters or the career record */
+let debuts_=null;
+const debut=n=>{ if(!debuts_){ debuts_={}; const put=(m,y)=>{ if(!(debuts_[m]<=+y)) debuts_[m]=+y; };
+    for(const m in seasons()) for(const y in seasons()[m]) put(m,y);
+    for(const t in DATA.hf) for(const y in DATA.hf[t]) DATA.hf[t][y].forEach(m=>put(m,y));
+    for(const set of [DATA.players,DATA.old]) for(const m in set) (set[m].hist||[]).forEach(r=>put(m,r[0])); }
+  return debuts_[n]; };
+globalThis.eraLeague=function(year){
+  const y=+year, players={}, teams={}, all=seasons(), used=new Set();
+  const add=(n,yr)=>{ used.add(n); players[n]=asOf(n,yr,y); return n; };
+  const nearest=n=>Object.keys(all[n]).sort((a,b)=>Math.abs(a-y)-Math.abs(b-y)||a-b)[0];
+  for(const [tm,names] of Object.entries(eraTeams(y))) teams[tm]=names.map(n=>add(n,all[n][y]?String(y):nearest(n)));
+  for(const tm in teams){ const r=teams[tm];
+    /* short clubs: first players who turned out for them in another year, then anyone from the nearest one */
+    const open=Object.keys(all).filter(n=>!used.has(n)&&debut(n)<=y).map(n=>{ const k=nearest(n); return {n,k,own:Object.values(all[n]).some(x=>x.tm===tm),gap:Math.abs(k-y)+(k>y?.5:0),g:seen(all[n][k].row)}; })
+      .sort((a,b)=>b.own-a.own||a.gap-b.gap||b.g-a.g);
+    while(r.length<MIN&&open.length){ const c=open.shift(); r.push(add(c.n,c.k)); }
+    if(r.length>MAX){ r.sort((a,b)=>rat.ovr(players[b])-rat.ovr(players[a])); r.splice(MAX); } }
+  /* the first season has nobody else to call on, so a club still short takes the last man from the biggest one */
+  for(const tm in teams) while(teams[tm].length<MIN){ const big=Object.values(teams).sort((a,b)=>b.length-a.length)[0]; if(big.length<=MIN) break;
+    big.sort((a,b)=>rat.ovr(players[b])-rat.ovr(players[a])); const n=big.pop(); teams[tm].push(n); players[n].home=tm; }
+  /* free agents: whoever played in the two seasons before and is not on a roster now; earlier still if that is thin */
+  const left=()=>Object.keys(all).filter(n=>!used.has(n)&&debut(n)<=y);
+  for(const n of left()){ const k=[y-1,y-2].find(k=>all[n][k]); if(k) add(n,k); }
+  left().map(n=>[n,nearest(n)]).sort((a,b)=>Math.abs(a[1]-y)-Math.abs(b[1]-y)).slice(0,Math.max(0,10-(Object.keys(players).length-Object.values(teams).flat().length))).forEach(([n,k])=>add(n,k));
+  return {players,teams};
+};
+/* real players turn up as free agents the winter of the season they first really played */
+globalThis.eraArrivals=function(notes){
+  const y=G.year; if(!SD_DATA[y]) return; const in_=[];
+  const due=Object.keys(seasons()).filter(n=>!G.players[n]&&(seasons()[n][y]||debut(n)===y));
+  for(const n of due){ const k=seasons()[n][y]?String(y):Object.keys(seasons()[n]).sort((a,b)=>Math.abs(a-y)-Math.abs(b-y))[0];
+    G.players[n]=asOf(n,k,+G.era); G.free.push(n); G.sal[n]=market(G.players[n]); in_.push(n); }
+  const first=in_.filter(n=>debut(n)===y), back=in_.filter(n=>debut(n)!==y);
+  if(first.length) notes.push(`New to the league this winter: ${first.join(', ')}.`);
+  if(back.length) notes.push(`Back in the league and unsigned: ${back.join(', ')}.`);
+};
+
+/* ---------- made-up newcomers (a setup option) ---------- */
+const NF_FIRST='Anthony Joey Nicky Michael Vinny Dominic Frankie Rocco Luca Marco Gianni Matteo Sal Carmine Angelo Nico Enzo Paulie Louie Christopher Johnny Peter Vito Danny Gino Joseph Vincent Salvatore Massimo Dante Sonny Richie'.split(' ');
+const NF_LAST='DeLuca Esposito Marrone Pellegrino Mastrangelo Iacovelli Scarsella Ciccone Lombardi DiNapoli Cerrato Amendola Bellantoni Capelli Tedesco Santomero Abbatiello Fiorentino Mancuso Rinaldi Sabatino Tucci Vaccaro Ferrara Giordano Marinelli Cardillo Barone Mazzella Spadaccini Zaccagnino Guglielmo Iannacone Colangelo Petrillo DiBartolo Carpiniello Fusco Martorano Vitale Galasso Ruggiero Bonanno Castaldo Morabito Pizzuti'.split(' ');
+const NF_TOWN=['Yonkers','Eastchester','Tuckahoe','Harrison','Port Chester','Mount Vernon','New Rochelle','Thornwood','Valhalla','Mamaroneck','Armonk','Scarsdale','White Plains','Pelham','Rye Brook','Yorktown','Somers','Hawthorne'];
+globalThis.newFaces=function(notes){
+  const pick_=l=>l[Math.random()*l.length|0], bell=()=>{ let u=0; for(let i=0;i<6;i++) u+=Math.random(); return (u-3)*1.41; };
+  const last=n=>n.split(' ').slice(1).join(' ');
+  const taken=new Set([DATA.players,DATA.old,G.players].flatMap(set=>Object.keys(set)).map(last));
+  const count=3+(Math.random()*3|0), made=[];
+  const rates=(lg,z,pull)=>Object.fromEntries(Object.entries(pull).map(([k,a])=>[k,+(lg[k]*clamp(1+a*z+bell()*.08,.35,2.2)).toFixed(4)]));
+  for(let i=0;i<count;i++){
+    const open=NF_LAST.filter(l=>!taken.has(l)), sur=open.length?pick_(open):pick_(NF_LAST);
+    let n=`${pick_(NF_FIRST)} ${sur}`; while(G.players[n]) n=`${pick_(NF_FIRST)} ${pick_(NF_LAST)}`;
+    taken.add(sur);
+    const town=pick_(NF_TOWN), hit=clamp(bell()*.6-.6,-2,2.2), arm=Math.random()<.55, mound=clamp(bell()*.6-.6,-2,2.2);
+    const p={n,gen:G.year,town,b:rates(DATA.lg,hit,{bb:.15,k:-.22,b1:.17,b2:.2,b3:.2,hr:.5}),p:rates(DATA.plg,mound,{k:.24,bb:-.2,h:-.18,hr:-.25}),
+      f:+clamp(.92+bell()*.028,.85,.985).toFixed(3),st:+clamp(5.2+bell()*1.3,3,9).toFixed(1),arm,com:Math.round(clamp(70+bell()*14,35,98)),yrs:1,clutch:false,last:G.year-1,smp:0,
+      ph:'',pers:pick_(PERS.filter(k=>k!=='loyal')),why:`Made-up newcomer from ${town}.`,home:'',hist:[],hv:2,pv:2,lf:1,rc:1,tn:3};
+    G.players[n]=p; rerate(p,n,false); G.free.push(n); G.sal[n]=market(p); made.push(n);
+  }
+  notes.push(`New faces on the market: ${made.map(n=>`${n} (${G.players[n].town})`).join(', ')}.`);
+  return made;
+};
+
 /* ---------- building the two clubs ---------- */
 const franchise=t=>DATA.meta[t]||{logo:'',nick:t.split(' ').pop(),c:['#1f6b45','#d9a441']};
 function makeClub(year,team,taken){
@@ -154,7 +237,8 @@ const FEATURES=[
   ['dyn','Player dynamics','Social groups, squad hierarchy, grudges and the morale report.'],
   ['requests','Player requests','Players ask to talk about playing time, their contract or a trade.'],
   ['absences','Absences','Players sometimes miss a series, and you can try to talk them into coming.'],
-  ['offers','Trade offers','Other clubs come to you with offers during the season.']];
+  ['offers','Trade offers','Other clubs come to you with offers during the season.'],
+  ['gen','New faces','Three to five made-up players join free agency every season.']];
 /* pitching comes straight from each player's recent seasons. Franchises saved while unproven arms were marked down get their numbers back */
 function salFix(){ if(G&&G.players&&G.salv!==2){ for(const n in G.players) G.sal[n]=market(G.players[n]); G.salv=2; save(); }
   /* a franchise already priced over the cap by last winter's raises is brought back under it */
@@ -188,11 +272,14 @@ function reach(p){ if(!p||!p.b||p.n!=='Reed Hakim'||p.rc) return;
   for(let i=0;i<80&&rat.con(p)<50;i++){ const b=p.b; p.b={...b,k:+(b.k*.97).toFixed(4),b1:+(b.b1*1.03).toFixed(4)}; }
   if(p.base) p.base.b={...p.b}; p.rc=1; }
 const rated=rerate; rerate=function(p,n,bats){ rated(p,n,bats); tone(p); lift(p); reach(p); };
-const weakAll=()=>{ if(G&&G.players) for(const n in G.players) rerate(G.players[n],n,!inSD()&&!(G.sw&&G.sw.yr)); };
+const weakAll=()=>{ if(G&&G.players) for(const n in G.players) rerate(G.players[n],n,!inSD()&&!(G.sw&&G.sw.yr)&&!G.era); };
 for(const set of [DATA.players,DATA.old]) for(const n in set) rerate(set[n],n,true);
 if(G&&G.players){ weakAll(); save(); }
 salFix();
-let pendingNew=null, choosing=null, chosen=Object.fromEntries(FEATURES.map(f=>[f[0],true]));
+const DIFFS=[['normal','Normal','Computer clubs play it the usual way.'],
+  ['hard','Hard','They bid more, make more roster moves, shorten their lineups sooner, go to the bullpen sooner and want more in trades.'],
+  ['elite','Very hard','All of that, pushed further. Expect to lose free agents and to pay up in trades.']];
+let pendingNew=null, choosing=null, chosen={...Object.fromEntries(FEATURES.map(f=>[f[0],true])),gen:false,diff:'normal'};
 const on=k=>{ const o=choosing||(G&&G.opt); return !o||o[k]!==false; };
 const gate=(k,fn,off)=>function(...a){ return on(k)?fn.apply(this,a):off&&off(...a); };
 initEmo=gate('mood',initEmo,s=>{ s.emo={}; });
@@ -212,13 +299,15 @@ const realNewGame=newGame;
 newGame=function(...args){ if(building) return realNewGame(...args); pendingNew=args; scrollTo(0,0); render(); };
 function beginFranchise(){
   const args=pendingNew; pendingNew=null; choosing={...chosen};
-  try{ realNewGame(...args); if(G){ G.opt=choosing; G.salv=2; save(); } }finally{ choosing=null; }
+  try{ realNewGame(...args); if(G){ G.opt=choosing; G.salv=2; if(G.opt.gen){ const first=[]; newFaces(first); G.news.unshift(...first); } save(); } }finally{ choosing=null; }
   scrollTo(0,0); render();
 }
 function optionsHTML(){
-  const team=pendingNew[3]?pendingNew[3].fr:pendingNew[0], m=M(team);
+  const team=pendingNew[3]?.fr||pendingNew[0], m=M(team);
   return `<div class="sdpick sdopts"><div class="hero">${m.logo?`<img src="${m.logo}" alt="">`:''}<h2>Franchise setup</h2><p class="mute">${esc(team)}. Choose what you want to deal with. These are set for the life of the franchise.</p></div>
+    ${pendingNew[3]?.era?`<p class="mute">Past seasons have no payroll floor, only the cap.</p>`:''}
     ${FEATURES.map(([k,l,d])=>`<label class="sdopt card"><input type="checkbox" data-sdopt="${k}" ${chosen[k]?'checked':''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')}
+    <div class="card sddiff"><b>Difficulty</b><div class="seg">${DIFFS.map(([k,l])=>`<button data-sd="diff" data-v="${k}" class="${chosen.diff===k?'on':''}" aria-pressed="${chosen.diff===k}"><b>${l}</b></button>`).join('')}</div><small>${DIFFS.find(d=>d[0]===chosen.diff)[2]}</small></div>
     <button class="sdgo" data-sd="optstart">Start the franchise ›</button></div>`;
 }
 render=function(){ weakAll();
@@ -242,7 +331,7 @@ const peek=n=>{ try{ const g=JSON.parse(localStorage.getItem(slotKey(n))); retur
 function useSlot(n){
   SLOT=n; try{ localStorage.setItem(KEY+'_slot',n); }catch(e){}
   neg=null; live=null; pre=null; watching=false; busy=false; tradeWith=null; picks={give:new Set(),get:new Set()}; tab='home'; note=''; mailSel=null; mailKind='all'; tsYear=null; lbOver=null; LINK_KEY=''; pendingNew=null;
-  G=load(); fixSave(); if(G&&G.players){ weakAll(); save(); } salFix();
+  G=load(); fixSave(); if(G&&G.players) unretire(); if(G&&G.players){ weakAll(); save(); } salFix();
 }
 function slotsHTML(){
   return `<div class="sdpick sdopts sdsaves"><div class="hero"><h2>Franchise saves</h2><p class="mute">Keep up to three franchises. Each one saves on its own, in this browser.</p></div>
@@ -266,6 +355,7 @@ document.addEventListener('click',e=>{
   else if(a==='slotdel'){ const k=+el.dataset.n, g=peek(k); return askOk(`Delete the ${g?M(g.me).nick+' ':''}franchise in save ${k}? This cannot be undone.`,()=>{ try{ localStorage.removeItem(slotKey(k)); }catch(e){} if(k===SLOT) G=null; render(); }); }
   else if(a==='setup'){ if(inSD()) leave(); mode='setup'; }
   else if(a==='start'){ if(pick.ay===pick.by&&pick.at===pick.bt) return alert_('Pick two different teams.'); mode='series'; return startSeries(); }
+  else if(a==='diff'){ chosen.diff=el.dataset.v; }
   else if(a==='opt'){ pick[el.dataset.k]=el.dataset.k==='len'?+el.dataset.v:el.dataset.v; }
   else if(a==='random'){ const any_=l=>l[Math.random()*l.length|0]; do{ for(const s of 'ab'){ pick[s+'y']=any_(years); pick[s+'t']=any_(Object.keys(SD_DATA[pick[s+'y']])); } }while(pick.ay===pick.by&&pick.at===pick.bt); }
   else if(a==='again'){ return startSeries(); }
@@ -276,7 +366,7 @@ document.addEventListener('click',e=>{
   else { const c=G.cfg[t], lu=gameSheet(t,S.games.length%3).lu, i=lu.indexOf(n);
     if(a==='up'||a==='down'){ const other=lu[i+(a==='up'?-1:1)], x=c.lineup.indexOf(n), y=c.lineup.indexOf(other); [c.lineup[x],c.lineup[y]]=[c.lineup[y],c.lineup[x]]; }
     if(a==='sit'){ c.sit=[...(c.sit||[]),n]; }
-    if(a==='start'){ c.sit=(c.sit||[]).filter(q=>q!==n); if(lu.length>=LUMAX) c.sit.push(lu[lu.length-1]); else {} c.lineup=[...c.lineup.filter(q=>q!==n)]; c.lineup.splice(Math.min(lu.length,LUMAX-1),0,n); }
+    if(a==='start'){ c.sit=(c.sit||[]).filter(q=>q!==n); if(lu.length>=sizeOf(t)) c.sit.push(lu[lu.length-1]); c.lineup=[...c.lineup.filter(q=>q!==n)]; c.lineup.splice(Math.min(lu.length,sizeOf(t))-(lu.length>=sizeOf(t)?1:0),0,n); }
   }
   render();
 },true);
@@ -385,10 +475,12 @@ body.sdgame{--bg:#eadfbe;--soft:#efe5c6;--mute:#575c6e;--tm2:#b3261e;color-schem
 .sdgame .stage svg{border:4px solid #f8f1da;outline:2px solid var(--ink);border-radius:6px}
 
 body.nomood .emo,body.nomood .card:has(.row.talk){display:none}
+.sdfr .hero,.sdfr .hero h2,.sdfr .hero .mute,.sdfr .hero label{color:var(--ink)}.sdfr .hero{background:none}.sdfr .hero::after{display:none}
 .sdopts{max-width:720px}.sdopts .hero img{height:110px;width:auto}
 .hero>img{align-self:center;object-fit:contain;max-width:100%}
 .sdpick .hero,.sdpick .hero h2{color:var(--ink)}
 .sdfr .sdopt{display:flex;gap:16px;align-items:center;padding:14px 18px;margin-bottom:12px;cursor:pointer;text-align:left}
+.sddiff{padding:14px 18px;margin-bottom:12px;text-align:left}.sddiff>b{display:block;font-family:var(--slab);font-size:19px}.sddiff .seg{margin:8px 0}.sddiff small{display:block;color:var(--mute);line-height:1.4}
 .sdopt input{width:24px;height:24px;flex:none;accent-color:#b3261e}.sdopt b{display:block;font-family:var(--slab);font-size:19px}.sdopt small{display:block;color:var(--mute);line-height:1.4}
 `;
 try{ if(localStorage.getItem(KEY+'_resume')==='1'&&peek(SLOT)){ useSlot(SLOT); mode='franchise'; } }catch(e){}
