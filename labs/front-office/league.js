@@ -199,8 +199,8 @@ const nextVoteStep=()=>{ const o=STEP_ORDER(), i=o.indexOf(G.gate.s); return o[i
 function goStep(s){ const g=G.gate; G.gate={k:'vote',s,lob:g.lob,ver:'A',bias:g.bias||{},note:{},sel:[]}; if(s==='pick') G.gate.cands=candidates(); save(); scrollTo(0,0); render(); }
 const candidates=()=>Object.keys(DATA.meta).filter(t=>!G.teams[t]&&DATA.eras&&DATA.eras[t]);
 const titlesOf=t=>(DATA.champs||[]).filter(c=>c.full===t||c.tm===t).length;
-const activeOf=t=>{ const e=DATA.eras[t]; return [Math.min(...e.map(x=>x.from)),Math.max(...e.map(x=>x.to))]; };
-const candBlurb=t=>{ const [a,b]=activeOf(t), n=titlesOf(t); return `${a===b?a:a+'–'+b} · ${n?n+(n>1?' titles':' title'):'no titles'}`; };
+const activeOf=t=>{ if(DATA.meta[t].nw) return [2020,2028]; const e=DATA.eras[t]; return [Math.min(...e.map(x=>x.from)),Math.max(...e.map(x=>x.to))]; };
+const candBlurb=t=>{ if(DATA.meta[t].nw) return 'New franchise'; const [a,b]=activeOf(t), n=titlesOf(t); return `${a===b?a:a+'–'+b} · ${n?n+(n>1?' titles':' title'):'no titles'}`; };
 /* which clubs would sit in each division: today's alignment, and new clubs go where their town is, or to the smaller side */
 function divPlan(){ const all=Object.keys(G.teams).concat(R().newClubs||[]), d={}; const cnt=[0,0];
   all.forEach(t=>{ const x=(G.teams[t]?divOf(t):null); if(x!==null&&x!==undefined&&(DATA.div&&DATA.div[t]!==undefined||lg().div&&lg().div[t]!==undefined)){ d[t]=x; cnt[x]++; } });

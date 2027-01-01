@@ -41,7 +41,7 @@ function asOf(n,y,start){
   const base=DATA.players[n]||DATA.old[n]||{};
   const pl={n,b:mix(1,['bb','k','b1','b2','b3','hr'],DATA.lg),p:mix(2,['k','bb','h','hr'],DATA.plg),f,st,arm:!!arm,com,yrs,clutch:false,last:+y,smp:mine,
     ph:base.ph||'',pers:base.pers||'team',why:base.why||'',home:tm,hist:Object.keys(all).filter(k=>+k<start).flatMap(k=>all[k].row[8]),hv:2,pv:2,lf:1,rc:1,tn:3};
-  rerate(pl,n,false); return pl; }
+  rerate(pl,n,false); thin(pl); return pl; }
 /* every season has at least six clubs. 2018, 2019 and 2021 have no stat lines for Glenwood Process, who played those years */
 globalThis.eraTeams=function(y){ const out=Object.fromEntries(Object.entries(SD_DATA[y]).map(([tm,r])=>[tm,r.map(x=>x[0]).filter(n=>seasons()[n][y].tm===tm)]));
   if(Object.keys(out).length<6) out['Glenwood Process']=(DATA.hf['Glenwood Process']?.[y]||[]).filter(n=>seasons()[n]&&!Object.values(out).flat().includes(n));
@@ -84,6 +84,27 @@ globalThis.eraArrivals=function(notes){
   if(back.length) notes.push(`Back in the league and unsigned: ${back.join(', ')}.`);
 };
 
+/* ---------- thin records ----------
+   A player who barely played is not a league-average player. Their line is pulled toward a weak one:
+   all the way for someone with almost no record and poor results, not at all for a full record or a strong one */
+let career_=null;
+const career=n=>{ if(!career_){ const rows={}, put=(m,h)=>{ (rows[m]=rows[m]||{})[h[0]+'|'+h[1]+'|'+h[2]]=h; };
+    for(const y in SD_DATA) for(const t in SD_DATA[y]) for(const row of SD_DATA[y][t]) row[8].forEach(h=>put(row[0],h));
+    for(const set of [DATA.players,DATA.old]) for(const m in set) (set[m].hist||[]).forEach(h=>put(m,h));
+    career_={}; for(const m in rows) career_[m]=total(Object.values(rows[m]).map(unpack)); }
+  return career_[n]; };
+const THIN_PA=60, THIN_OUTS=45, LEAGUE_OPS=1.55, LEAGUE_ERA=7.2;
+function thin(p,name=p?.n){ if(!p||!p.b||!p.p||p.gen||p.tw) return; const t=career(name); p.tw=1; if(!t) return;
+  /* 1 means they did poorly, 0 means they clearly did well */
+  const poor=(v,lg)=>clamp(.5+(lg-v)/lg*1.5,0,1);
+  const pa=t.pa||0, outs=t.outs||0, ops=pa?(t.h+t.bb+(t.hbp||0))/pa+(t.ab?(t.tb||t.h)/t.ab:0):0, era=outs?t.er*9/outs:0;
+  const wb=clamp(1-pa/THIN_PA,0,1)*(pa?.25+.75*poor(ops,LEAGUE_OPS):1), wp=clamp(1-outs/THIN_OUTS,0,1)*(outs?.25+.75*poor(LEAGUE_ERA,Math.max(1,era)):1);
+  const pull=(line,to,w)=>Object.fromEntries(Object.entries(line).map(([k,v])=>[k,+(v*(1-w)+(to[k]??v)*w).toFixed(4)]));
+  const L=DATA.lg, low={bb:L.bb*.8,k:L.k*1.3,b1:L.b1*.7,b2:L.b2*.6,b3:L.b3*.6,hr:L.hr*.35};
+  if(wb>0){ p.b=pull(p.b,low,wb); if(p.base) p.base.b={...p.b}; }
+  if(wb>0&&p.po) p.po=pull(p.po,WEAK,wb*.5);   /* a non-pitcher's overall also counts an arm on paper */
+  if(wp>0&&!p.po&&p.arm!==false){ p.p=pull(p.p,WEAK,wp); if(p.base) p.base.p={...p.p}; } }
+
 /* ---------- made-up newcomers (a setup option) ---------- */
 const NF_FIRST='Anthony Joey Nicky Michael Vinny Dominic Frankie Rocco Luca Marco Gianni Matteo Sal Carmine Angelo Nico Enzo Paulie Louie Christopher Johnny Peter Vito Danny Gino Joseph Vincent Salvatore Massimo Dante Sonny Richie'.split(' ');
 const NF_LAST='DeLuca Esposito Marrone Pellegrino Mastrangelo Iacovelli Scarsella Ciccone Lombardi DiNapoli Cerrato Amendola Bellantoni Capelli Tedesco Santomero Abbatiello Fiorentino Mancuso Rinaldi Sabatino Tucci Vaccaro Ferrara Giordano Marinelli Cardillo Barone Mazzella Spadaccini Zaccagnino Guglielmo Iannacone Colangelo Petrillo DiBartolo Carpiniello Fusco Martorano Vitale Galasso Ruggiero Bonanno Castaldo Morabito Pizzuti'.split(' ');
@@ -118,7 +139,7 @@ function makeClub(year,team,taken){
     const base=DATA.players[name]||DATA.old[name]||{};
     G.players[n]={n,b:{bb:b[0],k:b[1],b1:b[2],b2:b[3],b3:b[4],hr:b[5]},p:{k:p[0],bb:p[1],h:p[2],hr:p[3]},f,st,arm:!!arm,com,yrs,clutch:false,last:+year,
       smp:hist.reduce((s,r)=>s+r[4]+r[14],0),ph:base.ph||'',pers:base.pers||'team',why:base.why||'',home:team,hist};
-    rerate(G.players[n],name,false); return n; });
+    rerate(G.players[n],name,false); thin(G.players[n],name); return n; });
   G.teams[key]=roster; return key;
 }
 function startSeries(){
@@ -272,7 +293,7 @@ function reach(p){ if(!p||!p.b||p.n!=='Reed Hakim'||p.rc) return;
   for(let i=0;i<80&&rat.con(p)<50;i++){ const b=p.b; p.b={...b,k:+(b.k*.97).toFixed(4),b1:+(b.b1*1.03).toFixed(4)}; }
   if(p.base) p.base.b={...p.b}; p.rc=1; }
 const rated=rerate; rerate=function(p,n,bats){ rated(p,n,bats); tone(p); lift(p); reach(p); };
-const weakAll=()=>{ if(G&&G.players) for(const n in G.players) rerate(G.players[n],n,!inSD()&&!(G.sw&&G.sw.yr)&&!G.era); };
+const weakAll=()=>{ if(G&&G.players) for(const n in G.players){ rerate(G.players[n],n,!inSD()&&!(G.sw&&G.sw.yr)&&!G.era); if(G.era) thin(G.players[n]); } };
 for(const set of [DATA.players,DATA.old]) for(const n in set) rerate(set[n],n,true);
 if(G&&G.players){ weakAll(); save(); }
 salFix();
