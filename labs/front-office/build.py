@@ -259,7 +259,7 @@ for _y, _d in D['divisions'].items():
 import base64
 bwb='data:image/png;base64,'+base64.b64encode(open(os.path.join(here,'..','..','favicon.png'),'rb').read()).decode()
 # brand-new expansion franchises that never played (offered in the expansion vote)
-for _full, _loc, _nick, _png, _c in [('Downtown Dukes','Downtown','Dukes','logos/dukes.png',['#300077','#2fd0dc']), ('Brookside Rams','Brookside','Rams','logos/rams.png',['#06244b','#6aaae8'])]:
+for _full, _loc, _nick, _png, _c in [('Downtown Dukes','Downtown','Dukes','logos/dukes.png',['#300077','#2fd0dc']), ('Connecticut Rams','Connecticut','Rams','logos/rams.png',['#06244b','#6aaae8'])]:
     _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), _png)
     meta[_full] = dict(logo=thumb(_p, 220), nick=_nick, c=_c, h={}, cap='', co='', nw=1)
     eras[_full] = [{'from': 2028, 'to': 2028, 'loc': _loc, 'nick': _nick}]
