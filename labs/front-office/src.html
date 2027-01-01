@@ -4283,4 +4283,4 @@ if(G){ let cut=false; Object.keys(G.teams).filter(t=>t!==G.me&&G.teams[t].length
     for(const k of ['lineup','rot','bp','dc']) if(G.cfg[t][k]) G.cfg[t][k]=G.cfg[t][k].filter(n=>G.teams[t].includes(n)); autoSheet(t);
     G.wire=[`${G.year}: ${M(t).nick} let ${had.filter(n=>!G.teams[t].includes(n)).join(', ')} go to get to ${MAX} players.`,...(G.wire||[])]; cut=true; }); if(cut) save(); }
 if(G&&!G.wire){ G.wire=[]; if(!G.champ&&!G.offseason&&!G.draft) absences(); save(); } render();
-</script><script src="showdown.js"></script></body></html>
+</script><script src="showdown.js"></script><script src="league.js"></script></body></html>
