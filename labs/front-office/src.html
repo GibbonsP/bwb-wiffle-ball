@@ -1470,7 +1470,20 @@ const EMO={composed:['Composed','Settled and focused',.01],fired:['Fired up','Pl
 const EMO_GOOD={composed:2,fired:3,complacent:1,anxious:0,frustrated:0};
 const pq=(s,n)=>s.pq[n]||(s.pq[n]=Object.assign(personality(n),{qk:quirks(n)}));
 const emoAdj=(s,n)=>{ const e=s.emo&&s.emo[n]; if(!e) return 0; const q=pq(s,n); let v=EMO[e][2]; if(e==='anxious') v*=1+(10-q.pressure)*.05; if(e==='frustrated') v*=1+(10-q.temper)*.04; if(e==='complacent') v*=1+(10-q.prof)*.04; return v; };
-function initEmo(s,o){ s.emo={}; const ov=t=>(G.teams[t]||[]).reduce((a,n)=>a+ovr(n),0)/Math.max(1,(G.teams[t]||[]).length), fav=ov(s.t)-ov(o.t);
+/* what the room walks in with: the series, a rival, a missing star, a must-win. It pushes different people different ways */
+function emoCtx(s,o){ const lead=(()=>{ if(G.po){ const z=G.po.series.find(z=>[z[0],z[1]].includes(s.t)&&[z[0],z[1]].includes(o.t)); return z?(s.t===z[0]?z[2]-z[3]:z[3]-z[2]):0; } return (G.sw?.[s.t]||0)-(G.sw?.[o.t]||0); })();
+  const z=G.po&&G.po.series.find(z=>[z[0],z[1]].includes(s.t)&&[z[0],z[1]].includes(o.t)), oppW=z?(s.t===z[0]?z[3]:z[2]):0;
+  const top=[...(G.teams[s.t]||[])].sort((a,b)=>ovr(b)-ovr(a)).slice(0,4), here=new Set([...(s.lu||[]),...(s.order||[])]);
+  return {lead,mustWin:!!G.po&&lead<0&&oppW>=NEED()-1,rival:(G.h2h[o.t+'|'+s.t]||0)-(G.h2h[s.t+'|'+o.t]||0)>=2,short:top.filter(n=>!here.has(n)).length>=2}; }
+function pushRoom(e,q,ctx,fav){
+  if(ctx.mustWin){ if(q.pressure<=9&&rnd()<.5) return 'anxious'; if(q.pressure>=12&&rnd()<.4) return 'fired'; }
+  if(ctx.lead>=1){ if(q.prof<=11&&rnd()<.5) return 'complacent'; if(rnd()<.2) return 'fired'; }
+  if(ctx.lead<=-1){ if(q.pressure<=10&&rnd()<.55) return 'anxious'; if(q.temper<=9&&rnd()<.4) return 'frustrated'; if(q.pressure>=12&&rnd()<.3) return 'fired'; }
+  if(ctx.rival){ if(q.temper<=8&&rnd()<.25) return 'frustrated'; if(q.prof>=12&&rnd()<.3) return 'fired'; }
+  if(ctx.short&&q.pressure<=10&&rnd()<.4) return 'anxious';
+  if(fav<-4){ if(q.pressure<=10&&rnd()<.4) return 'anxious'; if(q.pressure>=12&&rnd()<.25) return 'fired'; }
+  return e; }
+function initEmo(s,o){ s.emo={}; const ctx=emoCtx(s,o); const ov=t=>(G.teams[t]||[]).reduce((a,n)=>a+ovr(n),0)/Math.max(1,(G.teams[t]||[]).length), fav=ov(s.t)-ov(o.t);
   [...new Set([...s.lu,...s.order])].forEach(n=>{ if(!P(n)) return; const q=pq(s,n), m=mor(n); let e='composed';
     if(m<38||(q.temper<=6&&m<52)) e='frustrated';
     else if((G.po&&q.pressure<=8)||(q.pressure<=5&&rnd()<.5)) e='anxious';
@@ -1478,6 +1491,7 @@ function initEmo(s,o){ s.emo={}; const ov=t=>(G.teams[t]||[]).reduce((a,n)=>a+ov
     else if((m>=80&&q.pressure>=11)||rnd()<.12) e='fired';
     const sk=(G.streak||{})[s.t]||0; if(e==='composed'&&sk>=3&&rnd()<.3) e='fired'; else if(e==='composed'&&sk<=-3&&rnd()<.35) e=q.pressure<=9?'anxious':'frustrated';
     if(e==='composed'){ if(q.qk.includes('hothead')&&m<60&&rnd()<.3) e='frustrated'; else if(q.qk.includes('clown')&&fav>=0&&rnd()<.15) e='complacent'; else if(q.qk.includes('choker')&&(G.po||rnd()<.3)) e='anxious'; else if(q.qk.includes('optimist')&&rnd()<.25) e='fired'; }
+    if(e==='composed') e=pushRoom(e,q,ctx,fav);
     s.emo[n]=e; });
   if(staged&&staged.t===s.t) Object.keys(s.emo).forEach(n=>{ if(staged.emo[n]) s.emo[n]=staged.emo[n]; }); }
 let staged=null;
@@ -1499,7 +1513,7 @@ function emoDrift(off,def,g){ const lead=off.r-def.r;
 /* team talks: the right word for the mood in the room */
 const talkReact=x=>{ const r=x.react, ch=r.ch; const sh=gameSheet(G.me,x.no), names=[...new Set([...sh.lu,...sh.order])].filter(n=>x.stage[n]);
   return `<p><b>${r.better}</b> better · <b>${r.worse}</b> worse · <b>${r.same}</b> unchanged</p><div>`+names.map(n=>{ const c=ch.find(z=>z.n===n), e=x.stage[n];
-    return `<div class="li">${face(P(n))}<span class="nm">${pl(n)}<small>${c?`${EMO[c.from][0]} → <b>${EMO[c.to][0]}</b> · ${c.up?'it landed':'it backfired'}`:`${EMO[e][0]} · no change`} · ${mor(n)>=70?'good':mor(n)<40?'poor':'fair'} mood</small></span></div>`; }).join('')+'</div>'; };
+    return `<div class="li">${face(P(n))}<span class="nm">${pl(n)}<small>${c&&!c.none?`${EMO[c.from][0]} → <b>${EMO[c.to][0]}</b> · ${c.up?'it landed':'it backfired'}${c.why?` (${esc(c.why)})`:''}`:`${EMO[e][0]} · no change${c&&c.why?` (${esc(c.why)})`:''}`} · ${mor(n)>=70?'good':mor(n)<40?'poor':'fair'} mood</small></span></div>`; }).join('')+'</div>'; };
 const TONES={calm:['Stay calm','Settle them down'],encourage:['Encourage','“You can do this.”'],demand:['Demand more','Raise the bar'],fire:['Fire them up','“Come out swinging.”'],praise:['Praise','Tell them how good they are'],relax:['No pressure','Take the weight off']};
 const TONE_TAB={
   composed:{encourage:[[.3,'fired']],praise:[[.28,'fired']],fire:[[.35,'fired'],[.15,'anxious']],demand:[[.22,'fired'],[.28,'anxious']],calm:[],relax:[[.18,'complacent']]},
@@ -1507,13 +1521,37 @@ const TONE_TAB={
   anxious:{calm:[[.65,'composed']],relax:[[.7,'composed']],encourage:[[.5,'composed']],praise:[[.35,'composed']],fire:[[.35,'frustrated']],demand:[[.45,'frustrated']]},
   complacent:{demand:[[.7,'fired']],fire:[[.65,'fired']],encourage:[[.3,'composed']],praise:[],calm:[],relax:[]},
   frustrated:{calm:[[.6,'composed']],relax:[[.45,'composed']],praise:[[.4,'composed']],encourage:[[.35,'composed']],demand:[[.4,'anxious']],fire:[[.3,'anxious']]}};
-function giveTalk(s,tone,g,dry){ const out={better:0,worse:0,same:0,ch:[]};
-  Object.keys(s.emo).forEach(n=>{ const q=pq(s,n), e=s.emo[n]; let r=rnd(), ne=e;
-    for(const [p0,st] of TONE_TAB[e][tone]){ const good=EMO_GOOD[st]>=EMO_GOOD[e]&&st!=='anxious'&&st!=='frustrated';
-      let p=p0*(good?(q.prof>=14?1.15:q.prof<=6?.8:1):((tone==='demand'||tone==='fire')&&q.temper<=6?1.4:(q.pressure<=7?1.3:1)));
+/* a series' worth of talks: saying the same thing again and again stops working */
+const talkKey=x=>G.year+'|'+(G.po?'po'+[x.a,x.h].sort().join('>'):(G.day-(x.no%3)));
+const talkRep=(key,tone)=>(G.tk&&G.tk.k===key?G.tk.used[tone]:0)||0;
+function talkNote(key,tone){ if(!G.tk||G.tk.k!==key) G.tk={k:key,used:{}}; G.tk.used[tone]=(G.tk.used[tone]||0)+1; }
+function talkCtx(s,opp,x){ const ov=t=>(G.teams[t]||[]).reduce((a,n)=>a+ovr(n),0)/Math.max(1,(G.teams[t]||[]).length), cap=(G.cfg[G.me]||{}).cap, ec=emoCtx(s,{t:opp});
+  return {fav:ov(G.me)-ov(opp),strk:(G.streak||{})[G.me]||0,lead:ec.lead,key:talkKey(x),cap}; }
+/* who a word lands with: age, temper, trust, the captain, and whether they have heard it before */
+function talkMods(s,n,tone,ctx){ const q=pq(s,n), yrs=P(n).yrs||0, r=rel(n), soft=tone==='encourage'||tone==='praise', hard=tone==='demand'||tone==='fire', calm=tone==='calm'||tone==='relax', rep=talkRep(ctx.key,tone);
+  let good=1, bad=1; const up=[], down=[], ig=[];
+  if(rep>0){ good*=rep===1?.6:.35; ig.push('has heard that one this series already'); }
+  if((soft||calm)&&yrs<=3){ good*=1.25; up.push('young, and hung on every word'); }
+  if(soft&&yrs>=10){ good*=.6; ig.push('a veteran who has heard it all before'); }
+  if(hard&&yrs>=10){ good*=1.15; up.push('a veteran who respects a hard word'); }
+  if(hard&&yrs<=3){ bad*=1.35; down.push('young and rattled by the tone'); }
+  if(hard&&(q.temper<=6||q.qk.includes('hothead'))){ bad*=1.6; down.push('took the tone as an insult'); }
+  if(r<40){ good*=.65; bad*=1.25; ig.push('does not trust you yet'); down.push('does not trust you yet'); } else if(r>=70){ good*=1.12; up.push('trusts you'); }
+  const capMood=ctx.cap&&ctx.cap!==n&&s.lu.includes(ctx.cap)?mor(ctx.cap):null; if(capMood!=null){ if(capMood>=65){ good*=1.08; up.push('the captain backed you up'); } else if(capMood<40){ good*=.85; ig.push('the captain is sour and it showed'); } }
+  return {good,bad,up,down,ig}; }
+function giveTalk(s,tone,g,dry,ctx){ const out={better:0,worse:0,same:0,ch:[]}; ctx=ctx||{fav:0,strk:0,lead:0,key:'',cap:null};
+  Object.keys(s.emo).forEach(n=>{ const q=pq(s,n), e=s.emo[n], mm=talkMods(s,n,tone,ctx); let r=rnd(), ne=e, why='';
+    /* too much praise: a favorite, a hot streak or a series lead turns it into swagger */
+    const cocky=ctx.fav>3||ctx.strk>=3||ctx.lead>=1, extra=[];
+    if((tone==='praise'||tone==='encourage')&&e==='composed'&&cocky) extra.push([tone==='praise'?.2:.1,'complacent']);
+    if(tone==='praise'&&e==='fired') extra.push([.15,'complacent']);
+    for(const [p0,st] of [...TONE_TAB[e][tone],...extra]){ const good=EMO_GOOD[st]>=EMO_GOOD[e]&&st!=='anxious'&&st!=='frustrated';
+      let p=p0*(good?(q.prof>=14?1.15:q.prof<=6?.8:1)*mm.good:((tone==='demand'||tone==='fire')&&q.temper<=6?1.4:(q.pressure<=7?1.3:1))*mm.bad);
       if(r<p){ ne=st; break; } r-=p; }
-    if(ne===e) out.same++; else { s.emo[n]=ne; const up=EMO[ne][2]>EMO[e][2]; out.ch.push({n,from:e,to:ne,up}); if(up){ out.better++; if(!dry) bump(n,1.5); } else { out.worse++; if(!dry) bump(n,-1.5); } } });
-  if(!dry) g.log.push({t:`Team talk (${TONES[tone][0].toLowerCase()}): ${out.better} better, ${out.worse} worse, ${out.same} unchanged.`,c:'hd'}); return out; }
+    const up=EMO[ne][2]>EMO[e][2];
+    if(ne===e){ out.same++; if(mm.ig.length&&TONE_TAB[e][tone].length) out.ch.push({n,from:e,to:e,up:false,none:1,why:mm.ig[0]}); }
+    else { s.emo[n]=ne; out.ch.push({n,from:e,to:ne,up,why:(up?mm.up:mm.down.length?mm.down:(ne==='complacent'?['it went to his head']:[]))[0]||''}); if(up){ out.better++; if(!dry) bump(n,1.5); } else { out.worse++; if(!dry) bump(n,-1.5); } } });
+  if(!dry){ g.log.push({t:`Team talk (${TONES[tone][0].toLowerCase()}): ${out.better} better, ${out.worse} worse, ${out.same} unchanged.`,c:'hd'}); if(ctx.key) talkNote(ctx.key,tone); } return out; }
 
 /* ---- workplace quirks: the people you would meet at any job, good and bad ---- */
 const QUIRKS={
@@ -2047,7 +2085,10 @@ function unretire(){ const gone=G?.retired; if(!gone?.length) return false;
 function offseason(){
   const notes=[]; snapOvr(); G.year++; G.broke={};
   if(G.era) eraArrivals(notes);
-  Object.keys(G.teams).forEach(t=>{ const fresh=(M(t)?.jer||[]).some((h,i)=>i>0&&h.from===G.year); if(fresh) notes.push(t===G.me?`New ${G.year} jerseys are out for your club. Pick them on the game-day screen.`:`The ${nick(t)} unveiled new jerseys for ${G.year}.`); });   /* announced once the last postseason is over */
+  { const fresh=Object.keys(G.teams).filter(t=>(M(t)?.jer||[]).some((h,i)=>i>0&&h.from===G.year));   /* announced once the last postseason is over */
+    fresh.forEach(t=>notes.push(t===G.me?`New ${G.year} jerseys are out for your club. Pick them on the game-day screen.`:`The ${nick(t)} unveiled new jerseys for ${G.year}.`));
+    if(fresh.includes(G.me)){ mailIn({kind:'jersey',mine:true,y:G.year,k:null,t:G.me}); announce('New jerseys',`Your ${G.year} jerseys are here. Take a look and pick them on game day.`,'inbox',1); }
+    const others=fresh.filter(t=>t!==G.me); if(others.length) mailIn({kind:'jersey',mine:false,y:G.year,k:null,teams:others}); }
   if(G.opt?.gen) newFaces(notes);
   const was={}; Object.keys(G.teams).forEach(t=>G.teams[t].forEach(n=>was[n]=t));
   const mineWas=G.teams[G.me].map(n=>[n,ovr(n)]);
@@ -3516,7 +3557,7 @@ function startSpec(x){
 }
 function simSpec(x){ if(forfeits(x.a)||forfeits(x.h)) return; (G.spec=G.spec||{})[gkey(x)]=runSim(gameSim(x.a,x.h,x.no,x)); save(); render(); }
 function playBall(){ const x=pre; if(!x) return; pre=null; live={x,talked:false}; staged=x.tone&&x.stage?{t:G.me,emo:x.stage}:null; live.it=gameSim(x.a,x.h,x.no,x); live.cur=live.it.next(); staged=null; pauseMsg='';
-  if(x.tone&&x.react&&!live.cur.done){ const v=live.cur.value; x.react.ch.forEach(c=>bump(c.n,c.up?1.5:-1.5)); v.g.log.push({t:`Team talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`,c:'hd'}); note=`Pre-game talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`; }
+  if(x.tone&&x.react&&!live.cur.done){ const v=live.cur.value; x.react.ch.filter(c=>!c.none).forEach(c=>bump(c.n,c.up?1.5:-1.5)); v.g.log.push({t:`Team talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`,c:'hd'}); note=`Pre-game talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`; }
   tab='live'; render(); }
 let swSel={fr:null,yr:null,rep:null,mode:'roster'}, setupName='', setupDraft=false;
 let preLock=null, busy=false, watching=false, speed=1, pre=null, schedView='mine', phIn='', phOut='', fsIn='', fsOut='';
@@ -4404,8 +4445,8 @@ function recapBody(m){
 }
 let mailKind='all', mailSel=null;
 const mailKey=m=>m.id||(m.id=G.mid=(G.mid||0)+1);
-const mailTag=m=>({preview:['Preview','#4c9dff'],recap:['Recap','#b98cff'],offseason:['Offseason','#e3b04b'],awards:['Awards','#ffd24a'],allstar:['All-Stars','#ffd24a'],player:['Wants to talk','#ff6b6b'],camp:['Team update','#3ecf7a'],keep:['Team update','#3ecf7a'],roles:['Team update','#3ecf7a'],reply:m.yes?['Coming','#3ecf7a']:['Not coming','#ff9447']})[m.kind]||['Message','#9aa1ac'];
-const mailFrom=m=>m.kind==='player'||m.kind==='reply'?m.n:({awards:'BWB League Office',allstar:'BWB League Office',preview:'Scouting staff',recap:'Game desk',offseason:'Front office',camp:'Coaching staff',keep:'Front office',roles:'Coaching staff'})[m.kind]||'Front office';
+const mailTag=m=>({preview:['Preview','#4c9dff'],recap:['Recap','#b98cff'],offseason:['Offseason','#e3b04b'],awards:['Awards','#ffd24a'],allstar:['All-Stars','#ffd24a'],player:['Wants to talk','#ff6b6b'],camp:['Team update','#3ecf7a'],keep:['Team update','#3ecf7a'],roles:['Team update','#3ecf7a'],jersey:['Jerseys','#e3b04b'],reply:m.yes?['Coming','#3ecf7a']:['Not coming','#ff9447']})[m.kind]||['Message','#9aa1ac'];
+const mailFrom=m=>m.kind==='player'||m.kind==='reply'?m.n:({jersey:m.mine?'Equipment staff':'BWB League Office',awards:'BWB League Office',allstar:'BWB League Office',preview:'Scouting staff',recap:'Game desk',offseason:'Front office',camp:'Coaching staff',keep:'Front office',roles:'Coaching staff'})[m.kind]||'Front office';
 /* the picture on a message: the player who sent it, the club a series is against, or the league for its awards */
 const mailPic=m=>(m.kind==='player'||m.kind==='reply')&&G.players[m.n]?`<span class="gk">${face(P(m.n))}</span>`
   :(m.kind==='preview'||m.kind==='recap')&&m.opp?`<span class="gk club">${logo(m.opp,'h')}</span>`
@@ -4539,6 +4580,8 @@ function mailItem(m){
   else if(m.kind==='roles'){ title=`${m.y} team update: assign roles`; body=rolesBody(m); }
   else if(m.kind==='keep'){ title=`${m.y} team update: who is coming back?`; body=keepBody(m); }
   else if(m.kind==='camp'){ title=`${m.y} team update: set training focus`; body=campBody(m); }
+  else if(m.kind==='jersey'&&m.mine){ const nw=(M(m.t)?.jer||[]).find(h=>h.from===m.y); title=`Your ${m.y} jerseys are here`; body=`<div class="row" style="align-items:center;gap:16px;flex-wrap:wrap">${nw?`<img src="${nw.f}" alt="The ${esc(nick(m.t))} ${m.y} jersey" width="140" height="140" style="object-fit:contain">`:''}<div style="flex:1;min-width:220px"><p>The ${esc(nick(m.t))} have unveiled their ${m.y} jersey. It is yours to wear now, and your older jerseys are still in the closet.</p><p class="mute">Pick which one to wear on the game-day screen, under <b>Jersey</b>, right before you play ball. Every opponent wears its regular one.</p></div></div>`; }
+  else if(m.kind==='jersey'){ title=`New ${m.y} jerseys around the league`; body=`<p>${m.teams.map(t=>`The ${esc(nick(t))}`).join(', ').replace(/, ([^,]*)$/,m.teams.length>1?' and $1':', $1')} have unveiled new jerseys for ${m.y}. They will wear them this season.</p>`; }
   else if(m.kind==='allstar'){ title=`${m.y} All-Stars: ${m.names[0]} vs ${m.names[1]}`; body=asgBody(m); }
   else if(m.kind==='awards'){ title=`Week ${m.k+1} awards: ${m.week.n} is Player of the Week`; body=awardsBody(m); }
   else if(m.kind==='recap'){ title=`Series recap: ${nick(m.opp)}`; body=recapBody(m); }
@@ -4799,7 +4842,7 @@ const screens={
     return `<div class="card"><h2>Game ${no+1} ${pre.a===G.me?'at':'vs'} ${esc(opp)}</h2>
       <p>Starter: <b>${esc(sheet.order[0])}</b> · ${sheet.lu.length} batting. Change anything below, then play ball.</p>
       <div class="row"><button class="pri" data-a="playball">▶ Play ball</button><button data-a="precancel">Not yet</button></div>${gamedayPark(pre)}</div>${jerseyCard()}
-      <div class="card"><h2>Pre-game team talk</h2><p class="mute">Optional. Favorites drift toward Complacent, underdogs and big games make nervous players Anxious, and players on a losing streak walk in Frustrated. You will see the room once the game starts and get one more talk in the game.</p>
+      <div class="card"><h2>Pre-game team talk</h2><p class="mute">Optional. Favorites drift toward Complacent, underdogs and big games make nervous players Anxious, and players on a losing streak walk in Frustrated. A series lead breeds confidence (or swagger), a deficit breeds nerves, rivals get under people’s skin, and missing stars put the weight on everyone else. Veterans have heard it all, young players hang on it, players who do not trust you tune you out, and the same word wears thin if you repeat it in a series. You will see the room once the game starts and get one more talk in the game.</p>
         <div class="row talk">${Object.keys(TONES).map(k=>`<button data-a="pretone" data-p="${k}" class="${pre.tone===k?'on':''}" ${pre.tone&&pre.tone!==k?'disabled style="opacity:.4"':''} title="${esc(TONES[k][1])}">${TONES[k][0]}</button>`).join('')}</div>
         <p class="mute">${pre.tone?`You gave the “${TONES[pre.tone][0].toLowerCase()}” talk. It is said and cannot be taken back. Here is how the room took it:`:'No talk planned.'}</p>${pre.react?talkReact(pre):''}</div>
       <div class="card"><h2>Starter for this game</h2><div class="li"><span class="nm">Game ${no+1}</span><select data-a="plan" data-n="${no}" aria-label="Starter">${c.rot.map((n,i)=>`<option value="${i}" ${(c.games||[0,1,0])[no]===i?'selected':''}>${['Ace','No. 2','No. 3'][i]} · ${esc(n)} (${ip(Math.max(0,lim(n)-(G.sOuts[n]||0)))} IP left)</option>`).join('')}</select></div>
@@ -5172,11 +5215,11 @@ document.addEventListener('click',e=>{
   if(a==='bond'){ if(G.bonded||G.champ||G.offseason) return; G.bonded=true; G.bond=G.bond||{}; G.bond[G.me]=Math.min(40,(G.bond[G.me]||0)+(p==='dinner'?14:11));
     G.teams[G.me].forEach(n=>{ const g=grpOf(n); bump(n,(p==='dinner'?(g==='social'||g==='fresh'?4:2):(g==='old'||g==='grind'?4:2)+(personality(n).prof>=12?1:0))+(p==='dinner'&&hasQ(n,'clown')?2:0)+(p==='community'&&hasQ(n,'hothead')?2:0)); if(p==='community'&&has(n,'loyal')) G.rel[n]=clamp(rel(n)+2,0,100); });
     note=p==='dinner'?'The team dinner went well. The room is a little closer.':'The community day got everyone out of the clubhouse and thinking about something else.'; dlog(note); save(); return render(); }
-  if(a==='gtalk'&&live&&!live.cur.done){ const v=live.cur.value, sd=[v.off,v.def].find(x=>x.t===G.me); if(!sd||live.talked) return; live.talked=true; const o=giveTalk(sd,p,v.g); note=`${TONES[p][0]}: ${o.better} better, ${o.worse} worse, ${o.same} unchanged.`; return render(); }
+  if(a==='gtalk'&&live&&!live.cur.done){ const v=live.cur.value, sd=[v.off,v.def].find(x=>x.t===G.me); if(!sd||live.talked) return; live.talked=true; const opp=sd.t===v.off.t?v.def.t:v.off.t, o=giveTalk(sd,p,v.g,false,talkCtx(sd,opp,live.x)); note=`${TONES[p][0]}: ${o.better} better, ${o.worse} worse, ${o.same} unchanged.`; return render(); }
   if(a==='pretone'){ if(!pre||pre.tone) return; pre.tone=p; pre.react=null; pre.stage=null;
     if(pre.tone){ const sh=gameSheet(G.me,pre.no), opp=pre.a===G.me?pre.h:pre.a, side={t:G.me,lu:sh.lu,order:sh.order,pq:{}};
       if(!pre.base){ initEmo(side,{t:opp}); pre.base={...side.emo}; } side.emo={...pre.base};
-      pre.react=giveTalk(side,pre.tone,{log:[]},true); pre.stage=side.emo; preLock={k:G.year+':'+G.day+':'+pre.no,tone:pre.tone,react:pre.react,stage:pre.stage,base:pre.base}; }
+      pre.react=giveTalk(side,pre.tone,{log:[]},true,talkCtx(side,opp,pre)); talkNote(talkKey(pre),pre.tone); pre.stage=side.emo; preLock={k:G.year+':'+G.day+':'+pre.no,tone:pre.tone,react:pre.react,stage:pre.stage,base:pre.base}; }
     return render(); }
   if(a==='tssort'){ const t=tsSort[lbKind]; tsSort[lbKind]=t[0]===p?[p,-t[1]]:[p,p==='name'||p==='era'||p==='whip'||p==='e'?1:-1]; return render(); }
   if(a==='ttsort'){ const k=b.dataset.k, c=+b.dataset.n; ttSort[k]=ttSort[k][0]===c?[c,-ttSort[k][1]]:[c,1]; return render(); }
