@@ -107,7 +107,7 @@ for t, v in D['teams'].items():
 for n, (g, t) in games.items(): teams[t].append(n); used.add(n)
 # everyone else with stats on file is a free agent, including players who have been away for years
 free = [n for n, p in P.items() if n not in used and any(x['type'] in ('Regular', 'Playoffs') and int(x['year']) >= 2023 for x in p['seasons'])]
-COL = {'Brookside Kraken':['#4dcfef','#f819a3'],'Brookside Panthers':['#c20f12','#0d0c0c'],'Harris Kings':['#ff2121','#60a7ff'],
+COL = {'Brookside Kraken':['#4dcfef','#f819a3'],'Brookside Panthers':['#141414','#c20f12'],'Harris Kings':['#ff2121','#60a7ff'],
        'Brentwood Gladiators':['#4a09ac','#ffc039'],'Shelton Shock':['#4169e1','#393c73'],'Silver Lake Snapping Turtles':['#036a4f','#00d077']}
 meta = {t: dict(logo=D['teams'][t].get('logo') or '', nick=D['teams'][t].get('nick') or t.split()[-1], c=COL.get(t, ['#1f6b45','#b4532a'])) for t in teams}
 def thumb(path, px):
@@ -256,7 +256,7 @@ META_COL = {'Beaver Brook Lavahogs':['#e8781c','#6b6b6b'],'Brentwood Bananas':['
             'Brentwood Mustangs':['#d8a878','#c0142f'],'Downtown Titans':['#9c243c','#c9a227'],'Glenwood Process':['#1d3fc0','#d81818'],
             'Purchase Dragons':['#1a1a1a','#e2601a'],'Purchase PawSox':['#1a2a5c','#c8102e'],'Brentwood Aces':['#1428d0','#0a1a6b'],
             'Brookside Squirrels':['#1f5a8a','#6a3a1a']}
-ERA_COL = {('Brookside Panthers',2012):['#c41e24','#111111'],('Brookside Kraken',2012):['#f2b01e','#1a2a5c'],('Brookside Kraken',2013):['#8a1538','#f2b01e'],
+ERA_COL = {('Brookside Panthers',2012):['#141414','#c41e24'],('Brookside Kraken',2012):['#f2b01e','#1a2a5c'],('Brookside Kraken',2013):['#8a1538','#f2b01e'],
            ('Brookside Kraken',2017):['#1b7f8a','#d8a818'],('Beaver Brook Lavahogs',2012):['#e8781c','#6b3a16'],('Beaver Brook Lavahogs',2013):['#f26a1b','#1a1a1a'],
            ('Beaver Brook Lavahogs',2015):['#1c2a6c','#c8102e'],('Beaver Brook Lavahogs',2016):['#b5301a','#f2b01e'],('Beaver Brook Lavahogs',2017):['#e0a81e','#7a4a25'],
            ('Beaver Brook Lavahogs',2018):['#1a1a1a','#d8a818'],('Brookside Squirrels',2012):['#1848a8','#d81848'],('Brentwood Mustangs',2016):['#3a4a7c','#8a93a3'],
