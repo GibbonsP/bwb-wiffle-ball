@@ -208,7 +208,7 @@ def colors(path, fb):
         top = sorted(q, key=q.get, reverse=True)
         pick = []
         for k in top:
-            c = tuple(v * 48 + 24 for v in k)
+            c = tuple(min(255, v * 48 + 24) for v in k)
             if all(sum(abs(c[i] - o[i]) for i in range(3)) > 150 for o in pick): pick.append(c)
             if len(pick) == 2: break
         hx = ['#%02x%02x%02x' % c for c in pick]
@@ -251,6 +251,19 @@ awards = {y: [dict(a=x['award'], w=x['winner'], t=x.get('team') or '', n=(x.get(
 # each franchise's name, town and logo in every season it played, so a past season looks the way it did (the Dashers, the Special K's, the Sea Thieves)
 import re
 _gen = open(os.path.join(root, 'generate.py')).read()
+# the club's primary color (the one behind its logo) and a second: set by hand from the logos and jerseys, so dark and muted teams (navy, black) come out right
+META_COL = {'Beaver Brook Lavahogs':['#e8781c','#6b6b6b'],'Brentwood Bananas':['#fcb424','#1a1a1a'],'Brentwood Braves':['#1c2a5c','#c8102e'],
+            'Brentwood Mustangs':['#d8a878','#c0142f'],'Downtown Titans':['#9c243c','#c9a227'],'Glenwood Process':['#1d3fc0','#d81818'],
+            'Purchase Dragons':['#1a1a1a','#e2601a'],'Purchase PawSox':['#1a2a5c','#c8102e'],'Brentwood Aces':['#1428d0','#0a1a6b'],
+            'Brookside Squirrels':['#1f5a8a','#6a3a1a']}
+ERA_COL = {('Brookside Panthers',2012):['#c41e24','#111111'],('Brookside Kraken',2012):['#f2b01e','#1a2a5c'],('Brookside Kraken',2013):['#8a1538','#f2b01e'],
+           ('Brookside Kraken',2017):['#1b7f8a','#d8a818'],('Beaver Brook Lavahogs',2012):['#e8781c','#6b3a16'],('Beaver Brook Lavahogs',2013):['#f26a1b','#1a1a1a'],
+           ('Beaver Brook Lavahogs',2015):['#1c2a6c','#c8102e'],('Beaver Brook Lavahogs',2016):['#b5301a','#f2b01e'],('Beaver Brook Lavahogs',2017):['#e0a81e','#7a4a25'],
+           ('Beaver Brook Lavahogs',2018):['#1a1a1a','#d8a818'],('Brookside Squirrels',2012):['#1848a8','#d81848'],('Brentwood Mustangs',2016):['#3a4a7c','#8a93a3'],
+           ('Brentwood Braves',2016):['#f07a1c','#1a1a1a'],('Glenwood Process',2017):['#4b2a80','#9aa0aa'],('Harris Kings',2018):['#c8102e','#1848a8'],
+           ('Shelton Shock',2022):['#2b63c9','#f2b01e']}
+for _t, _c in META_COL.items():
+    if _t in meta: meta[_t]['c'] = _c
 eras = {}
 for _m in re.finditer(r"\{full:'([^']+)', nick:'[^']*', eras:\[(.*?)\]\}", _gen, re.S):
     _full, _body = _m.groups()
@@ -261,7 +274,7 @@ for _m in re.finditer(r"\{full:'([^']+)', nick:'[^']*', eras:\[(.*?)\]\}", _gen,
         if i_ == len(_l) - 1: continue                       # the newest look is the one already in meta
         hit = [h for h in _lh if h['from'] <= e['from'] <= (h['to'] or 9999) and h.get('logo')]
         if hit and hit[-1]['logo'] != (D['teams'].get(_full) or {}).get('logo'):
-            e['logo'] = thumb(hit[-1]['logo'], 200); e['c'] = colors(hit[-1]['logo'], meta[_full]['c'])
+            e['logo'] = thumb(hit[-1]['logo'], 200); e['c'] = ERA_COL.get((_full, e['from'])) or colors(hit[-1]['logo'], meta[_full]['c'])
     if _l: eras[_full] = _l
 # real divisions in each season, so an older season starts with the league's own alignment
 dv, dvn = {}, {}
