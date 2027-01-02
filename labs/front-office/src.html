@@ -3123,14 +3123,15 @@ function quick(n,kind){
   return kind==='bat'?`${tag}: ${avg(x.h,x.ab)} AVG · ${x.hr} HR · ${x.rbi} RBI · ${x.bb} BB`:`${tag}: ${(x.er*9/x.outs).toFixed(2)} ERA · ${ip(x.outs)} IP · ${x.pk} K · ${x.w}-${x.l}`;
 }
 /* one row of batting or pitching numbers from counted stats */
-const BH=['Season','Team','G','PA','AVG','OBP','SLG','HR','RBI','BB','K'], PH=['Season','Team','G','IP','W','L','SV','K','BB','ERA'];
-const bRow=(yr,tm,x)=>tr([yr,esc(tm),x.g,x.pa,avg(x.h,x.ab),avg(x.h+x.bb+(x.hbp||0),x.pa),avg(x.tb??(x.h+x.d+2*x.t+3*x.hr),x.ab),x.hr,x.rbi,x.bb,x.k]);
-const pRow=(yr,tm,x)=>tr([yr,esc(tm),x.gp,ip(x.outs),x.w,x.l,x.sv,x.pk,x.pbb,x.outs?(x.er*9/x.outs).toFixed(2):'—']);
+const BH=['Season','Team','G','PA','AVG','OBP','SLG','OPS+','HR','RBI','BB','K','WAR'], PH=['Season','Team','G','IP','W','L','SV','K','BB','ERA','ERA+','WAR'];
+const bRow=(yr,tm,x)=>{ const a=x.__a||advBat(x,baseYear(x.y)); return tr([yr,esc(tm),x.g,x.pa,avg(x.h,x.ab),avg(x.h+x.bb+(x.hbp||0),x.pa),avg(x.tb??(x.h+x.d+2*x.t+3*x.hr),x.ab),advP(a.p),x.hr,x.rbi,x.bb,x.k,adv1(a.w)]); };
+const pRow=(yr,tm,x)=>{ const a=x.__a||advPit(x,baseYear(x.y)); return tr([yr,esc(tm),x.gp,ip(x.outs),x.w,x.l,x.sv,x.pk,x.pbb,x.outs?(x.er*9/x.outs).toFixed(2):'—',advP(a.p),adv1(a.w)]); };
 const unpack=r=>({y:r[0],po:r[1]==='P',tm:r[2],g:r[3],pa:r[4],ab:r[5],h:r[6],hr:r[7],rbi:r[8],bb:r[9],k:r[10],hbp:r[11],tb:r[12],gp:r[13],outs:r[14],w:r[15],l:r[16],sv:r[17],pk:r[18],pbb:r[19],er:r[20],tc:r[21],e:r[22]});
-const total=rows=>rows.reduce((a,x)=>{for(const k of ['g','pa','ab','h','hr','rbi','bb','k','hbp','tb','gp','outs','w','l','sv','pk','pbb','er']) a[k]=(a[k]||0)+((k==='tb'?x.tb??((x.h||0)+(x.d||0)+2*(x.t||0)+3*(x.hr||0)):x[k])||0); return a;},{});
+const total=(rows,kind)=>{ const t=totalRaw(rows); if(kind) t.__a=advTotal(rows,kind); return t; };
+const totalRaw=rows=>rows.reduce((a,x)=>{for(const k of ['g','pa','ab','h','hr','rbi','bb','k','hbp','tb','gp','outs','w','l','sv','pk','pbb','er']) a[k]=(a[k]||0)+((k==='tb'?x.tb??((x.h||0)+(x.d||0)+2*(x.t||0)+3*(x.hr||0)):x[k])||0); return a;},{});
 const statTables=(rows,title)=>{ const b=rows.filter(x=>x.pa), q=rows.filter(x=>x.outs); if(!b.length&&!q.length) return '';
   const line_=(x,f)=>f(x.label??x.y,x.tm,x);
-  return `<div class="card"><h2>${title}</h2>${b.length?table(BH,b.map(x=>line_(x,bRow)).concat(b.length>1?bRow('<b>Total</b>','',total(b)):[])):''}${b.length&&q.length?'<br>':''}${q.length?table(PH,q.map(x=>line_(x,pRow)).concat(q.length>1?pRow('<b>Total</b>','',total(q)):[])):''}</div>`; };
+  return `<div class="card"><h2>${title}</h2>${b.length?table(BH,b.map(x=>line_(x,bRow)).concat(b.length>1?bRow('<b>Total</b>','',total(b,'bat')):[])):''}${b.length&&q.length?'<br>':''}${q.length?table(PH,q.map(x=>line_(x,pRow)).concat(q.length>1?pRow('<b>Total</b>','',total(q,'pit')):[])):''}</div>`; };
 let pTab='profile', pPost=false;
 const PTABS=[['profile','Profile'],['ratings','Ratings'],['pbat','Batting stats'],['ppit','Pitching stats'],['pfld','Fielding stats'],['pgames','Game log'],['pprog','Career progression'],['ptx','Transactions'],['phist','Accolades & History']];
 const realRows=n=>(P(n).hist||[]).map(unpack).sort((a,b)=>a.y-b.y);
@@ -3147,6 +3148,23 @@ const REALX={"AJ Cefaloni":{"2015":[14,0,135,209,0],"2016":[12,0,95,null,null],"
 const bf=c=>c.bo+c.ha+c.pbb2+c.phbp, rt3=v=>v.toFixed(3).replace(/^0/,''), dec2=v=>v.toFixed(2), pc1=v=>(v*100).toFixed(1)+'%', whole_=v=>String(Math.round(v));
 const obpOf=c=>(c.h+c.bb+c.hbp)/c.pa, slgOf=c=>c.tb/c.ab, eraOf=c=>c.er*9/c.outs;
 const wobaRaw=c=>(.85*(c.h-c.d-c.t-c.hr)+.984*c.d+1.426*c.t+1.769*c.hr+.935*c.bb+.962*c.hbp)/c.pa;
+/* OPS+, ERA+ and WAR, measured against the league for the same season (box-score numbers only) */
+const tbX=c=>c.tb??((c.h||0)+(c.d||0)+2*(c.t||0)+3*(c.hr||0));
+const woX=c=>c.pa?(.85*((c.h||0)-(c.d||0)-(c.t||0)-(c.hr||0))+.984*(c.d||0)+1.426*(c.t||0)+1.769*(c.hr||0)+.935*(c.bb||0)+.962*(c.hbp||0))/c.pa:0;
+function lgTot(rows){ const s={pa:0,ab:0,h:0,d:0,t:0,hr:0,bb:0,hbp:0,tb:0,outs:0,er:0}; for(const x of rows){ for(const k of ['pa','ab','h','d','t','hr','bb','hbp','outs','er']) s[k]+=x[k]||0; s.tb+=tbX(x); } return s; }
+function mkBase(T){ const L=DATA.lg, f={obp:L.b1+L.b2+L.b3+L.hr+L.bb, slg:(L.b1+2*L.b2+3*L.b3+4*L.hr)/(1-L.bb), wo:.85*L.b1+.984*L.b2+1.426*L.b3+1.769*L.hr+.935*L.bb, ra9:6};
+  return {obp:T.pa>=120?(T.h+T.bb+T.hbp)/T.pa:f.obp, slg:T.ab>=100?T.tb/T.ab:f.slg, wo:T.pa>=120?woX(T):f.wo, ra9:T.outs>=150?T.er*9/T.outs:f.ra9}; }
+const yBase={};
+function baseYear(y){
+  if(y==null||y===G.year) return mkBase(lgTot(Object.values(G.stats||{})));
+  if(y<START()){ if(yBase[y]) return yBase[y]; const rows=[]; for(const n of new Set([...Object.keys(DATA.players),...Object.keys(DATA.old||{})])){ for(const r of ((DATA.players[n]||DATA.old[n]).hist||[])){ if(r[0]===y&&r[1]!=='P') rows.push(unpack(r)); } } return yBase[y]=mkBase(lgTot(rows)); }
+  return mkBase(lgTot(Object.values(G.log_||{}).flat().filter(r=>r.year===y))); }
+const rpw=B=>Math.max(6,2*B.ra9);
+function advBat(x,B){ if(!x||!x.pa) return {p:null,w:null}; const ob=((x.h||0)+(x.bb||0)+(x.hbp||0))/x.pa, sl=x.ab?tbX(x)/x.ab:0; return {p:Math.round(100*(ob/B.obp+sl/B.slg-1)),w:(((woX(x)-B.wo)/1.15+.025)*x.pa)/rpw(B)}; }
+function advPit(x,B){ if(!x||!x.outs) return {p:null,w:null}; const e=(x.er||0)*9/x.outs; return {p:Math.round(100*B.ra9/Math.max(.3,e)),w:((B.ra9-e+.55)*x.outs/9)/rpw(B)}; }
+const adv1=v=>v==null?'—':v.toFixed(1), advP=v=>v==null?'—':String(v);
+/* a career line: plus stats weighted by playing time, WAR added up */
+function advTotal(rows,kind){ let pw=0,w=0,sw=0; for(const x of rows){ const a=(kind==='bat'?advBat:advPit)(x,baseYear(x.y)); if(a.p==null) continue; const wt=kind==='bat'?x.pa:x.outs; pw+=a.p*wt; sw+=wt; w+=a.w; } return {p:sw?Math.round(pw/sw):null,w:sw?w:null}; }
 const RANKS={bat:[['AVG',c=>c.h/c.ab,rt3],['OBP',obpOf,rt3],['SLG',slgOf,rt3],
     ['OPS+',(c,L)=>100*(obpOf(c)/obpOf(L)+slgOf(c)/slgOf(L)-1),whole_],['wOBA',(c,L)=>wobaRaw(c)*obpOf(L)/wobaRaw(L),rt3],
     ['wRC+',(c,L)=>{ const rpa=L.r/L.pa; return 100*((wobaRaw(c)-wobaRaw(L))+rpa)/rpa; },whole_],
@@ -3191,7 +3209,7 @@ function gameRows(n){
 function seasonTable(n,kind){
   const real=realRows(n).filter(r=>!r.po&&(kind==='bat'?r.pa:r.outs)), sim=simRows(n).filter(r=>kind==='bat'?r.pa:r.outs), head=kind==='bat'?BH:PH, f=kind==='bat'?bRow:pRow;
   const rows=real.map(x=>f(x.y,x.tm,x)).concat(sim.map(x=>f(`${x.y} <span class="tag">Franchise</span>`,x.tm,x)));
-  return rows.length?table(head,rows.concat(f('<b>Career</b>','',total([...real,...sim])))):'<p class="mute">Nothing on record.</p>';
+  return rows.length?table(head,rows.concat(f('<b>Career</b>','',total([...real,...sim],kind)))):'<p class="mute">Nothing on record.</p>';
 }
 /* every honor a player has won: the real BWB record plus the franchise years */
 function accolades(n){ const out=[], mine=w=>String(w||'').split(/,|&| and /).map(x=>x.trim()).includes(n);
@@ -3205,7 +3223,7 @@ function postTable(n,kind){
   const real=realRows(n).filter(r=>r.po&&(kind==='bat'?r.pa:r.outs)), cur=(G.pst||{})[n], logged=(G.plog_||{})[n]||[];
   const sim=[...logged,...(cur&&(kind==='bat'?cur.pa:cur.outs)&&!logged.some(r=>r.year===G.year)&&!G.champ?[{...cur,year:G.year,team:teamOf(n)||''}]:[])].filter(r=>kind==='bat'?r.pa:r.outs).map(r=>({...r,y:r.year,tm:r.team?M(r.team).nick:''}));
   const f=kind==='bat'?bRow:pRow, head=kind==='bat'?BH:PH, rows=real.map(x=>f(x.y,x.tm,x)).concat(sim.map(x=>f(`${x.y} <span class="tag">Franchise</span>`,x.tm,x)));
-  return rows.length?table(head,rows.concat(f('<b>Career</b>','',total([...real,...sim])))):'<p class="mute">No postseason games on record.</p>'; }
+  return rows.length?table(head,rows.concat(f('<b>Career</b>','',total([...real,...sim],kind)))):'<p class="mute">No postseason games on record.</p>'; }
 /* ---- league history: every season's standings and playoff bracket, real ones first, then this franchise's own ---- */
 const REALSEASONS={"2012":{"d":[["",[["Davenport Sox","x",12,3,null,null],["Brookside Capitals","x",10,5,null,null],["Brookside Jackals","x",9,6,null,null],["Beaver Brook Tornadoes","x",8,7,null,null],["Brookside Bears","",7,8,null,null],["Brookside Boulders","",6,9,null,null]]]],"po":[["Davenport Sox","Beaver Brook Tornadoes",0,0,0],["Brookside Capitals","Brookside Jackals",0,0,0],["Davenport Sox","Brookside Capitals",0,0,0]]},"2013":{"d":[["North",[["Brookside Panthers","z",23,17,null,null],["Brentwood Aces","x",22,18,null,null],["Beaver Brook Warriors","",21,19,null,null],["Gleason Devils","",17,23,null,null]]],["South",[["Brookside Eagles","z",40,0,null,null],["Brookside Ducks","x",27,13,null,null],["Downtown Angels","",26,14,null,null],["Brookside Royals","",25,15,null,null]]]],"po":[["Brookside Panthers","Brentwood Aces",0,0,0],["Brookside Eagles","Brookside Ducks",0,0,0],["Brookside Panthers","Brookside Eagles",0,0,1]]},"2014":{"d":[["North",[["Brookside Panthers","z",30,10,null,null],["Beaver Brook Warriors","x",26,14,null,null],["Brentwood Aces","",9,31,null,null],["Gleason Devils","",2,38,null,null]]],["South",[["Brookside Eagles","z",38,2,null,null],["Brookside Royals","x",25,15,null,null],["Downtown Angels","",14,26,null,null],["Brookside Squirrels","",13,27,null,null]]]],"po":[["Brookside Panthers","Beaver Brook Warriors",0,0,0],["Brookside Eagles","Brookside Royals",0,0,1],["Brookside Panthers","Brookside Royals",0,0,0]]},"2015":{"d":[["North",[["Brookside Panthers","z",24,16,396,345],["Brentwood Aces","x",21,19,238,271],["Beaver Brook Manatees","",15,25,203,208]]],["South",[["Brookside Eagles","z",30,10,222,187],["Brookside Squirrels","x",20,20,210,194],["Brentwood Mustangs","",7,33,153,217]]]],"po":[["Brookside Panthers","Brentwood Aces",1,0,0],["Brookside Eagles","Brookside Squirrels",1,0,0],["Brookside Panthers","Brookside Eagles",0,2,1]]},"2016":{"d":[["North",[["Brookside Panthers","z",26,9,281,175],["Brookside Eagles","x",20,15,255,230],["Brentwood Aces","",6,29,195,242]]],["South",[["Beaver Brook Hotdoggers","z",24,11,280,221],["Brentwood Dashers","x",18,17,269,348],["Brentwood Bulldogs","",11,24,222,286]]]],"po":[["Brookside Panthers","Brookside Eagles",1,0,0],["Beaver Brook Hotdoggers","Brentwood Dashers",1,0,0],["Brookside Panthers","Beaver Brook Hotdoggers",2,0,0]]},"2017":{"d":[["North",[["Brookside Panthers","z",22,2,295,217],["Glenwood Wildcats","x",13,12,276,254],["Brentwood Mustangs","",12,13,282,286]]],["South",[["Brentwood Dashers","z",13,11,215,202],["Brookside Bluefish","x",9,16,166,195],["Beaver Brook Hogriders","",5,20,149,229]]]],"po":[["Brookside Panthers","Glenwood Wildcats",1,0,0],["Brentwood Dashers","Brentwood Mustangs",1,0,0],["Brookside Panthers","Brentwood Dashers",0,0,0]]},"2018":{"d":[["North",[["Brookside Panthers","z",16,8,270,230],["Brookside Kraken","x",13,11,185,180],["Beaver Brook Sea Thieves","",10,14,193,204]]],["South",[["Glenwood Process","z",16,8,229,194],["Harris Special K's","x",15,9,209,169],["Brentwood Mustangs","",2,22,116,225]]]],"po":[["Brookside Panthers","Brookside Kraken",0,1,1],["Glenwood Process","Harris Special K's",0,1,1],["Brookside Kraken","Harris Special K's",0,2,1]]},"2019":{"d":[["North",[["Beaver Brook Lavahogs","z",16,8,218,144],["Brookside Panthers","x",14,10,258,259],["Harris Special K's","",6,18,117,180]]],["South",[["Glenwood Process","z",20,4,206,155],["Brookside Kraken","x",16,8,175,158],["Purchase PawSox","",0,24,98,176]]]],"po":[["Beaver Brook Lavahogs","Brookside Panthers",1,0,0],["Glenwood Process","Brookside Kraken",1,0,0],["Beaver Brook Lavahogs","Glenwood Process",0,2,1]]},"2020":{"d":[["North",[["Brookside Panthers","z",6,9,164,177],["Harris Special K's","x",3,12,91,120],["Beaver Brook Lavahogs","",3,12,81,134]]],["South",[["Brookside Kraken","z",11,4,135,110],["Glenwood Process","x",11,4,155,105],["Purchase PawSox","",11,4,119,99]]]],"po":[["Brookside Panthers","Harris Special K's",0,1,1],["Brookside Kraken","Glenwood Process",0,1,1],["Harris Special K's","Glenwood Process",2,1,0]]},"2021":{"d":[["Brookside",[["Brookside Panthers","z",10,5,118,75],["Brentwood Gladiators","x",10,5,90,77],["Harris Special K's","",0,15,14,65]]],["Brentwood",[["Brookside Kraken","z",10,5,74,76],["Glenwood Process","x",10,5,101,76],["Purchase Dragons","",5,10,58,86]]]],"po":[["Brookside Panthers","Brentwood Gladiators",1,0,0],["Brookside Kraken","Glenwood Process",1,0,0],["Brookside Panthers","Brookside Kraken",2,0,0]]},"2022":{"d":[["Brookside",[["Shelton Shock","z",9,6,70,66],["Brookside Panthers","x",8,7,90,72],["Brentwood Bananas","",4,11,49,81]]],["Brentwood",[["Brookside Kraken","z",10,5,62,45],["Brentwood Gladiators","x",9,6,59,50],["Purchase Dragons","",5,10,78,94]]]],"po":[["Shelton Shock","Brookside Panthers",1,0,0],["Brookside Kraken","Brentwood Gladiators",0,1,1],["Shelton Shock","Brentwood Gladiators",0,2,1]]},"2023":{"d":[["Brookside",[["Brentwood Bananas","z",8,7,57,44],["Purchase Dragons","x",6,9,114,109],["Shelton Shock","",4,11,48,104]]],["Brentwood",[["Brentwood Gladiators","z",11,4,90,53],["Brookside Kraken","x",10,5,66,47],["Brookside Panthers","",6,9,49,67]]]],"po":[["Brentwood Bananas","Purchase Dragons",1,0,0],["Brentwood Gladiators","Brookside Kraken",1,0,0],["Brentwood Bananas","Brentwood Gladiators",1,2,1]]},"2024":{"d":[["Brookside",[["Brookside Panthers","z",9,6,61,43],["Brentwood Braves","x",8,7,70,78],["Brentwood Bananas","",0,15,6,52]]],["Brentwood",[["Brookside Kraken","z",12,3,50,19],["Shelton Shock","x",11,4,59,24],["Brentwood Gladiators","",5,10,54,84]]]],"po":[["Brookside Panthers","Brentwood Braves",0,1,1],["Brookside Kraken","Shelton Shock",1,0,0],["Brentwood Braves","Brookside Kraken",0,2,1]]},"2025":{"d":[["Brookside",[["Brookside Panthers","z",7,8,97,99],["Brentwood Braves","x",3,12,56,87],["Silver Lake Snapping Turtles","",2,13,43,98]]],["Brentwood",[["Brookside Kraken","z",11,4,92,58],["Brentwood Gladiators","x",11,4,86,72],["Downtown Titans","",11,4,72,32]]]],"po":[["Brookside Panthers","Brentwood Braves",2,1,0],["Brookside Kraken","Brentwood Gladiators",2,0,0],["Brookside Panthers","Brookside Kraken",2,1,0]]},"2026":{"d":[["Brookside",[["Brookside Panthers","z",8,7,81,60],["Brentwood Gladiators","x",8,7,71,84],["Silver Lake Snapping Turtles","",2,13,42,137]]],["Brentwood",[["Brookside Kraken","z",11,4,94,69],["Shelton Shock","x",10,5,100,58],["Harris Kings","",6,9,114,94]]]],"po":[["Brookside Panthers","Brentwood Gladiators",2,1,0],["Brookside Kraken","Shelton Shock",0,2,1],["Brookside Panthers","Shelton Shock",0,2,1]]}};
 let lhKey=null;
@@ -3244,13 +3262,13 @@ function progView(n){ const rows=progRows(n), delta=d=>d>0?`<span class="up">▲
   const first=rows[0][1].ovr, last=rows[rows.length-1][1].ovr;
   return box('Career progression',`${rows.length>1?`<p><b>${delta(last-first)}</b> overall since ${rows[0][0]}. Career high ${Math.max(...rows.map(r=>r[1].ovr))}.</p>`:'<p class="mute">This fills in as seasons pass in your franchise.</p>'}${chart}${t}`,'wide'); }
 /* this season at a glance, on the front of the profile */
-function seasonNow(n){ const y=statYear(), sets=[[G.stats?.[n],''],[(G.pst||{})[n],'Postseason']].filter(([x])=>x);
-  const rows=(has_,make)=>sets.filter(([x])=>has_(x)).map(([x,l])=>tr([l||'Season',...make(x)]));
+function seasonNow(n){ const y=statYear(), sb=mkBase(lgTot(Object.values(G.stats||{}))), pT=lgTot(Object.values(G.pst||{})), pb=pT.pa>=120||pT.outs>=150?mkBase(pT):sb, sets=[[G.stats?.[n],''],[(G.pst||{})[n],'Postseason']].filter(([x])=>x);
+  const rows=(has_,make)=>sets.filter(([x])=>has_(x)).map(([x,l])=>tr([l||'Season',...make(x,l?pb:sb)]));
   const part=(title,head,r)=>`<h3>${title}</h3>${r.length?table(['',...head],r):`<p class="mute">No ${title.toLowerCase()} stats yet in ${y}.</p>`}`;
-  const bat=rows(x=>x.pa,x=>[x.g,x.pa,x.ab,x.r||0,x.h,x.d,x.t,x.hr,x.rbi,x.bb,x.k,avg(x.h,x.ab),x.pa?((x.h+x.bb)/x.pa).toFixed(3).replace(/^0/,''):'—',x.ab?((x.h+x.d+2*x.t+3*x.hr)/x.ab).toFixed(3).replace(/^0/,''):'—',ops(x).toFixed(3)]);
-  const pit=rows(x=>x.gp||x.outs,x=>[x.gp,x.w,x.l,x.sv,ip(x.outs),x.ha,x.er,x.pbb,x.pk,x.phr,x.outs?era(x).toFixed(2):'—',x.outs?((x.ha+x.pbb)*3/x.outs).toFixed(2):'—']);
+  const bat=rows(x=>x.pa,(x,bs)=>[x.g,x.pa,x.ab,x.r||0,x.h,x.d,x.t,x.hr,x.rbi,x.bb,x.k,avg(x.h,x.ab),x.pa?((x.h+x.bb)/x.pa).toFixed(3).replace(/^0/,''):'—',x.ab?((x.h+x.d+2*x.t+3*x.hr)/x.ab).toFixed(3).replace(/^0/,''):'—',ops(x).toFixed(3),...(a=>[advP(a.p),adv1(a.w)])(advBat(x,bs))]);
+  const pit=rows(x=>x.gp||x.outs,(x,bs)=>[x.gp,x.w,x.l,x.sv,ip(x.outs),x.ha,x.er,x.pbb,x.pk,x.phr,x.outs?era(x).toFixed(2):'—',x.outs?((x.ha+x.pbb)*3/x.outs).toFixed(2):'—',...(a=>[advP(a.p),adv1(a.w)])(advPit(x,bs))]);
   const fld=rows(x=>x.tc,x=>[x.tc,x.pu??0,x.a??0,x.dp??0,x.e??0,((x.tc-(x.e||0))/x.tc).toFixed(3).replace(/^0/,'')]);
-  return box(`${y} stats`,part('Hitting',['G','PA','AB','R','H','2B','3B','HR','RBI','BB','K','AVG','OBP','SLG','OPS'],bat)+part('Pitching',['G','W','L','SV','IP','H','ER','BB','K','HR','ERA','WHIP'],pit)+part('Fielding',['TC','PO','A','DP','E','FPCT'],fld),'wide'); }
+  return box(`${y} stats`,part('Hitting',['G','PA','AB','R','H','2B','3B','HR','RBI','BB','K','AVG','OBP','SLG','OPS','OPS+','WAR'],bat)+part('Pitching',['G','W','L','SV','IP','H','ER','BB','K','HR','ERA','WHIP','ERA+','WAR'],pit)+part('Fielding',['TC','PO','A','DP','E','FPCT'],fld),'wide'); }
 function profile(n){
   const p=P(n), t=teamOf(n), x=scoutLine(n), real=realRows(n), reg=real.filter(r=>!r.po);
   if(pTab==='pprog') return progView(n);
@@ -3441,18 +3459,22 @@ const champsList=()=>{ const sim=G.history.map(h=>({y:h.year,tm:h.champ,full:h.c
 /* sortable league leaders */
 let lbPost=false, lbKind='bat', lbSort={bat:'ops',pit:'era',fld:'fp'}, lbDir={bat:-1,pit:1,fld:-1}, lbQual=true;
 const LB={
-  bat:[['Player',null],['Team',null],['G','g'],['PA','pa'],['AB','ab'],['H','h'],['2B','d'],['3B','t'],['HR','hr'],['RBI','rbi'],['R','r'],['BB','bb'],['K','k'],['TB','tb'],['AVG','avg'],['OBP','obp'],['SLG','slg'],['OPS','ops']],
-  pit:[['Player',null],['Team',null],['G','gp'],['W','w'],['L','l'],['SV','sv'],['IP','outs'],['H','ha'],['ER','er'],['BB','pbb'],['K','pk'],['HR','phr'],['ERA','era'],['WHIP','whip'],['K/3','k3'],['W%','wp']],
+  bat:[['Player',null],['Team',null],['G','g'],['PA','pa'],['AB','ab'],['H','h'],['2B','d'],['3B','t'],['HR','hr'],['RBI','rbi'],['R','r'],['BB','bb'],['K','k'],['TB','tb'],['AVG','avg'],['OBP','obp'],['SLG','slg'],['OPS','ops'],['OPS+','opsp'],['WAR','war']],
+  pit:[['Player',null],['Team',null],['G','gp'],['W','w'],['L','l'],['SV','sv'],['IP','outs'],['H','ha'],['ER','er'],['BB','pbb'],['K','pk'],['HR','phr'],['ERA','era'],['ERA+','erap'],['WHIP','whip'],['K/3','k3'],['W%','wp'],['WAR','war']],
   fld:[['Player',null],['Team',null],['Rating','rt'],['TC','tc'],['PO','pu'],['A','a'],['DP','dp'],['E','e'],['FPCT','fp']]};
 let tsYear=null, lbOver=null;   // the stats tables can look back at an earlier season
 const LS=()=>lbOver||(lbPost?(G.pst||{}):G.stats);
+const lbBases=new WeakMap();
+const lbBase=()=>{ const S=LS(); if(!lbBases.has(S)) lbBases.set(S,mkBase(lgTot(Object.values(S)))); return lbBases.get(S); };
 const lbVal=(kind,n,k)=>{ const x=LS()[n]||{};
+  if(k==='opsp'||k==='erap'||k==='war'){ const a=kind==='bat'?advBat(x,lbBase()):advPit(x,lbBase()); return k==='war'?a.w:a.p; }
   if(kind==='bat'){ const tb=x.tb??(x.h+x.d+2*x.t+3*x.hr), ob=x.pa?(x.h+x.bb)/x.pa:0, sl=x.ab?tb/x.ab:0; return ({tb,avg:x.ab?x.h/x.ab:0,obp:ob,slg:sl,ops:x.tb==null?ops(x):ob+sl})[k]??x[k]; }
   if(kind==='pit'){ return ({era:x.outs?era(x):99,whip:x.outs?(x.ha+x.pbb)*3/x.outs:99,k3:x.outs?x.pk*9/x.outs:0,wp:x.w+x.l?x.w/(x.w+x.l):-1})[k]??x[k]; }
   const tc=x.tc||0, e=x.e||0;
   return ({rt:rat.fld(P(n)),tc,pu:x.pu,a:x.a,dp:x.dp,e,fp:tc?(tc-e)/tc:0})[k]; };
 const lbFmt=(kind,n,k)=>{ const v=lbVal(kind,n,k);
   if(v==null||v!==v) return '<span class="mute">—</span>';   // the old record books do not keep every column
+  if(k==='war') return v.toFixed(1); if(k==='opsp'||k==='erap') return String(v);
   if(kind==='bat') return ['avg','obp','slg'].includes(k)?avg(Math.round(v*1e6),1e6):k==='ops'?v.toFixed(3):v;
   if(kind==='pit') return k==='outs'?ip(v):k==='era'||k==='whip'||k==='k3'?(v>=99?'—':v.toFixed(2)):k==='wp'?(v<0?'—':avg(Math.round(v*1e3),1e3)):v;
   return k==='rt'?chip(v):k==='fp'?(v?v.toFixed(3).replace(/^0/,''):'—'):v; };
