@@ -268,7 +268,7 @@ function ballotHTML(){
     return `<div class="lgp"><span class="lgt">${logo(t,'')}<b>${esc(nick(t))}</b></span><span class="chip ${c}">${lab}</span><em>“${esc(q)}”</em><button data-lg="lobby" data-t="${esc(t)}" ${g.lob<1?'disabled':''}>Lobby</button></div>`; }).join('');
   return `<div class="lgs"><div class="hero card"><small>League meeting · ${G.year} · Vote ${idx} of ${tot}</small><h2>${esc(stepTitle(s,rp))}</h2><p class="mute">${esc(info.text)}</p></div>
     ${vs?`<div class="card"><b>The version you are proposing</b><div class="seg lgver">${vs.map(([k,l])=>`<button data-lg="ver" data-v="${k}" class="${(g.ver||'A')===k?'on':''}">${esc(l)}</button>`).join('')}</div></div>`:''}
-    <div class="card"><b>What it means</b><ul>${info.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="margin:10px 0 0">A rule needs <b>${need} of ${N}</b> votes to pass. Your vote counts as one.</p></div>
+    <div class="card">${g.s==='divs'?`<div class="lgswap" style="margin-bottom:10px"><div>${dvLogo('Brookside','lg')}<b>Brookside</b></div><span class="arr">·</span><div>${dvLogo('Brentwood','lg')}<b>Brentwood</b></div></div>`:''}<b>What it means</b><ul>${info.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mute" style="margin:10px 0 0">A rule needs <b>${need} of ${N}</b> votes to pass. Your vote counts as one.</p></div>
     <div class="card"><b>Where the other owners stand</b><p class="mute" style="margin:2px 0 8px">Not every owner will agree with you. You have <b>${g.lob}</b> ${g.lob===1?'chance':'chances'} left to lobby one before the vote. It usually helps, but it is no guarantee.</p><div class="lgpoll">${poll}</div></div>
     <div class="acts"><button class="pri" data-lg="vote" data-v="1">Vote yes</button><button data-lg="vote" data-v="0">Vote no</button></div></div>`;
 }
@@ -336,6 +336,6 @@ function applyRules(){
 /* division winners at the end of the regular season, and the standings line */
 globalThis.bwbDivTitles=()=>{ if(!R().divs) return; const st=standings(), won=[0,1].map(d=>st.find(t=>divOf(t)===d)).filter(Boolean);
   (lg().dw=lg().dw||{})[G.year]=won; won.forEach(t=>{ G.teams[t].forEach(n=>{ try{ bump(n,5); }catch(e){} }); wire(`The ${nick(t)} won the ${divName(t)} Division.`); if(t===G.me){ G.news.unshift(`${G.year}: you won the ${divName(t)} Division.`); try{ announce('Division champions',`The ${nick(t)} won the ${divName(t)} Division.`,'standings'); }catch(e){} } }); };
-globalThis.bwbDivLine=()=>{ if(!R().divs) return ''; const st=standings(); return `<p class="mute legend">Division leaders: ${[0,1].map(d=>{ const t=st.find(x=>divOf(x)===d); return t?`<b>${esc(divNames()[d])}</b> ${esc(nick(t))}`:''; }).filter(Boolean).join(' · ')}</p>`; };
+globalThis.bwbDivLine=()=>{ if(!R().divs) return ''; const st=standings(); return `<p class="mute legend">Division leaders: ${[0,1].map(d=>{ const t=st.find(x=>divOf(x)===d); return t?`${dvLogo(divNames()[d])}<b>${esc(divNames()[d])}</b> ${esc(nick(t))}`:''; }).filter(Boolean).join(' · ')}</p>`; };
 globalThis.bwbLeague={SWAPS,due,doSwap,renameTeam,leanP};
 })();
