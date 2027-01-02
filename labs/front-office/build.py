@@ -266,13 +266,10 @@ for _full, _loc, _nick, _png, _c in [('Downtown Dukes','Downtown','Dukes','logos
 dlogo = {'Brookside': thumb(os.path.join(here,'logos','division-brookside.png'), 200), 'Brentwood': thumb(os.path.join(here,'logos','division-brentwood.png'), 200)}
 import csv
 HAND = {r['Player'].strip(): (r['Bats'].strip().upper()[:1] or 'R', r['Throws'].strip().upper()[:1] or 'R') for r in csv.DictReader(open(os.path.join(here,'handedness.csv'), encoding='utf-8-sig'))}
-def _hand(n):   # anyone missing from the sheet gets a steady, name-seeded hand
-    if n in HAND: return HAND[n]
-    h = sum(ord(c) * (i + 7) for i, c in enumerate(n)) % 100
-    return ('L' if h < 10 else 'S' if h < 12 else 'R', 'L' if h < 10 else 'R')
-for _d in (players, old):
-    for _n, _p in _d.items(): _p['bt'], _p['th'] = _hand(_n)
-data = dict(dlogo=dlogo, hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, dv=dv, dvn=dvn, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
+for _d in (players, old):   # anyone not on the sheet is left blank, and the game gives them a steady seeded hand
+    for _n, _p in _d.items():
+        if _n in HAND: _p['bt'], _p['th'] = HAND[_n]
+data = dict(hand=HAND, dlogo=dlogo, hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, dv=dv, dvn=dvn, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
 out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
 open(os.path.join(here, 'index.html'), 'w').write(out)
 print(len(data['players']), 'players,', len(free), 'free agents,', len(out) // 1024, 'KB', {t: len(r) for t, r in teams.items()})

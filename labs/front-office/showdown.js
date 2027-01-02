@@ -142,7 +142,16 @@ function makeClub(year,team,taken){
     rerate(G.players[n],name,false); thin(G.players[n],name); return n; });
   G.teams[key]=roster; return key;
 }
+function sdParks(){
+  const names=[pick.at,pick.bt].map(t=>{ const m=franchise(t)||{}; return `${t} ${m.loc||''} ${m.nick||''}`; }), has=w=>names.some(n=>n.includes(w));
+  const list=['Downtown Metro','Brentwood Park','Silver Lake Park','Oakland Beach Park',...(has('Brookside')?['Brookside Field']:[]),...(has('Panther')?['The Claw']:[])];
+  if(!list.includes(pick.park)) pick.park='Downtown Metro';
+  return list;
+}
+/* would this win end the showdown? asked before the game has been counted */
+globalThis.sdClinch=w=>!!(inSD()&&S&&!live?.recorded&&S.w[w===S.a?'a':'b']+1>=need())&&(S.len>1?'SERIES CLINCHED!':'SHOWDOWN WINNER!');
 function startSeries(){
+  sdParks();
   if(!inSD()) saved=G;
   building=true; const s0=save; save=()=>{};
   try{
@@ -221,7 +230,7 @@ function setupHTML(){
     <h3>You</h3><div class="sdseg">${opts('side',[['a',`Manage the ${esc(pick.ay+' '+franchise(pick.at).nick)}`],['b',`Manage the ${esc(pick.by+' '+franchise(pick.bt).nick)}`],['none','Spectate']])}</div>
     <h3>Home-field advantage</h3><div class="sdseg">${opts('home',[['a',esc(pick.ay+' '+franchise(pick.at).nick)],['b',esc(pick.by+' '+franchise(pick.bt).nick)]])}</div>
     <p class="mute">That club bats last in games 1, 3, 5, 7 and 9.</p>
-    <h3>Field</h3><div class="sdseg sdfields">${opts('park',['Downtown Metro','Brentwood Park','Silver Lake Park'].map(v=>[v,v,mini(v)]))}</div>
+    <h3>Field</h3><div class="sdseg sdfields">${opts('park',sdParks().map(v=>[v,v,mini(v)]))}</div>
     <p class="mute">Ratings come from each player's numbers for that team in that season. Everyone shows up, and pitchers get up to 6 innings per three games, though low-stamina arms tire sooner. Extra innings have no limit.</p>
     <button class="sdgo" data-sd="start">Play ball ›</button></div>`;
 }
