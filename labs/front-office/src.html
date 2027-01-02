@@ -143,6 +143,7 @@ details.bx{border-top:1px solid var(--line,#ffffff22);padding:6px 0}details.bx>s
 .ph{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
 /* player cards */
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px}
+.pnew{margin:6px 0;font-size:12px}.pnew summary{cursor:pointer;font-weight:700}.pnew button{margin:2px 4px 2px 0}
 .mg{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}.mg .m{grid-template-columns:40px 1fr 24px!important;gap:6px;letter-spacing:.02em;font-size:12px}.mg .m.yo{grid-template-columns:40px 1fr 64px!important}.pc .acts{padding:6px 12px!important}.pc .acts label{display:flex;gap:6px;align-items:center;flex:1 1 150px;min-width:0}.pc .acts select{flex:1;min-width:0;font-size:12.5px}.mg .m span{font-size:12px}.why{font-size:12.5px;line-height:1.35;margin:2px 0 4px}
 .pc{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px #1018280f,0 4px 16px #10182808;display:flex;flex-direction:column}
 .pc .top{display:flex;gap:12px;align-items:center;padding:12px;background:color-mix(in srgb,var(--tm) 28%,var(--card))}
@@ -504,6 +505,8 @@ const divName=t=>{ let n; try{ n=(DATA.dvn||{})[G.year]; }catch(e){} return (n||
 const M=t=>{ const m=DATA.meta[t]; if(!m||!DATA.eras) return m; let y=0; try{ y=G?G.year:(typeof setupEra!=='undefined'&&+setupEra)||0; }catch(e){ try{ y=(typeof setupEra!=='undefined'&&+setupEra)||0; }catch(e2){} }
   const e=clubEra(t,y); if(!e||(e.nick===m.nick&&!e.logo)) return m;
   const k=t+'|'+e.from+'|'+e.nick; return _eraM[k]||(_eraM[k]={...m,nick:e.nick,loc:e.loc,...(e.logo?{logo:e.logo,c:e.c}:{})}); };
+/* confetti is the club's jersey colors with white: the Panthers are black, red and white */
+const confCols=t=>{ const m=M(t)||{}, c=m.cf||(m.c||['#1f6b45','#b4532a']).slice(0,2); return [c[0],c[1],'#ffffff']; };
 const logo=(t,c='logo')=>M(t).noLogo?'':`<img class="${c}" src="${IMG+M(t).logo}" alt="">`;
 const tname=t=>logo(t)+esc(t);
 const pl=n=>`<button class="link" data-a="player" data-p="${esc(n)}">${esc(n)}</button>`;
@@ -1941,8 +1944,12 @@ function runDraft(){
 /* what you can ask a player to work on over the winter */
 const FOCUS={pitch:'Learn to pitch',stf:'Stuff',ctl:'Control',sta:'Stamina',newp:'Develop new pitch',con:'Hit for contact',pow:'Hit for power',eye:'Improve eye',field:'Fielding'};
 const NEWP=['curveball','slider','changeup','screwball','riser','drop pitch','cutter'];
-const focusSelect=n=>{ const arm=!!P(n).arm, keys=Object.keys(FOCUS).filter(k=>k==='pitch'?!arm:['stf','ctl','sta','newp'].includes(k)?arm:true), cur=(G.focus||{})[n]===('pitch')&&arm?'stf':(G.focus||{})[n];
-  return `<select data-a="focus" data-p="${esc(n)}" aria-label="What ${esc(n)} works on"><option value="">No focus</option>${keys.map(k=>`<option value="${k}" ${cur===k?'selected':''}>${FOCUS[k]}</option>`).join('')}</select>`; };
+const focusSelect=n=>{ const arm=!!P(n).arm, busy=!!P(n).devNew, keys=Object.keys(FOCUS).filter(k=>k==='pitch'?!arm:k==='newp'?arm&&!(P(n).pitches||[]).length&&!P(n).pendPitch:['stf','ctl','sta'].includes(k)?arm:true), cur=(G.focus||{})[n]===('pitch')&&arm?'stf':(G.focus||{})[n];
+  return `<select data-a="focus" data-p="${esc(n)}" ${busy?'disabled title="Busy developing a new pitch for the whole season"':''} aria-label="What ${esc(n)} works on"><option value="">No focus</option>${busy?`<option value="newp" selected>Developing new pitch</option>`:''}${keys.filter(k=>!(busy&&k==='newp')).map(k=>`<option value="${k}" ${cur===k?'selected':''}>${FOCUS[k]}</option>`).join('')}</select>`; };
+/* the odds a pitcher develops a new pitch, and exactly what goes into them: a feel for the ball (Control) matters most, then Stuff, then how many years he has on his arm */
+function newpOdds(p){ const ctl=rat.ctl(p), stf=rat.stf(p), yrs=p.yrs||0, age=yrs<=3?12:yrs>=12?-12:0,
+    parts=[['Starting point',20],['Control '+ctl,Math.round(ctl*.3)],['Stuff '+stf,Math.round(stf*.1)],[age>0?'Young arm (3 years or fewer)':age<0?'Veteran arm (12 years or more)':'Mid-career arm',age]];
+  const raw=parts.reduce((a,x)=>a+x[1],0); return {pct:Math.max(8,Math.min(85,raw)),parts}; }
 /* a winter's work on one thing: it moves the real talent, so it lasts. Young players take to it faster, and the last few points come slowest */
 function train(p,k,nm0){
   const base=p.base||(p.base={b:{...p.b},p:{...p.p}}), now=k==='pitch'||k==='newp'?rat.pit(p):k==='field'?rat.fld(p):rat[k](p);
@@ -1950,11 +1957,13 @@ function train(p,k,nm0){
   const by_=(o,key,f)=>{ o[key]=+(o[key]*Math.pow(f,g)).toFixed(4); };
   if(k==='stf'||k==='ctl'){ for(const o of [p.p,base.p,...(p.po?[p.po]:[])]){ if(k==='stf'){ by_(o,'k',1.2); by_(o,'hr',.97); } else { by_(o,'bb',.89); by_(o,'h',.985); } } return; }
   if(k==='sta'){ p.st=+Math.min(12,p.st+.8*g).toFixed(2); return; }
-  if(k==='newp'){ const ok=rnd()<(p.yrs<=3?.7:p.yrs>=12?.45:.58);
-    if(ok){ const have=p.pitches||[], opts=NEWP.filter(x=>!have.includes(x)), nm=(opts.length?opts:NEWP)[rnd()*(opts.length||NEWP.length)|0];
-      for(const o of [p.p,base.p,...(p.po?[p.po]:[])]){ by_(o,'k',1.13); by_(o,'h',.96); by_(o,'hr',.95); by_(o,'bb',.985); }
-      p.pitches=[...have,nm]; try{ dlog(`${nm0||'A pitcher'} added a ${nm} over the winter.`); }catch(e){} }
-    else { for(const o of [p.p,base.p]) by_(o,'k',1.02); try{ dlog(`${nm0||'A pitcher'} could not get a feel for a new pitch this winter.`); }catch(e){} }
+  if(k==='newp'){
+    if(!p.devNew){ p.devNew=1; try{ dlog(`${nm0||'A pitcher'} starts working on a new pitch. It takes the whole season.`); }catch(e){} return; }   /* first winter: the work begins and runs all season */
+    delete p.devNew; if(G.focus) delete G.focus[nm0];
+    const ok=rnd()*100<newpOdds(p).pct;
+    if(ok){ for(const o of [p.p,base.p,...(p.po?[p.po]:[])]){ by_(o,'k',1.13); by_(o,'h',.96); by_(o,'hr',.95); by_(o,'bb',.985); }
+      p.pendPitch=1; try{ dlog(`${nm0||'A pitcher'} has a new pitch ready after a full season of work. Choose it on the roster.`); }catch(e){} }
+    else { for(const o of [p.p,base.p]) by_(o,'k',1.02); try{ dlog(`${nm0||'A pitcher'} never got a feel for a new pitch this season.`); }catch(e){} }
     return; }
   if(k==='field'){ p.f=+Math.min(.995,p.f+.012*g).toFixed(4); return; }
   if(k==='pitch'){ for(const o of [p.p,base.p,...(p.po?[p.po]:[])]){ by_(o,'k',1.09); by_(o,'bb',.92); by_(o,'h',.955); by_(o,'hr',.94); }
@@ -1992,6 +2001,7 @@ function develop(n){
   const L=DATA.lg,Q=DATA.plg;
   m(p.b,'bb',.5,L.bb); m(p.b,'k',-.8,L.k); m(p.b,'b1',.5,L.b1); m(p.b,'hr',1.2,L.hr);
   m(p.p,'k',.8,Q.k); m(p.p,'bb',-.6,Q.bb); m(p.p,'h',-.6,Q.h); m(p.p,'hr',-.8,Q.hr); p.yrs++; if(x) p.smp=(p.smp??0)+x.pa+x.outs;
+  if(p.pendPitch){ const have=pitchMix(n).map(x=>x[0]), opts=NEWP.filter(x=>!have.includes(x)); p.pitches=[...(p.pitches||[]),opts[rnd()*opts.length|0]||'curveball']; delete p.pendPitch; }   /* never chosen: he settles on one himself */
   if((G.focus||{})[n]&&G.teams[G.me].includes(n)) train(p,G.focus[n],n);
 }
 /* who a player is can change: big moments, a run of bad nerves, a season of frustration or confidence */
@@ -2037,6 +2047,7 @@ function unretire(){ const gone=G?.retired; if(!gone?.length) return false;
 function offseason(){
   const notes=[]; snapOvr(); G.year++; G.broke={};
   if(G.era) eraArrivals(notes);
+  Object.keys(G.teams).forEach(t=>{ const fresh=(M(t)?.jer||[]).some((h,i)=>i>0&&h.from===G.year); if(fresh) notes.push(t===G.me?`New ${G.year} jerseys are out for your club. Pick them on the game-day screen.`:`The ${nick(t)} unveiled new jerseys for ${G.year}.`); });   /* announced once the last postseason is over */
   if(G.opt?.gen) newFaces(notes);
   const was={}; Object.keys(G.teams).forEach(t=>G.teams[t].forEach(n=>was[n]=t));
   const mineWas=G.teams[G.me].map(n=>[n,ovr(n)]);
@@ -2993,13 +3004,13 @@ const fence=(a,b,h,{mesh='#1f2429',cap,post='#9aa1a8',fill='#0000'}={})=>{ const
   for(let i=0;i<=n*3;i++){ const q=at(i/(n*3)); o+=`<polyline points="${pts([[...q,0],[...q,h]])}" stroke="${mesh}" stroke-width=".45" fill="none" opacity=".55"/>`; }
   for(let i=0;i<=n;i++){ const q=at(i/n); o+=`<polyline points="${pts([[...q,0],[...q,h]])}" stroke="${post}" stroke-width="${(P3(...q)[2]*.9).toFixed(2)}" fill="none"/>`; }
   o+=`<polyline points="${pts([[...a,h],[...b,h]])}" stroke="${cap||post}" stroke-width="${cap?2.6:1.2}" fill="none"/>`; return o; };
-const figure=(shirt,pose,ph,lefty)=>{ const limb=(c,d,w)=>`<path class="${c}x" d="${d}" stroke="#d9a57e" stroke-width="${w}" fill="none" stroke-linecap="round"/>`, part=(c,d,w,off)=>`<g class="${c}"${off?' opacity="0"':''}>${limb(c,d,w)}</g>`;
+const figure=(shirt,pose,ph,lefty,jr)=>{ const limb=(c,d,w)=>`<path class="${c}x" d="${d}" stroke="#d9a57e" stroke-width="${w}" fill="none" stroke-linecap="round"/>`, part=(c,d,w,off)=>`<g class="${c}"${off?' opacity="0"':''}>${limb(c,d,w)}</g>`;
   const arms=off=>part('al','M-6 -29 L-10 -19',2.6,off)+part('ar','M6 -29 L10 -19',2.6,off);
   /* the player's own face where there is a photo of them, a drawn head where there is not */
   const R=pose==='bat'?8.6:12, cy=-31-R;   /* people farther from the camera get a bigger face, or it cannot be made out */
   const head=ph?`<circle cy="${cy}" r="${R}" fill="#d9a57e"/><image href="${IMG+ph}" x="${-R+.5}" y="${cy-R+.5}" width="${2*R-1}" height="${2*R-1}" preserveAspectRatio="xMidYMid slice" style="clip-path:circle(50%)"/><circle cy="${cy}" r="${R-.2}" fill="none" stroke="${shirt}" stroke-width="1.4"/>`
     :`<circle cy="-37" r="4.8" fill="#d9a57e"/><path d="M-5 -38 Q0 -45 5 -38 Z" fill="#1d2430"/>`;
-  return `<ellipse rx="9" ry="2.4" fill="#0004"/>${part('lg','M-3 -13 L-5 0',3)}${part('rg','M3 -13 L5 0',3)}<path d="M-5 -18 H5 L6 -11 H-6 Z" fill="#1d2430"/><path d="M-6 -31 Q0 -34 6 -31 L5 -17 H-5 Z" fill="${shirt}" stroke="#fff" stroke-width=".7"/>`
+  return `<ellipse rx="9" ry="2.4" fill="#0004"/>${part('lg','M-3 -13 L-5 0',3)}${part('rg','M3 -13 L5 0',3)}<path d="M-5 -18 H5 L6 -11 H-6 Z" fill="#1d2430"/><path d="M-6 -31 Q0 -34 6 -31 L5 -17 H-5 Z" fill="${shirt}" stroke="${jr?'none':'#fff'}" stroke-width=".7"/>${jr?`<use href="#${jr}"/>`:''}`
   +(pose==='bat'?head+arms(true)+`<g${lefty?' transform="scale(-1 1)"':''}><g class="sw">${limb('sw','M4 -28 L10 -31',2.6)}<path d="M10 -31 L2 -48" stroke="#f2cf3a" stroke-width="2.4" stroke-linecap="round"/></g></g>`:arms(false)+head); };
 const SPEC={
 'Brentwood Park':{sky:['#4f97e0','#cfe6fb'],grass:['#5f9a3e','#6dab47'],L:[-10,101],C:[210,-20],R:[430,101],clouds:[[120,34,1,.85],[300,22,.7,.7]],seed:7},
@@ -3223,7 +3234,7 @@ const onScreen=p=>plateOn()?LOOK.P3(...p):[p[0],p[1],1];
 const stand=([x,y])=>{ const [sx,sy,k]=onScreen([x,y]); return `translate(${sx},${sy})${plateOn()?` scale(${(k*.72).toFixed(3)})`:''}`; };
 const batSide=(bn,pn)=>{ const b=hand(bn).b; return b==='S'?(hand(pn).t==='L'?'R':'L'):b; };
 const batPt=side=>[HOME[0]+(side==='L'?26:-26),HOME[1]-4];
-const man=(id,n,pos,color,r,pose,side)=>plateOn()?`<g id="${id}" data-y="${pos[1]}" data-t="${hand(n).t}" data-b="${side||hand(n).b}" transform="${stand(pos)}"><title>${esc(n)}</title>${LOOK.figure(color,pose,undefined,side==='L')}</g>`:dot(id,n,pos,color,r);
+const man=(id,n,pos,color,r,pose,side,jr)=>plateOn()?`<g id="${id}" data-y="${pos[1]}" data-t="${hand(n).t}" data-b="${side||hand(n).b}" transform="${stand(pos)}"><title>${esc(n)}</title>${LOOK.figure(color,pose,undefined,side==='L',jr)}</g>`:dot(id,n,pos,color,r);
 const tag=(n,pos,line,color,dy,dyPlate)=>{ if(!plateOn()) return plate(n,pos,line,color,dy); const [x,y]=onScreen(pos); return `<g class="tg">${plate(n,[x,y],line,color,dyPlate)}</g>`; };
 /* the pitcher's circle and the foul arc in front of the plate */
 function ruleLines(flat){
@@ -3307,18 +3318,26 @@ function husky(flip){
   huskyAt=performance.now(); huskyFlip=!!flip; f.querySelector('.hk-wrap')?.remove();
   const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','hk-wrap'); g.innerHTML=huskySVG(plateOn()); f.insertBefore(g,f.querySelector('#shadow'));
 }
+/* a club's jersey for the season being played: the front and back art from its team page on the league site */
+const jerYear=()=>{ try{ return G?G.year:0; }catch(e){ return 0; } };
+/* what a club can wear: everything released by the season being played (a club's oldest jersey is always there to wear), never a jersey that has not come out yet */
+const jerAvail=t=>{ const j=M(t)?.jer||[], y=jerYear(); return j.filter((h,i)=>i===0||h.from<=y); };
+/* the club's regular jersey is its newest release; your own club wears whichever of its released jerseys you picked on game day */
+const jerOf=t=>{ const av=jerAvail(t); if(!av.length) return null; if(t===G?.me){ const k=(G.jer||{})[t], pick=av.find(h=>h.from===k); if(pick) return pick; } return av.at(-1); };
+const jerDefs=v=>{ if(!v||!plateOn()) return ''; const d=jerOf(v.def.t), o=jerOf(v.off.t), im=(id,src)=>src?`<image id="${id}" href="${src}" x="-9.5" y="-32.5" width="19" height="17" preserveAspectRatio="none"/>`:'';
+  return `<defs>${im('jfd',d?.f)}${im('jfo',o?.f)}</defs>`; };
 function field(v,x){
   const gx=x||(live&&live.x), park=parkOf(gx);
   const off=v&&M(v.off.t).c[0], def=v&&M(v.def.t).c[0];
-  const B=plateOn(), bside=v?batSide(v.bn,v.pn):'R', batAt=batPt(bside);
+  const jd=v&&jerOf(v.def.t)?'jfd':undefined, jf=v&&jerOf(v.off.t)?'jfo':undefined, jb=jf, B=plateOn(), bside=v?batSide(v.bn,v.pn):'R', batAt=batPt(bside);
   const men=()=>{ const list=[
-      ...v.def.of.map((n,i)=>({y:OFS[i][1],m:man('of'+i,n,OFS[i],def),t:tag(n,OFS[i],`${i?'RF':'LF'} · Field ${rat.fld(P(n))}`,def,18,2)})),
-      {y:MOUND[1],m:man('pit',v.pn,MOUND,def),t:tag(v.pn,MOUND,`IP ${ip(v.def.pbox[v.pn].outs)} · BB ${v.def.pbox[v.pn].pbb} · K ${v.def.pbox[v.pn].pk}`,def,-48,-68)},
-      ...v.g.b.map((n,i)=>n?{y:BASE[i][1],m:man('run'+i,n,BASE[i],off,13),t:''}:null).filter(Boolean),
-      {y:batAt[1],m:man('bat',v.bn,batAt,off,15,'bat',bside),t:tag(v.bn,B?batAt:[HOME[0]+(bside==='L'?82:-82),HOME[1]-4],`Con ${rat.con(P(v.bn))} · Pow ${rat.pow(P(v.bn))}`,off,-15,2)}];
+      ...v.def.of.map((n,i)=>({y:OFS[i][1],m:man('of'+i,n,OFS[i],def,undefined,undefined,undefined,jd),t:tag(n,OFS[i],`${i?'RF':'LF'} · Field ${rat.fld(P(n))}`,def,18,2)})),
+      {y:MOUND[1],m:man('pit',v.pn,MOUND,def,undefined,undefined,undefined,jd),t:tag(v.pn,MOUND,`IP ${ip(v.def.pbox[v.pn].outs)} · BB ${v.def.pbox[v.pn].pbb} · K ${v.def.pbox[v.pn].pk}`,def,-48,-68)},
+      ...v.g.b.map((n,i)=>n?{y:BASE[i][1],m:man('run'+i,n,BASE[i],off,13,undefined,undefined,jf),t:''}:null).filter(Boolean),
+      {y:batAt[1],m:man('bat',v.bn,batAt,off,15,'bat',bside,jb),t:tag(v.bn,B?batAt:[HOME[0]+(bside==='L'?82:-82),HOME[1]-4],`Con ${rat.con(P(v.bn))} · Pow ${rat.pow(P(v.bn))}`,off,-15,2)}];
     if(!B) return list.map(q=>q.m+q.t).join('');
     list.sort((p,q)=>p.y-q.y); return list.map(q=>q.m).join('')+`<g data-y="306">${LOOK.plateZone()}</g>`+list.map(q=>q.t).join(''); };
-  return `<svg class="field" viewBox="0 0 420 ${B?350:330}" role="img" aria-label="The field">
+  return `<svg class="field" viewBox="0 0 420 ${B?350:330}" role="img" aria-label="The field">${jerDefs(v)}
     ${B?LOOK.plateView(park)+ruleLines(false):backdrop(park)+PARKS[park]()+LOOK.finish(park)+ruleLines(true)+GEAR}
     ${park==='Oakland Beach Park'?oakBoard(v,B):''}${gx?wxLayer(gx,B):''}<g transform="translate(${B?6:0},${B?74:0})">${parkSign(park)}</g>
     ${park==='The Claw'?`<g class="hk-wrap">${huskySVG(B)}</g>`:''}${v?men():(B?LOOK.plateZone():'')+(x?'':mobHTML())}
@@ -3387,9 +3406,9 @@ const PT={fastball:{n:'Fastball',ms:1},sinker:{n:'Sinker',ms:1.04},cutter:{n:'Cu
 const PROF={power:{fastball:.40,slider:.20,curveball:.14,riser:.10,'drop pitch':.08,changeup:.08},contact:{fastball:.24,sinker:.30,cutter:.20,changeup:.20,curveball:.06}};
 const powerOf=n=>{ const k=(P(n)?.p||{}).k; return k==null?.43:Math.max(0,Math.min(1,(k-.10)/.20)); };   /* the pitchers in the game run from about a .10 to a .40 strikeout rate, with the middle near .18 */
 /* how many pitches he throws: one to three, by how good a pitcher he is */
-const nPitches=n=>{ const r=rat.pit(P(n)), base=r>=66?3:r>=48?2:1; return Math.min(3,base+((P(n)?.pitches||[]).length)); };
+const nPitches=n=>{ const r=rat.pit(P(n)), base=r>=66?3:r>=48?2:1; return Math.min(4,base+((P(n)?.pitches||[]).length)); };
 const pitchMix=n=>{ const s=powerOf(n), m={}; for(const t in PROF.power) m[t]=(m[t]||0)+PROF.power[t]*s; for(const t in PROF.contact) m[t]=(m[t]||0)+PROF.contact[t]*(1-s);
-  (P(n)?.pitches||[]).forEach(x=>{ if(PT[x]) m[x]=(m[x]||0)+.5; });   /* a pitch he learned in camp always makes his mix, and adds a slot */
+  (P(n)?.pitches||[]).forEach(x=>{ if(PT[x]) m[x]=(m[x]||0)+.25; });   /* a pitch he learned in camp always makes his mix, and adds a slot */
   const top=Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,nPitches(n)), tot=top.reduce((x,y)=>x+y[1],0);
   return top.map(([t,w])=>[t,w/tot]); };
 const pitchStyle=n=>{ const s=powerOf(n); return s>=.65?'Power pitcher':s<=.3?'Pitch to contact':'Balanced'; };
@@ -4438,7 +4457,7 @@ function momentItem(m){
       body:`<div class="awpop">${a.list.map(x=>`<div class="li${x.t===G.me?' mine':''}">${x.team?(x.t&&M(x.t)?logo(x.t,'logo slg'):''):(G.players[x.n]?face(P(x.n)):'')}<span class="nm"><small>${esc(x.label)}</small><b>${!x.team&&G.players[x.n]?pl(x.n):esc(x.n)}</b><small>${x.t&&M(x.t)?esc(M(x.t).nick)+' · ':''}${esc(x.line)}</small></span>${x.t===G.me?'<span class="tag">Yours</span>':''}</div>`).join('')}</div><p style="text-align:center"><button class="pri">Continue</button></p>`}; }
   if(m.type==='nono'){ const t=M(m.t), mine=m.t===G.me, big=m.perfect?'PERFECT GAME':'NO-HITTER';
     return {title:m.perfect?'Perfect game!':'No-hitter!',sub:`${nick(m.t)} against the ${nick(m.vs)}`,cls:mine?'cele champ':'cele',
-      body:`${mine||m.perfect?`<div class="confetti" aria-hidden="true">${Array.from({length:m.perfect?80:45},(_,i)=>`<i style="left:${(i*37)%100}%;background:${[t.c[0],t.c[1],'#ffd24a','#ffffff'][i%4]};animation-delay:${((i*53)%40)/10}s;animation-duration:${2.8+(i%7)*.35}s"></i>`).join('')}</div>`:''}<div class="mom">${logo(m.t,'momlogo')}<div class="shout">${big}</div><div class="crew">${m.arms.map(n=>`<span>${face(P(n))}<small>${esc(n)}</small></span>`).join('')}</div><p>${ip(m.ip)} innings · ${m.k} strikeouts · ${m.perfect?'nobody reached base':m.bb+(m.bb===1?' walk':' walks')+' · no hits'} · final ${m.score}</p><div class="row" style="justify-content:center"><button data-pop="${esc(m.col)}">Read Griffin’s column</button><button class="pri">Continue</button></div></div>`}; }
+      body:`${mine||m.perfect?`<div class="confetti" aria-hidden="true">${Array.from({length:m.perfect?80:45},(_,i)=>`<i style="left:${(i*37)%100}%;background:${confCols(m.t)[i%3]};animation-delay:${((i*53)%40)/10}s;animation-duration:${2.8+(i%7)*.35}s"></i>`).join('')}</div>`:''}<div class="mom">${logo(m.t,'momlogo')}<div class="shout">${big}</div><div class="crew">${m.arms.map(n=>`<span>${face(P(n))}<small>${esc(n)}</small></span>`).join('')}</div><p>${ip(m.ip)} innings · ${m.k} strikeouts · ${m.perfect?'nobody reached base':m.bb+(m.bb===1?' walk':' walks')+' · no hits'} · final ${m.score}</p><div class="row" style="justify-content:center"><button data-pop="${esc(m.col)}">Read Griffin’s column</button><button class="pri">Continue</button></div></div>`}; }
   if(m.type==='request') return {title:'Trade request',sub:m.n,cls:'sad',body:`<div class="mom">${face(P(m.n))}<div class="shout">WANTS OUT</div><p>${pl(m.n)} has asked to be traded before the deadline. Keep them past it and they will not take it well.</p><div class="row" style="justify-content:center"><button data-a="shopone" data-p="${esc(m.n)}">Shop them</button><button data-a="talkmenu" data-p="${esc(m.n)}">Talk</button><button class="pri">Later</button></div></div>`};
   if(m.type==='dlwarn') return {title:'Trade deadline: one week out',sub:`After week ${DLW()}`,body:`<div class="mom"><div class="shout">ONE WEEK LEFT</div><p>The trade deadline comes after week ${DLW()}. Check the other clubs’ trade blocks before then.</p><div class="row" style="justify-content:center"><button data-a="dlview" data-p="block">See the trade blocks</button><button class="pri">Continue</button></div></div>`};
   if(m.type==='dlday') return {title:'Trade deadline day',sub:`Week ${DLW()} is in the books`,cls:'cele',body:`<div class="mom"><div class="shout">DEADLINE DAY</div><p>This is your last chance to trade until the offseason. You are ${wl(G.me)}.</p><div class="row" style="justify-content:center"><button class="pri" data-a="dlgo">Go to the deadline</button></div></div>`};
@@ -4453,7 +4472,7 @@ function momentItem(m){
     out:[m.round==='BWB World Series'?'So close':'Eliminated','SEASON OVER',`The ${vs} take the ${esc(m.round||'')} ${score}, and the ${nm} are done for ${m.y}.`],
     champ:[`${m.y} BWB World Series Champions`,'CHAMPIONS',`The ${nm} beat the ${vs} ${score} to win the ${m.y} BWB World Series.${G.gmName?` Take a bow, ${esc(G.gmName)}.`:''}`]}[m.type];
   const happy=m.type!=='missed'&&m.type!=='out', champ=m.type==='champ';
-  const confetti=champ||m.type==='advance'?`<div class="confetti" aria-hidden="true">${Array.from({length:champ?90:30},(_,i)=>`<i style="left:${(i*37)%100}%;background:${[me.c[0],me.c[1],'#ffd24a','#ffffff'][i%4]};animation-delay:${((i*53)%40)/10}s;animation-duration:${2.8+(i%7)*.35}s"></i>`).join('')}</div>`:'';
+  const confetti=champ||m.type==='advance'?`<div class="confetti" aria-hidden="true">${Array.from({length:champ?90:30},(_,i)=>`<i style="left:${(i*37)%100}%;background:${confCols(G.me)[i%3]};animation-delay:${((i*53)%40)/10}s;animation-duration:${2.8+(i%7)*.35}s"></i>`).join('')}</div>`:'';
   const crew=champ?`<div class="crew">${[...G.teams[G.me]].sort(by(ovr)).map(n=>`<span>${face(P(n))}<small>${esc(n)}</small></span>`).join('')}</div>`:'';
   return {title,sub:champ?'The parade is this way':`${nm} · ${rec}${seed&&!m.opp?` · ${ordn(seed)} in the league`:''}`,cls:champ?'cele champ':happy?'cele':'sad',
     body:`${confetti}<div class="mom">${logo(G.me,'momlogo')}${champ?'<div class="trophy" aria-hidden="true">🏆</div>':''}<div class="shout">${big}</div><p>${text}</p>${crew}<button class="pri">${champ?'Celebrate':happy?'Let’s go':'Continue'}</button></div>`};
@@ -4772,12 +4791,14 @@ const screens={
       <h2 style="margin-top:14px">Outfield by starter</h2>${c.rot.map((p,i)=>{const o=autoOF(G.me,p); return `<div class="li"><span class="nm">${['Ace','No. 2','No. 3'][i]} ${esc(p)} pitching<small style="white-space:normal">Left: ${esc(o[0]||'—')} · Right: ${esc(o[1]||'—')}</small></span></div>`}).join('')}</div>`;
   },
   pregame(){
+    const jerseyCard=()=>{ const av=jerAvail(G.me); if(av.length<2) return ''; const cur=jerOf(G.me);
+      return `<div class="card"><h2>Jersey</h2><p class="mute">Your club picks which of its released jerseys to wear. Opponents always wear their regular one.</p><div class="row" style="flex-wrap:wrap;gap:8px">${av.map((h,i)=>`<button data-a="jersey" data-k="${h.from}" class="${h===cur?'on':''}" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px;min-width:84px" aria-label="${h.plain?'Plain jersey':h.from+' jersey'}${h===av.at(-1)?', regular':''}"><img src="${h.f}" alt="" width="64" height="64" style="object-fit:contain"><small>${h.plain?'Plain':h.from+' jersey'}${h===av.at(-1)?' · regular':''}</small></button>`).join('')}</div></div>`; };
     if(!pre) return screens.home();
     const c=G.cfg[G.me], no=pre.no%3, opp=pre.a===G.me?pre.h:pre.a, sheet=gameSheet(G.me,pre.no);
     const view=t=>{ const o=tab; tab=t; const h=screens.lineup(); tab=o; return h; };
     return `<div class="card"><h2>Game ${no+1} ${pre.a===G.me?'at':'vs'} ${esc(opp)}</h2>
       <p>Starter: <b>${esc(sheet.order[0])}</b> · ${sheet.lu.length} batting. Change anything below, then play ball.</p>
-      <div class="row"><button class="pri" data-a="playball">▶ Play ball</button><button data-a="precancel">Not yet</button></div>${gamedayPark(pre)}</div>
+      <div class="row"><button class="pri" data-a="playball">▶ Play ball</button><button data-a="precancel">Not yet</button></div>${gamedayPark(pre)}</div>${jerseyCard()}
       <div class="card"><h2>Pre-game team talk</h2><p class="mute">Optional. Favorites drift toward Complacent, underdogs and big games make nervous players Anxious, and players on a losing streak walk in Frustrated. You will see the room once the game starts and get one more talk in the game.</p>
         <div class="row talk">${Object.keys(TONES).map(k=>`<button data-a="pretone" data-p="${k}" class="${pre.tone===k?'on':''}" ${pre.tone&&pre.tone!==k?'disabled style="opacity:.4"':''} title="${esc(TONES[k][1])}">${TONES[k][0]}</button>`).join('')}</div>
         <p class="mute">${pre.tone?`You gave the “${TONES[pre.tone][0].toLowerCase()}” talk. It is said and cannot be taken back. Here is how the room took it:`:'No talk planned.'}</p>${pre.react?talkReact(pre):''}</div>
@@ -4798,11 +4819,18 @@ const screens={
     const meter=(l,v)=>`<div class="m">${l}<i><b style="width:${v}%"></b></i><span>${v}</span></div>`;
     const btn=(a,n,label,off,on)=>`<button data-a="${a}" data-p="${esc(n)}" ${off?'disabled':''} class="${on?'on':''}">${label}</button>`;
     const views=`<div class="row" style="margin:0 0 10px">${[['cards','Cards'],['rows','Compact rows']].map(([k,l])=>`<button data-a="rview" data-p="${k}" class="${(G.rview||'cards')===k?'on':''}">${l}</button>`).join('')}</div>`;
+    const ABB={fastball:'FB',sinker:'SI',cutter:'CT',curveball:'CB',slider:'SL',changeup:'CH',screwball:'SC',riser:'RS','drop pitch':'DP',knuckleball:'KN'};
+    const mixTxt=(n,abb)=>pitchMix(n).map(([t,w])=>abb?`${ABB[t]||t} ${Math.round(w*100)}`:`${PT[t]?.n||t} ${Math.round(w*100)}%`).join(abb?' · ':', ');
+    const pitchBox=n=>{ const p=P(n); if(!p.arm) return ''; const o=newpOdds(p), have=pitchMix(n).map(x=>x[0]);
+      const state=p.pendPitch?`<div class="pnew"><b>New pitch ready.</b> Choose what he adds: ${NEWP.filter(x=>!have.includes(x)).map(x=>`<button data-a="npick" data-p="${esc(n)}" data-k="${esc(x)}">${PT[x]?.n||x}</button>`).join(' ')}</div>`
+        :p.devNew?`<div class="pnew">Working on a new pitch all season. The result comes at the end of the year.</div>`
+        :(p.pitches||[]).length?'':`<details class="pnew"><summary>Develop new pitch: ${o.pct}% to succeed</summary><div class="mute">Takes the whole next season. If it works you choose the pitch. ${o.parts.map(([l,v])=>`${esc(l)} ${v>=0?'+':''}${v}`).join(' · ')} = ${o.pct}%. Control is the big one. A failed season still sharpens his stuff a little.</div></details>`;
+      return `<div class="why"><b>Pitch mix:</b> ${mixTxt(n)} <span class="mute">(${pitchStyle(n)})</span></div>${state}`; };
     const num=(p,k)=>{ const v=rat[k](p); return !p.arm&&['stf','ctl','sta'].includes(k)?`<span class="r" style="color:${v<40?'#f87171':'#facc15'}">${v}</span>`:chip(v); };
-    const rows=()=>`<div class="card rrows" style="overflow-x:auto"><style>.rrows td{padding-left:4px;padding-right:4px;white-space:nowrap}.rrows td:first-child,.rrows td:first-child *{max-width:none;overflow:visible;text-overflow:clip}.rrows table{width:max-content;min-width:100%;table-layout:auto}</style>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Stam','Field','Comm','Salary','Mood','Role','Work on',''],[...r].sort(by(ovr)).map(n=>{const p=P(n), no=!canChat(n);return tr([`<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:max-content">${who(n)}${role(n)?`<small class="mute">${role(n)}</small>`:''}</span>`,chip(rat.ovr(p)),...['con','pow','eye','stf','ctl','sta','fld'].map(k=>num(p,k)),commit(n),money(cost(p)),mood(n),`<select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''} ${noCore(n,k,G.role[n])}>${l}</option>`).join('')}</select>`,focusSelect(n),`<span style="white-space:nowrap">${btn('talkmenu',n,chatWord(n),no)} ${btn('shopone',n,'Shop',!tradeOpen())} ${btn('rel',n,freeCuts()?'Let go (free)':'Release',!freeCuts()&&(!signOpen()||r.length<=MIN))}</span>`])}))}</div>`;
+    const rows=()=>`<div class="card rrows" style="overflow-x:auto"><style>.rrows td{padding-left:4px;padding-right:4px;white-space:nowrap}.rrows td:first-child,.rrows td:first-child *{max-width:none;overflow:visible;text-overflow:clip}.rrows table{width:max-content;min-width:100%;table-layout:auto}</style>${table(['Player','OVR','Con','Pow','Eye','Stuff','Ctrl','Stam','Field','Pitch mix','Comm','Salary','Mood','Role','Work on',''],[...r].sort(by(ovr)).map(n=>{const p=P(n), no=!canChat(n);return tr([`<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:max-content">${who(n)}${role(n)?`<small class="mute">${role(n)}</small>`:''}</span>`,chip(rat.ovr(p)),...['con','pow','eye','stf','ctl','sta','fld'].map(k=>num(p,k)),p.arm?`<span title="${esc(mixTxt(n))}" style="white-space:nowrap">${esc(mixTxt(n,true))}${p.pendPitch?' <b>+ pick</b>':p.devNew?' <i>(developing)</i>':''}</span>`:'<span class="mute">—</span>',commit(n),money(cost(p)),mood(n),`<select data-a="role" data-p="${esc(n)}"><option value="">Not set</option>${Object.entries(ROLES).map(([k,[l]])=>`<option value="${k}" ${G.role[n]===k?'selected':''} ${noCore(n,k,G.role[n])}>${l}</option>`).join('')}</select>`,focusSelect(n),`<span style="white-space:nowrap">${btn('talkmenu',n,chatWord(n),no)} ${btn('shopone',n,'Shop',!tradeOpen())} ${btn('rel',n,freeCuts()?'Let go (free)':'Release',!freeCuts()&&(!signOpen()||r.length<=MIN))}</span>`])}))}</div>`;
     return `<div class="card"><h2>Roster · payroll ${money(payroll(G.me))} ${capOn()?`· floor ${money(FLOOR)} · cap ${money(CAP)} `:''}· ${G.talks} chats left this series</h2><div class="mute">Ratings are out of 100 (65 is league average). ${payroll(G.me)<FLOOR?`<b>You are under the floor. Sign players before next season.</b> `:''}<details style="display:inline"><summary style="display:inline;cursor:pointer">How this works</summary> Commitment comes from games played in past seasons; morale and your relationship nudge it, and it decides how often someone misses a series. <b>Work on</b> sets what a player practices over the winter; you see the results in the offseason report. <b>Chat</b> picks a topic, and how you answer moves their mood. Underpaid players sour. Salaries reset each offseason toward market value. One talk per player each series. A good relationship keeps players happy and patient. A captain softens bad stretches.</details></div></div>
     ${views}`+(G.rview==='rows'?rows():`<div class="players">${[...r].sort(by(ovr)).map(n=>{const p=P(n), x=G.stats[n], no=!canChat(n);return `<div class="pc"><div class="top">${face(p)}<div class="nm">${pl(n)}<small>${role(n)?`<b>${role(n)}</b> · `:''}${money(cost(p))} (market ${money(market(p))}) · ${mood(n)}</small></div><div class="ovr">${rat.ovr(p)}<small>OVR</small></div></div>
-      <div class="meters"><div>${tags(n)}${traitTags(n)}</div><div class="why"><span class="mute">${esc(p.why||'')}</span> · <b>Wants:</b> ${ROLEWORD[idealRole(n)]} · <i style="all:unset;font-style:italic">${esc(mind(n))}</i></div><div class="mg">${[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Stam','sta'],['Field','fld']].map(([l,k])=>meter(l,rat[k](p))).join('')}
+      <div class="meters"><div>${tags(n)}${traitTags(n)}</div>${pitchBox(n)}<div class="why"><span class="mute">${esc(p.why||'')}</span> · <b>Wants:</b> ${ROLEWORD[idealRole(n)]} · <i style="all:unset;font-style:italic">${esc(mind(n))}</i></div><div class="mg">${[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Stam','sta'],['Field','fld']].map(([l,k])=>meter(l,rat[k](p))).join('')}
       <div class="m">Comm<i><b style="width:${commit(n)}%"></b></i><span>${commit(n)}</span></div>
       <div class="m yo" style="grid-column:span 2">You<i><b style="width:${rel(n)}%;background:#d9a441"></b></i><span>${relWord(rel(n))}</span></div></div>
       <small class="mute">${x&&x.pa?`${avg(x.h,x.ab)} AVG · ${x.hr} HR · ${x.rbi} RBI`:'No at-bats yet'}${x&&x.outs?` · ${era(x).toFixed(2)} ERA`:''}${G.promise[n]?' · you promised playing time':''}</small></div>
@@ -5187,6 +5215,8 @@ document.addEventListener('click',e=>{
   if(a==='spec'||a==='simspec'){ const x=slateGames().find(x=>gkey(x)===p); if(!x||[x.a,x.h].includes(G.me)) return; return a==='spec'?startSpec(x):simSpec(x); }
   if(a==='sbstep'){ const d=[...new Set((G.boxes||[]).map(b=>b.wk))], k=d.indexOf(d.includes(sbDay)?sbDay:d.at(-1))+ +b.dataset.d; sbDay=d[Math.max(0,Math.min(d.length-1,k))]; return render(); }
   if(a==='offscope'){ offScope=p; return render(); }
+  if(a==='jersey'){ (G.jer=G.jer||{})[G.me]=+k; save(); return render(); }
+  if(a==='npick'){ const q=P(p); if(q&&q.pendPitch){ q.pitches=[...(q.pitches||[]),k]; delete q.pendPitch; save(); try{ dlog(`${p} added a ${k}.`); }catch(e){} } return render(); }
   if(a==='rview'){ G.rview=p; save(); return render(); }
   if(a==='pctm'){ pctMode=p; return render(); }
   if(a==='nsel'){ newsSel=p||null; return render(); }

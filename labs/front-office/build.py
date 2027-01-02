@@ -116,6 +116,20 @@ def thumb(path, px):
     o = io.BytesIO(); im.save(o, 'WEBP', quality=80)
     return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
 
+# team jerseys from the league site's team pages: front and back, background cut out, so the live field can put them on the players
+def tee(path, px=84):
+    from collections import deque
+    im = Image.open(os.path.join(root, path)).convert('RGBA'); W, H = im.size; pix = im.load()
+    near = lambda p: p[0] > 228 and p[1] > 228 and p[2] > 228
+    seen = set(); q = deque([(x, y) for x in (0, W - 1) for y in (0, H - 1)])
+    while q:
+        x, y = q.popleft()
+        if (x, y) in seen or not (0 <= x < W and 0 <= y < H) or not near(pix[x, y]): continue
+        seen.add((x, y)); pix[x, y] = (255, 255, 255, 0)
+        q.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)])
+    im = im.crop(im.getbbox()); im.thumbnail((px, px))
+    o = io.BytesIO(); im.save(o, 'WEBP', quality=78)
+    return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
 players = {n: player(n) for n in list(used) + free}
 for p in players.values(): p['ph'] = thumb(p['ph'] or P[p['n']].get('photo'), 128)
 for n, p in players.items():
@@ -269,6 +283,41 @@ HAND = {r['Player'].strip(): (r['Bats'].strip().upper()[:1] or 'R', r['Throws'].
 for _d in (players, old):   # anyone not on the sheet is left blank, and the game gives them a steady seeded hand
     for _n, _p in _d.items():
         if _n in HAND: _p['bt'], _p['th'] = HAND[_n]
+# every franchise's jerseys, as shown on its team page; a club with none of its own gets a plain tee in its colors with its logo on the chest
+def tee_from(im, px=84):
+    im = im.crop(im.getbbox()); im.thumbnail((px, px))
+    o = io.BytesIO(); im.save(o, 'WEBP', quality=78)
+    return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
+def default_tee(color, logo_uri):
+    from PIL import ImageFilter
+    ref = Image.open(os.path.join(root, D['teams']['Brookside Panthers']['jerseyHistory'][-1]['img'])).convert('RGBA'); W, H = ref.size; pix = ref.load()
+    from collections import deque
+    seen = set(); q = deque([(x, y) for x in (0, W - 1) for y in (0, H - 1)])
+    while q:
+        x, y = q.popleft()
+        if (x, y) in seen or not (0 <= x < W and 0 <= y < H) or not (pix[x, y][0] > 228 and pix[x, y][1] > 228 and pix[x, y][2] > 228): continue
+        seen.add((x, y)); pix[x, y] = (255, 255, 255, 0); q.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)])
+    mask = ref.split()[3]; rgb = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+    out = Image.new('RGBA', ref.size, rgb + (0,)); out.putalpha(mask)
+    edge = mask.filter(ImageFilter.MinFilter(7)); ring = Image.new('RGBA', ref.size, tuple(int(v * .62) for v in rgb) + (255,)); ring.putalpha(Image.composite(mask, Image.new('L', ref.size, 0), Image.eval(edge, lambda v: 255 - v)))
+    out = Image.alpha_composite(out, ring)
+    if logo_uri and logo_uri.startswith('data:'):
+        lg = Image.open(io.BytesIO(base64.b64decode(logo_uri.split(',', 1)[1]))).convert('RGBA'); lg.thumbnail((170, 170))
+        bb = mask.getbbox(); out.alpha_composite(lg, ((bb[0] + bb[2]) // 2 - lg.width // 2, bb[1] + int((bb[3] - bb[1]) * .2)))
+    return tee_from(out)
+for t in meta:
+    _jh = sorted([h for h in ((D['teams'].get(t) or {}).get('jerseyHistory') or []) if h.get('from') is not None and h.get('img')], key=lambda h: h['from'])
+    if _jh: meta[t]['jer'] = [dict(**{'from': h['from']}, f=tee(h['img'])) for h in _jh]
+    else: meta[t]['jer'] = [{'from': 0, 'f': default_tee(meta[t]['c'][0], meta[t].get('logo')), 'plain': 1}]
+# confetti colors: each club's jersey body and its main print color (white is always the third piece), matched to the jerseys by eye
+CONF = {'Brookside Panthers': ['#111111', '#d01218'], 'Brookside Kraken': ['#74b9ee', '#f05aa8'], 'Harris Kings': ['#e03a4c', '#9dc9f2'],
+        'Shelton Shock': ['#1f4fb8', '#0a1f5c'], 'Silver Lake Snapping Turtles': ['#0c6a50', '#7a4a25'], 'Brentwood Gladiators': ['#40236e', '#f2b91d'],
+        'Brentwood Braves': ['#1c2a5c', '#c8102e'], 'Brentwood Bananas': ['#fcb424', '#1a1a1a'], 'Beaver Brook Lavahogs': ['#9a9a9a', '#e8781c'],
+        'Downtown Titans': ['#9c243c', '#1a1a1a'], 'Glenwood Process': ['#1f3fb8', '#d81818'], 'Purchase Dragons': ['#151515', '#e2601a'],
+        'Purchase PawSox': ['#1a2a5c', '#c8102e'], 'Brentwood Aces': ['#1428d0', '#1a1a1a'], 'Brentwood Mustangs': ['#d8a878', '#c0142f'],
+        'Brookside Squirrels': ['#1f5a8a', '#6a3a1a'], 'Downtown Dukes': ['#300077', '#2fd0dc'], 'Connecticut Rams': ['#06244b', '#6aaae8']}
+for t in meta:
+    meta[t]['cf'] = CONF.get(t) or meta[t]['c'][:2]
 data = dict(hand=HAND, dlogo=dlogo, hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, dv=dv, dvn=dvn, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
 out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
 open(os.path.join(here, 'index.html'), 'w').write(out)
