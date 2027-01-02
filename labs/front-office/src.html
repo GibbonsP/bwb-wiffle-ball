@@ -391,7 +391,7 @@ const moodWord=v=>v>=85?'Thrilled':v>=65?'Happy':v>=45?'Okay':v>=30?'Unhappy':'W
 const mood=n=>{const v=Math.round(mor(n));return `<span class="mo ${v<45?'low':v<65?'mid2':''}">${moodWord(v)} ${v}</span>`};
 const bump=(n,d)=>{ G.morale[n]=clamp(mor(n)+d,0,100); if(d<=-5&&!rippling&&G.me&&G.teams&&(G.teams[G.me]||[]).includes(n)) ripple(n,d); return G.morale[n]; };
 const form=n=>G.form[n]||0;
-const tags=n=>(form(n)>.06?'<span class="tag hot">Hot</span>':form(n)<-.06?'<span class="tag cold">Cold</span>':'')+(G.out[n]?'<span class="tag bad">Out this series</span>':'')+(P(n).last<2024&&!G.stats?.[n]?`<span class="tag">Last played ${P(n).last}</span>`:'');
+const tags=n=>(form(n)>.06?'<span class="tag hot">Hot</span>':form(n)<-.06?'<span class="tag cold">Cold</span>':'')+(G.out[n]?'<span class="tag bad">Out this series</span>':'')+(P(n).last<2024&&P(n).last<G.year&&!G.stats?.[n]?`<span class="tag">Last played ${P(n).last}</span>`:'');
 const chip=v=>`<span class="r ${v>=78?'hi':v<=52?'lo':''}">${v}</span>`;
 const face=p=>p.ph?`<img class="h" src="${IMG+p.ph}" alt="" loading="lazy">`:`<span class="h">${esc(p.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
 /* a club wears the name, town and logo it had in the season being played */
@@ -619,6 +619,8 @@ function* gameSim(away,home,gameNo,x){
     return s.order.find(n=>ok(n)&&open_(n))||(g.inn>3||spent?eligible(s.t).find(n=>ok(n)&&open_(n)):undefined)||(spent?eligible(s.t).find(n=>ok(n)&&(G.sOuts[n]||0)<18):undefined); };
   /* pinch hitter: he takes the batting spot, and the fielding spot too if the man he replaced was in the outfield */
   const pinch=(s,inn,out)=>{ const k=s.lu.indexOf(out); if(k>=0&&s.emo&&!(inn in s.emo)) s.emo[inn]='composed'; if(k<0||out===s.p||s.lu.includes(inn)||s.subbed.includes(inn)) return; s.lu[k]=inn; s.subbed.push(out); s.of=s.of.map(x=>x===out?inn:x); g.log.push({t:`${M(s.t).nick} send ${inn} up to pinch hit for ${out}.`,c:''}); };
+  /* fielder swap: a lineup bat can take an outfield spot, or a bench player can come in for the man who was out there and take his batting spot */
+  const fsub=(s,inn,out)=>{ if(!s.of.includes(out)||s.of.includes(inn)||inn===s.p||s.subbed.includes(inn)||(G.out[inn]&&s.t===G.me)) return; if(!s.lu.includes(inn)){ const k=s.lu.indexOf(out); if(k<0) return; s.lu[k]=inn; s.subbed.push(out); } if(s.emo&&!(inn in s.emo)) s.emo[inn]='composed'; s.of=s.of.map(x=>x===out?inn:x); g.log.push({t:`${M(s.t).nick} put ${inn} in the outfield for ${out}.`,c:''}); };
   const swap=(s,n)=>{ if(s.emo&&!(n in s.emo)) s.emo[n]='composed'; if(!s.lu.includes(n)){ if(s.lu.length<sizeOf(s.t)) s.lu.push(n); else { const low=[...s.lu].sort((a,b)=>rat.bat(P(a))-rat.bat(P(b)))[0], k=s.lu.indexOf(low); if(low!==s.p) s.subbed.push(low); s.lu[k]=n; } } s.p=n; s.used.push(n); s.pbox[n]=blankP(); s.of=autoOF(s.t,n,s.subbed,s.lu); g.log.push({t:`${M(s.t).nick} bring in ${n} to pitch. ${s.of.join(' and ')} in the outfield.`,c:''}); };
   for(let inn=1;inn<40;inn++){
     for(let h=0;h<2;h++){
@@ -638,6 +640,7 @@ function* gameSim(away,home,gameNo,x){
         if((!call||call.sign)&&!(live&&def.t===G.me)&&inn>=3&&!g.b[0]&&(g.b[1]||g.b[2])&&Math.abs(off.r-def.r)<=1&&rat.bat(P(bn))>=80&&rat.bat(P(onDeck))<=rat.bat(P(bn))-15) call={ibb:true};
         if(call&&call.change){ swap(def,call.change); continue; }
         if(call&&call.pinch){ pinch(off,call.pinch.inn,call.pinch.out); continue; }
+        if(call&&call.fsub){ fsub(sides.find(x=>x.t===G.me)||def,call.fsub.inn,call.fsub.out); continue; }
         off.i++; const o0=pb.outs, was0=g.outs;
         const s=off.box[bn]||(off.box[bn]=blankB()); let res=call&&call.ibb?'ibb':atBat(bn,def.p,off,def,pb,h===1,inn>=3||!!G.po,call&&call.sign);
         const before=off.r, scored=[], was=[...g.b]; let txt='', rbi=true, dp=false, force=null; s.pa++;
@@ -1699,13 +1702,23 @@ function runDraft(){
 
 /* ================= offseason ================= */
 /* what you can ask a player to work on over the winter */
-const FOCUS={pitch:'Learn to pitch',con:'Hit for contact',pow:'Hit for power',eye:'Improve eye',field:'Fielding'};
-const focusSelect=n=>`<select data-a="focus" data-p="${esc(n)}" aria-label="What ${esc(n)} works on"><option value="">No focus</option>${Object.entries(FOCUS).map(([k,l])=>`<option value="${k}" ${(G.focus||{})[n]===k?'selected':''}>${k==='pitch'&&P(n).arm?'Pitching':l}</option>`).join('')}</select>`;
+const FOCUS={pitch:'Learn to pitch',stf:'Stuff',ctl:'Control',sta:'Stamina',newp:'Develop new pitch',con:'Hit for contact',pow:'Hit for power',eye:'Improve eye',field:'Fielding'};
+const NEWP=['curveball','slider','changeup','screwball','riser','drop pitch','cutter'];
+const focusSelect=n=>{ const arm=!!P(n).arm, keys=Object.keys(FOCUS).filter(k=>k==='pitch'?!arm:['stf','ctl','sta','newp'].includes(k)?arm:true), cur=(G.focus||{})[n]===('pitch')&&arm?'stf':(G.focus||{})[n];
+  return `<select data-a="focus" data-p="${esc(n)}" aria-label="What ${esc(n)} works on"><option value="">No focus</option>${keys.map(k=>`<option value="${k}" ${cur===k?'selected':''}>${FOCUS[k]}</option>`).join('')}</select>`; };
 /* a winter's work on one thing: it moves the real talent, so it lasts. Young players take to it faster, and the last few points come slowest */
-function train(p,k){
-  const base=p.base||(p.base={b:{...p.b},p:{...p.p}}), now=k==='pitch'?rat.pit(p):k==='field'?rat.fld(p):rat[k](p);
+function train(p,k,nm0){
+  const base=p.base||(p.base={b:{...p.b},p:{...p.p}}), now=k==='pitch'||k==='newp'?rat.pit(p):k==='field'?rat.fld(p):rat[k](p);
   const g=(p.yrs<=3?1.3:p.yrs>=12?.6:1)*(.6+rnd()*.8)*(now>=85?.3:now>=75?.65:1);
   const by_=(o,key,f)=>{ o[key]=+(o[key]*Math.pow(f,g)).toFixed(4); };
+  if(k==='stf'||k==='ctl'){ for(const o of [p.p,base.p,...(p.po?[p.po]:[])]){ if(k==='stf'){ by_(o,'k',1.2); by_(o,'hr',.97); } else { by_(o,'bb',.89); by_(o,'h',.985); } } return; }
+  if(k==='sta'){ p.st=+Math.min(12,p.st+.8*g).toFixed(2); return; }
+  if(k==='newp'){ const ok=rnd()<(p.yrs<=3?.7:p.yrs>=12?.45:.58);
+    if(ok){ const have=p.pitches||[], opts=NEWP.filter(x=>!have.includes(x)), nm=(opts.length?opts:NEWP)[rnd()*(opts.length||NEWP.length)|0];
+      for(const o of [p.p,base.p,...(p.po?[p.po]:[])]){ by_(o,'k',1.13); by_(o,'h',.96); by_(o,'hr',.95); by_(o,'bb',.985); }
+      p.pitches=[...have,nm]; try{ dlog(`${nm0||'A pitcher'} added a ${nm} over the winter.`); }catch(e){} }
+    else { for(const o of [p.p,base.p]) by_(o,'k',1.02); try{ dlog(`${nm0||'A pitcher'} could not get a feel for a new pitch this winter.`); }catch(e){} }
+    return; }
   if(k==='field'){ p.f=+Math.min(.995,p.f+.012*g).toFixed(4); return; }
   if(k==='pitch'){ for(const o of [p.p,base.p,...(p.po?[p.po]:[])]){ by_(o,'k',1.09); by_(o,'bb',.92); by_(o,'h',.955); by_(o,'hr',.94); }
     p.pv=2; if(p.po&&rat.pit(p)>=65){ delete p.po; p.arm=true; p.learned=1; } return; }
@@ -1716,7 +1729,7 @@ function train(p,k){
   if(k==='pow') p.nohr=0;
 }
 /* every player's ratings, to compare across a winter */
-const RATED=[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Field','fld']];
+const RATED=[['Con','con'],['Pow','pow'],['Eye','eye'],['Stuff','stf'],['Ctrl','ctl'],['Stam','sta'],['Field','fld']];
 const ratingSnap=()=>Object.fromEntries(Object.keys(G.players).map(n=>[n,{o:ovr(n),r:RATED.map(([,k])=>rat[k](P(n)))}]));
 function devReport(was){
   const row=n=>{ const a=was[n], p=P(n), moves=RATED.map(([l,k],i)=>[l,rat[k](p)-a.r[i]]).filter(x=>Math.abs(x[1])>=2).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,3); return [n,a.o,ovr(n),moves,(G.teams[G.me].includes(n)&&(G.focus||{})[n])||'']; };
@@ -1742,7 +1755,7 @@ function develop(n){
   const L=DATA.lg,Q=DATA.plg;
   m(p.b,'bb',.5,L.bb); m(p.b,'k',-.8,L.k); m(p.b,'b1',.5,L.b1); m(p.b,'hr',1.2,L.hr);
   m(p.p,'k',.8,Q.k); m(p.p,'bb',-.6,Q.bb); m(p.p,'h',-.6,Q.h); m(p.p,'hr',-.8,Q.hr); p.yrs++; if(x) p.smp=(p.smp??0)+x.pa+x.outs;
-  if((G.focus||{})[n]&&G.teams[G.me].includes(n)) train(p,G.focus[n]);
+  if((G.focus||{})[n]&&G.teams[G.me].includes(n)) train(p,G.focus[n],n);
 }
 /* who a player is can change: big moments, a run of bad nerves, a season of frustration or confidence */
 function evolveTraits(notes){ G.qx=G.qx||{}; G.clc=G.clc||{}; let said=0;
@@ -2907,11 +2920,11 @@ function playBall(){ const x=pre; if(!x) return; pre=null; live={x,talked:false}
   if(x.tone&&x.react&&!live.cur.done){ const v=live.cur.value; x.react.ch.forEach(c=>bump(c.n,c.up?1.5:-1.5)); v.g.log.push({t:`Team talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`,c:'hd'}); note=`Pre-game talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`; }
   tab='live'; render(); }
 let swSel={fr:null,yr:null,rep:null,mode:'roster'}, setupName='', setupDraft=false;
-let preLock=null, busy=false, watching=false, speed=1, pre=null, schedView='mine', phIn='', phOut='';
+let preLock=null, busy=false, watching=false, speed=1, pre=null, schedView='mine', phIn='', phOut='', fsIn='', fsOut='';
 function liveDo(mode){
   if(!live||live.cur.done) return;
   const s=live.cur.value, mark=s.g.inn+':'+s.g.half;
-  if(mode.change||mode.pinch) live.cur=live.it.next(mode);
+  if(mode.change||mode.pinch||mode.fsub) live.cur=live.it.next(mode);
   else if(mode.one||mode.ibb||mode.sign) return playOne(mode.one?undefined:mode);
   else while(!live.cur.done){ live.cur=live.it.next(); if(mode.half&&!live.cur.done&&live.cur.value.g.inn+':'+live.cur.value.g.half!==mark) break; if(mode.risp&&!live.cur.done&&(live.cur.value.g.ev?.res==='hr'||live.cur.value.g.b[1]||live.cur.value.g.b[2])) break; }
   render();
@@ -3292,7 +3305,7 @@ function profile(n){
   if(pTab==='pfld'){ const f=reg.concat(simRows(n)).filter(r=>r.tc), sum=k=>f.every(r=>r[k]!=null)?f.reduce((s,r)=>s+r[k],0):'—', tc=f.reduce((s,r)=>s+r.tc,0), e=f.reduce((s,r)=>s+r.e,0), pct=(c,x_)=>c?((c-x_)/c).toFixed(3).replace(/^0/,''):'—', v=x=>x??'—';
     return box('Fielding stats',f.length?table(['Season','Team','TC','PO','A','DP','E','FPCT'],f.map(r=>tr([r.y,esc(r.tm),r.tc,v(r.pu),v(r.a),v(r.dp),r.e,pct(r.tc,r.e)])).concat(tr(['<b>Career</b>','',tc,sum('pu'),sum('a'),sum('dp'),e,pct(tc,e)])))+(f.some(r=>r.pu==null)?'<p class="mute">The real BWB record books keep only chances and errors.</p>':''):'<p class="mute">Nothing on record.</p>'); }
   const tools=`<h3>At the plate</h3>${[['con','Contact'],['pow','Power'],['eye','Eye']].map(([k,l])=>bar(l,rat[k](p))).join('')}
-    <h3>On the mound</h3>${[['stf','Stuff'],['ctl','Control'],['sta','Stamina']].map(([k,l])=>mound(l,rat[k](p),p.arm)).join('')}${p.arm?'':'<p class="mute">Has barely pitched in BWB.</p>'}
+    <h3>On the mound</h3>${[['stf','Stuff'],['ctl','Control'],['sta','Stamina']].map(([k,l])=>mound(l,rat[k](p),p.arm)).join('')}${p.pitches&&p.pitches.length?`<p class="mute">Added pitches: ${p.pitches.join(', ')}.</p>`:''}${p.arm?'':'<p class="mute">Has barely pitched in BWB.</p>'}
     <h3>In the field</h3>${bar('Fielding',rat.fld(p))}`;
   if(pTab==='ratings') return `<div class="pgrid two">${box('Ratings',tools)}${box('Traits',traitTags(n)+facts([['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form],['Attendance',x.show]]))}</div>`;
   if(pTab==='phist'){ const ac=accolades(n), grp={}; ac.forEach(a=>(grp[a.l]=grp[a.l]||[]).push(a));
@@ -3913,6 +3926,9 @@ const screens={
       <select data-a="speed" aria-label="Animation speed">${[1,2,4].map(x=>`<option value="${x}" ${speed===x?'selected':''}>${x}× speed</option>`).join('')}</select>
       <button data-a="view">View: ${plateOn()?'Behind plate':'Top-down'}</button><label class="ap"><input type="checkbox" data-a="pitchmode" ${pitchMode?'checked':''}> Pitch by pitch</label><label class="ap"><input type="checkbox" data-a="autopause" ${autoPause?'checked':''}> Auto-pause in big spots</label>
       ${mineO&&subs.length?`<span class="ph"><select data-a="phin" aria-label="Pinch hitter"><option value="">Pinch hitter…</option>${subs.map(n=>`<option value="${esc(n)}" ${phIn===n?'selected':''}>${esc(n)} (bat ${rat.bat(P(n))})</option>`).join('')}</select> for <select data-a="phout" aria-label="Replace">${outs.map(n=>`<option value="${esc(n)}" ${phO===n?'selected':''}>${esc(n)}${n===v.bn?' (at bat)':''}</option>`).join('')}</select>${v.off.lu.includes(v.bn)&&v.bn===v.off.p?'<span class="mute">(the pitcher is at bat and has to stay in)</span>':''}<button data-a="pinch" ${busy||watching?'disabled':''}>Sub in</button></span>`:''}
+      ${(()=>{ if(done||live.spec) return ''; const ms=v.off.t===G.me?v.off:v.def.t===G.me?v.def:null; if(!ms||!(ms.of||[]).length) return ''; const fo=ms.of.filter(Boolean), fi=[...ms.lu.filter(n=>n!==ms.p&&!ms.of.includes(n)).map(n=>[n,'in lineup']),...eligible(G.me).filter(n=>!ms.lu.includes(n)&&!ms.subbed.includes(n)&&!G.out[n]&&n!==ms.p).map(n=>[n,'bench'])]; if(!fo.length||!fi.length) return '';
+        const fout=fo.includes(fsOut)?fsOut:fo[0];
+        return `<span class="ph"><select data-a="fsin" aria-label="Fielder coming in"><option value="">Sub a fielder…</option>${fi.map(([n,w])=>`<option value="${esc(n)}" ${fsIn===n?'selected':''}>${esc(n)} (field ${rat.fld(P(n))}${w==='bench'?' · bench':''})</option>`).join('')}</select> for <select data-a="fsout" aria-label="Fielder going out">${fo.map(n=>`<option value="${esc(n)}" ${fout===n?'selected':''}>${esc(n)} (field ${rat.fld(P(n))})</option>`).join('')}</select><button data-a="fsub" ${busy||watching?'disabled':''}>Sub in</button></span>`; })()}
       ${mineD?`${bench.length?`<select data-a="change" aria-label="Change pitcher"><option value="">Change pitcher…</option>${bench.map(n=>`<option value="${esc(n)}">${esc(n)} (${rat.pit(P(n))})</option>`).join('')}</select>`:''}`:''}`}</div></div>
       <div class="gm-side gm-home">${gmTeam(h,v,done,g)}${done?'':matchCards(v,g,pb)[1]}<div class="card gm-talk gm-pbp"><h3>Play by play</h3>${plays(g.log,true)}</div></div></div>
       ${done?'':emoPanel(v)}`;
@@ -4058,7 +4074,7 @@ const screens={
     const row=(face_,name,sub,award)=>`<div class="li">${face_}<span class="nm"><b>${esc(award)}</b><br>${name}<small>${sub}</small></span></div>`;
     let body;
     if(h) body=h.awards.map(a=>row(a.team?(a.t&&M(a.t)?logo(a.t,'logo slg'):''):(G.players[a.n]?face(P(a.n)):''),a.team&&!M(a.n)||!G.players[a.n]?esc(a.n):pl(a.n),`${a.t&&M(a.t)?esc(M(a.t).nick)+' · ':''}${esc(a.line)}${a.t===G.me?' · <span class="tag">Yours</span>':''}`,a.label)).join('');
-    else if(DATA.awards[y]) body=DATA.awards[y].map(a=>row('',esc(a.w),`${esc(a.t)}${a.n?' · '+esc(a.n):''}`,a.a)).join('');
+    else if(DATA.awards[y]&&+y<START()) body=DATA.awards[y].map(a=>row('',esc(a.w),`${esc(a.t)}${a.n?' · '+esc(a.n):''}`,a.a)).join('');
     else body='<p class="mute">Awards are handed out when the World Series ends.</p>';
     const asgH=asg?`<details class="asgd"><summary>${y} All-Stars${asg.score?` · ${(asg.names||ASG)[0]} ${asg.score[0]}, ${(asg.names||ASG)[1]} ${asg.score[1]}`:''}</summary><div class="cols">${asg.squads.map((sq,i)=>`<div><h3>${esc((asg.names||ASG)[i])}</h3>${sq.map(r=>`<div class="li">${face(P(r.n))}<span class="nm">${pl(r.n)}${r.t===G.me?' <span class="tag">Yours</span>':''}<small>${esc(r.role)} · ${esc(M(r.t).nick)} · ${esc(r.line)}</small></span></div>`).join('')}</div>`).join('')}</div></details>`:'';
     return `<div class="card"><h2>Awards<select data-a="awyear" aria-label="Season">${ys.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select></h2>${body}${asgH}</div>`;
@@ -4276,6 +4292,7 @@ document.addEventListener('click',e=>{
   if(a==='noop') return;
   if(a==='live') return startLive();
   if(a==='playball') return playBall();
+  if(a==='fsub'){ if(busy||!live||live.cur.done||!fsIn) return; const v=live.cur.value, ms=v.off.t===G.me?v.off:v.def, fo=ms.of.filter(Boolean), out=fo.includes(fsOut)?fsOut:fo[0]; liveDo({fsub:{inn:fsIn,out}}); fsIn=''; fsOut=''; return; }
   if(a==='pinch'){ if(busy||!live||live.cur.done||!phIn) return; const v=live.cur.value, os=v.off.lu.filter(n=>n!==v.off.p), out=os.includes(phOut)?phOut:(os.includes(v.bn)?v.bn:os[0]); liveDo({pinch:{inn:phIn,out}}); phIn=''; phOut=''; return; }
   if(a==='convo'){ const r=(G.req||[]).find(r=>r.n===p&&r.type===k); return showConvo(p,k,r); }
   if(a==='talkmenu') return talkMenu(p);
@@ -4380,6 +4397,8 @@ document.addEventListener('change',e=>{ const a=e.target.dataset.a, v=e.target.v
   if(a==='with'){ tradeWith=v; picks={give:new Set(),get:new Set()}; note=''; render(); }
   if(a==='change'&&v&&!busy) liveDo({change:v});
   if(a==='phin') phIn=v;
+  if(a==='fsin') fsIn=v;
+  if(a==='fsout') fsOut=v;
   if(a==='phout') phOut=v;
   if(a==='autopause'){ autoPause=e.target.checked; try{localStorage.setItem('fo_autopause',autoPause?'1':'0')}catch(x){} return; }
   if(a==='speed') speed=+v;
