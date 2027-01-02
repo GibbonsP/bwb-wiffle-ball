@@ -116,6 +116,24 @@ def thumb(path, px):
     o = io.BytesIO(); im.save(o, 'WEBP', quality=80)
     return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
 
+# team jerseys from the league site's team pages: front and back, background cut out, so the live field can put them on the players
+def tee(path, px=84):
+    from collections import deque
+    im = Image.open(os.path.join(root, path)).convert('RGBA'); W, H = im.size; pix = im.load()
+    near = lambda p: p[0] > 228 and p[1] > 228 and p[2] > 228
+    seen = set(); q = deque([(x, y) for x in (0, W - 1) for y in (0, H - 1)])
+    while q:
+        x, y = q.popleft()
+        if (x, y) in seen or not (0 <= x < W and 0 <= y < H) or not near(pix[x, y]): continue
+        seen.add((x, y)); pix[x, y] = (255, 255, 255, 0)
+        q.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)])
+    im = im.crop(im.getbbox()); im.thumbnail((px, px))
+    o = io.BytesIO(); im.save(o, 'WEBP', quality=78)
+    return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
+for t in meta:
+    _jh = [h for h in (D['teams'][t].get('jerseyHistory') or []) if h.get('from') is not None and h.get('img')]
+    if _jh: meta[t]['jer'] = [dict(**{'from': h['from'], 'to': h.get('to')}, f=tee(h['img'])) for h in _jh]
+
 players = {n: player(n) for n in list(used) + free}
 for p in players.values(): p['ph'] = thumb(p['ph'] or P[p['n']].get('photo'), 128)
 for n, p in players.items():

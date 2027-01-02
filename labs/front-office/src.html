@@ -2993,13 +2993,13 @@ const fence=(a,b,h,{mesh='#1f2429',cap,post='#9aa1a8',fill='#0000'}={})=>{ const
   for(let i=0;i<=n*3;i++){ const q=at(i/(n*3)); o+=`<polyline points="${pts([[...q,0],[...q,h]])}" stroke="${mesh}" stroke-width=".45" fill="none" opacity=".55"/>`; }
   for(let i=0;i<=n;i++){ const q=at(i/n); o+=`<polyline points="${pts([[...q,0],[...q,h]])}" stroke="${post}" stroke-width="${(P3(...q)[2]*.9).toFixed(2)}" fill="none"/>`; }
   o+=`<polyline points="${pts([[...a,h],[...b,h]])}" stroke="${cap||post}" stroke-width="${cap?2.6:1.2}" fill="none"/>`; return o; };
-const figure=(shirt,pose,ph,lefty)=>{ const limb=(c,d,w)=>`<path class="${c}x" d="${d}" stroke="#d9a57e" stroke-width="${w}" fill="none" stroke-linecap="round"/>`, part=(c,d,w,off)=>`<g class="${c}"${off?' opacity="0"':''}>${limb(c,d,w)}</g>`;
+const figure=(shirt,pose,ph,lefty,jr)=>{ const limb=(c,d,w)=>`<path class="${c}x" d="${d}" stroke="#d9a57e" stroke-width="${w}" fill="none" stroke-linecap="round"/>`, part=(c,d,w,off)=>`<g class="${c}"${off?' opacity="0"':''}>${limb(c,d,w)}</g>`;
   const arms=off=>part('al','M-6 -29 L-10 -19',2.6,off)+part('ar','M6 -29 L10 -19',2.6,off);
   /* the player's own face where there is a photo of them, a drawn head where there is not */
   const R=pose==='bat'?8.6:12, cy=-31-R;   /* people farther from the camera get a bigger face, or it cannot be made out */
   const head=ph?`<circle cy="${cy}" r="${R}" fill="#d9a57e"/><image href="${IMG+ph}" x="${-R+.5}" y="${cy-R+.5}" width="${2*R-1}" height="${2*R-1}" preserveAspectRatio="xMidYMid slice" style="clip-path:circle(50%)"/><circle cy="${cy}" r="${R-.2}" fill="none" stroke="${shirt}" stroke-width="1.4"/>`
     :`<circle cy="-37" r="4.8" fill="#d9a57e"/><path d="M-5 -38 Q0 -45 5 -38 Z" fill="#1d2430"/>`;
-  return `<ellipse rx="9" ry="2.4" fill="#0004"/>${part('lg','M-3 -13 L-5 0',3)}${part('rg','M3 -13 L5 0',3)}<path d="M-5 -18 H5 L6 -11 H-6 Z" fill="#1d2430"/><path d="M-6 -31 Q0 -34 6 -31 L5 -17 H-5 Z" fill="${shirt}" stroke="#fff" stroke-width=".7"/>`
+  return `<ellipse rx="9" ry="2.4" fill="#0004"/>${part('lg','M-3 -13 L-5 0',3)}${part('rg','M3 -13 L5 0',3)}<path d="M-5 -18 H5 L6 -11 H-6 Z" fill="#1d2430"/><path d="M-6 -31 Q0 -34 6 -31 L5 -17 H-5 Z" fill="${shirt}" stroke="${jr?'none':'#fff'}" stroke-width=".7"/>${jr?`<use href="#${jr}"/>`:''}`
   +(pose==='bat'?head+arms(true)+`<g${lefty?' transform="scale(-1 1)"':''}><g class="sw">${limb('sw','M4 -28 L10 -31',2.6)}<path d="M10 -31 L2 -48" stroke="#f2cf3a" stroke-width="2.4" stroke-linecap="round"/></g></g>`:arms(false)+head); };
 const SPEC={
 'Brentwood Park':{sky:['#4f97e0','#cfe6fb'],grass:['#5f9a3e','#6dab47'],L:[-10,101],C:[210,-20],R:[430,101],clouds:[[120,34,1,.85],[300,22,.7,.7]],seed:7},
@@ -3223,7 +3223,7 @@ const onScreen=p=>plateOn()?LOOK.P3(...p):[p[0],p[1],1];
 const stand=([x,y])=>{ const [sx,sy,k]=onScreen([x,y]); return `translate(${sx},${sy})${plateOn()?` scale(${(k*.72).toFixed(3)})`:''}`; };
 const batSide=(bn,pn)=>{ const b=hand(bn).b; return b==='S'?(hand(pn).t==='L'?'R':'L'):b; };
 const batPt=side=>[HOME[0]+(side==='L'?26:-26),HOME[1]-4];
-const man=(id,n,pos,color,r,pose,side)=>plateOn()?`<g id="${id}" data-y="${pos[1]}" data-t="${hand(n).t}" data-b="${side||hand(n).b}" transform="${stand(pos)}"><title>${esc(n)}</title>${LOOK.figure(color,pose,undefined,side==='L')}</g>`:dot(id,n,pos,color,r);
+const man=(id,n,pos,color,r,pose,side,jr)=>plateOn()?`<g id="${id}" data-y="${pos[1]}" data-t="${hand(n).t}" data-b="${side||hand(n).b}" transform="${stand(pos)}"><title>${esc(n)}</title>${LOOK.figure(color,pose,undefined,side==='L',jr)}</g>`:dot(id,n,pos,color,r);
 const tag=(n,pos,line,color,dy,dyPlate)=>{ if(!plateOn()) return plate(n,pos,line,color,dy); const [x,y]=onScreen(pos); return `<g class="tg">${plate(n,[x,y],line,color,dyPlate)}</g>`; };
 /* the pitcher's circle and the foul arc in front of the plate */
 function ruleLines(flat){
@@ -3307,18 +3307,22 @@ function husky(flip){
   huskyAt=performance.now(); huskyFlip=!!flip; f.querySelector('.hk-wrap')?.remove();
   const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','hk-wrap'); g.innerHTML=huskySVG(plateOn()); f.insertBefore(g,f.querySelector('#shadow'));
 }
+/* a club's jersey for the season being played: the front and back art from its team page on the league site */
+const jerOf=t=>{ const j=M(t)?.jer; if(!j) return null; let y=0; try{ y=G?G.year:0; }catch(e){} const hit=j.filter(h=>h.from<=y&&(h.to==null||y<=h.to)).pop(); return hit||(y>j.at(-1).to?j.at(-1):null); };
+const jerDefs=v=>{ if(!v||!plateOn()) return ''; const d=jerOf(v.def.t), o=jerOf(v.off.t), im=(id,src)=>src?`<image id="${id}" href="${src}" x="-9.5" y="-32.5" width="19" height="17" preserveAspectRatio="none"/>`:'';
+  return `<defs>${im('jfd',d?.f)}${im('jfo',o?.f)}</defs>`; };
 function field(v,x){
   const gx=x||(live&&live.x), park=parkOf(gx);
   const off=v&&M(v.off.t).c[0], def=v&&M(v.def.t).c[0];
-  const B=plateOn(), bside=v?batSide(v.bn,v.pn):'R', batAt=batPt(bside);
+  const jd=v&&jerOf(v.def.t)?'jfd':undefined, jf=v&&jerOf(v.off.t)?'jfo':undefined, jb=jf, B=plateOn(), bside=v?batSide(v.bn,v.pn):'R', batAt=batPt(bside);
   const men=()=>{ const list=[
-      ...v.def.of.map((n,i)=>({y:OFS[i][1],m:man('of'+i,n,OFS[i],def),t:tag(n,OFS[i],`${i?'RF':'LF'} · Field ${rat.fld(P(n))}`,def,18,2)})),
-      {y:MOUND[1],m:man('pit',v.pn,MOUND,def),t:tag(v.pn,MOUND,`IP ${ip(v.def.pbox[v.pn].outs)} · BB ${v.def.pbox[v.pn].pbb} · K ${v.def.pbox[v.pn].pk}`,def,-48,-68)},
-      ...v.g.b.map((n,i)=>n?{y:BASE[i][1],m:man('run'+i,n,BASE[i],off,13),t:''}:null).filter(Boolean),
-      {y:batAt[1],m:man('bat',v.bn,batAt,off,15,'bat',bside),t:tag(v.bn,B?batAt:[HOME[0]+(bside==='L'?82:-82),HOME[1]-4],`Con ${rat.con(P(v.bn))} · Pow ${rat.pow(P(v.bn))}`,off,-15,2)}];
+      ...v.def.of.map((n,i)=>({y:OFS[i][1],m:man('of'+i,n,OFS[i],def,undefined,undefined,undefined,jd),t:tag(n,OFS[i],`${i?'RF':'LF'} · Field ${rat.fld(P(n))}`,def,18,2)})),
+      {y:MOUND[1],m:man('pit',v.pn,MOUND,def,undefined,undefined,undefined,jd),t:tag(v.pn,MOUND,`IP ${ip(v.def.pbox[v.pn].outs)} · BB ${v.def.pbox[v.pn].pbb} · K ${v.def.pbox[v.pn].pk}`,def,-48,-68)},
+      ...v.g.b.map((n,i)=>n?{y:BASE[i][1],m:man('run'+i,n,BASE[i],off,13,undefined,undefined,jf),t:''}:null).filter(Boolean),
+      {y:batAt[1],m:man('bat',v.bn,batAt,off,15,'bat',bside,jb),t:tag(v.bn,B?batAt:[HOME[0]+(bside==='L'?82:-82),HOME[1]-4],`Con ${rat.con(P(v.bn))} · Pow ${rat.pow(P(v.bn))}`,off,-15,2)}];
     if(!B) return list.map(q=>q.m+q.t).join('');
     list.sort((p,q)=>p.y-q.y); return list.map(q=>q.m).join('')+`<g data-y="306">${LOOK.plateZone()}</g>`+list.map(q=>q.t).join(''); };
-  return `<svg class="field" viewBox="0 0 420 ${B?350:330}" role="img" aria-label="The field">
+  return `<svg class="field" viewBox="0 0 420 ${B?350:330}" role="img" aria-label="The field">${jerDefs(v)}
     ${B?LOOK.plateView(park)+ruleLines(false):backdrop(park)+PARKS[park]()+LOOK.finish(park)+ruleLines(true)+GEAR}
     ${park==='Oakland Beach Park'?oakBoard(v,B):''}${gx?wxLayer(gx,B):''}<g transform="translate(${B?6:0},${B?74:0})">${parkSign(park)}</g>
     ${park==='The Claw'?`<g class="hk-wrap">${huskySVG(B)}</g>`:''}${v?men():(B?LOOK.plateZone():'')+(x?'':mobHTML())}
