@@ -380,9 +380,15 @@ const POR=()=>{ try{ return (G&&G.lg&&G.lg.rules)||{}; }catch(e){ return {}; } }
 const POQ=()=>POR().post||4;
 /* games in a series (3 by default; 5 or 8 when the league votes for a longer season) and the weeks that makes */
 const SLN=()=>{ try{ return G.sl||3; }catch(e){ return 3; } };
-const WKN=()=>{ try{ return G.sched?Math.max(1,Math.round(G.sched.length/SLN())):5; }catch(e){ return 5; } };
+/* a week is one block of up to three games against one opponent: 3, or 3+2 for five, or 3+2+3 for eight */
+const WS=w=>{ try{ return G.wb?(G.wb[w]!==undefined?G.wb[w]:G.sched.length):w*SLN(); }catch(e){ return w*3; } };
+const WKN=()=>{ try{ return G.wb?G.wb.length-1:(G.sched?Math.max(1,Math.round(G.sched.length/SLN())):5); }catch(e){ return 5; } };
+const WOF=d=>{ d=d||0; if(!G.wb) return Math.floor(d/SLN()); let w=0; while(w<G.wb.length-1&&G.wb[w+1]<=d) w++; return w; };
+const DIW=d=>(d||0)-WS(WOF(d));
+const WL=w=>WS(w+1)-WS(w);
+const BLK=k=>{ const n=Math.max(1,Math.ceil(k/3)), a=Array(n).fill(3); let def=n*3-k, i=Math.floor(n/2); while(def>0){ a[i%n]--; def--; i++; } return a; };
 const LWK=()=>G.weeks[G.weeks.length-1];
-const ASBd=()=>SLN()*Math.round(WKN()*.6), DLd=()=>SLN()*Math.round(WKN()*.6);
+const ASBd=()=>WS(Math.round(WKN()*.6)), DLd=()=>WS(Math.round(WKN()*.6));
 const PLEN=r=>({wc:3,semi:3,fin:3,...(POR().len||{})})[r]||3;
 const NEED=()=>(G.po&&G.po.need)||2;
 const TOPHOME=(len,n)=>(({3:[1,0,1],5:[1,1,0,0,1],7:[1,1,0,0,1,0,1]})[len]||[1,0,1])[n];
@@ -676,7 +682,7 @@ function record(g,post){
   g.sides.forEach(s=>{ for(const n in s.pbox) G.sOuts[n]=(G.sOuts[n]||0)+s.pbox[n].outs-(s.pbox[n].xo||0);
     if(s.t===G.me){ G.games++; for(const n in s.box) if(s.box[n].pa) G.batted[n]=(G.batted[n]||0)+1; G.started[s.used[0]]=(G.started[s.used[0]]||0)+1; } });
   { const sr=post&&G.po.series.find(q=>q.slice(0,2).includes(win.t)&&q.slice(0,2).includes(lose.t));
-    (G.boxes=G.boxes||[]).push({wk:post?`${G.po.round}${sr?', game '+(sr[2]+sr[3]+1):''}`:`Week ${(G.day/SLN()|0)+1} · Game ${G.day%SLN()+1}`,sides:g.sides.map(q=>({t:q.t,r:q.r,h:q.h,e:q.e,line:q.line,box:q.box,pbox:q.pbox,fbox:q.fbox||{}})),log:g.log,win:g.win,lose:g.lose,save:g.save}); }
+    (G.boxes=G.boxes||[]).push({wk:post?`${G.po.round}${sr?', game '+(sr[2]+sr[3]+1):''}`:`Week ${WOF(G.day)+1} · Game ${DIW(G.day)+1}`,sides:g.sides.map(q=>({t:q.t,r:q.r,h:q.h,e:q.e,line:q.line,box:q.box,pbox:q.pbox,fbox:q.fbox||{}})),log:g.log,win:g.win,lose:g.lose,save:g.save}); }
   G.sw[win.t]=(G.sw[win.t]||0)+1;
   G.streak=G.streak||{}; G.prior={}; g.sides.forEach(q=>{ const p=G.streak[q.t]||0; G.prior[q.t]=p; G.streak[q.t]=q===win?(p>0?p+1:1):(p<0?p-1:-1); });
   if(!post){ G.rec[win.t].w++; G.rec[lose.t].l++; G.h2h[win.t+'|'+lose.t]=(G.h2h[win.t+'|'+lose.t]||0)+1;
@@ -716,7 +722,7 @@ function record(g,post){
     });
   });
   if(a.t===G.me||h.t===G.me){ if(!post) G.log.push(win.t===G.me);
-    const me=a.t===G.me?a:h, op=me===a?h:a; (G.res=G.res||[]).push({k:post?G.po.round:Math.floor(G.day/SLN()),rf:me.r,ra:op.r,opp:op.t,w:win===me});
+    const me=a.t===G.me?a:h, op=me===a?h:a; (G.res=G.res||[]).push({k:post?G.po.round:WOF(G.day),rf:me.r,ra:op.r,opp:op.t,w:win===me});
     G.last={post,log:g.log,sides:g.sides.map(s=>({t:s.t,r:s.r,h:s.h,e:s.e,line:s.line,box:s.box,pbox:s.pbox}))}; }
   return win.t;
 }
@@ -746,7 +752,7 @@ function honors(w,pairs){ const bs=(G.boxes||[]).filter(b=>typeof b.wk==='string
       for(const T of [per[k],all]){ const e=T[n]||(T[n]={n,t:sd.t,v:0,L:{}}); e.v+=v; for(const f in L) e.L[f]=(e.L[f]||0)+L[f]; } }); }); });
   const best=T=>Object.values(T).sort((a,b)=>b.v-a.v)[0], fin=e=>e&&{n:e.n,t:e.t,line:honorLine(e.L)};
   return {series:per.map(T=>fin(best(T))), week:fin(best(all))}; }
-function weekHonors(w){ const pairs=G.sched[w*SLN()], h=honors(w,pairs); (G.pos=G.pos||{})[w]=h; mailAwards(w,pairs,h);
+function weekHonors(w){ const pairs=G.sched[WS(w)], h=honors(w,pairs); (G.pos=G.pos||{})[w]=h; mailAwards(w,pairs,h);
   h.series.forEach(x=>{ if(x){ bump(x.n,2); } }); if(h.week){ bump(h.week.n,4); wire(`Player of the Week (Week ${w+1}): ${h.week.n}, ${nick(h.week.t)} (${h.week.line}).`);
     if(G.teams[G.me].includes(h.week.n)) G.news.unshift(`${G.year}: ${h.week.n} was named Player of the Week (Week ${w+1}).`); else { const m=h.series.find((x,i)=>x&&G.teams[G.me].includes(x.n)); if(m) G.news.unshift(`${G.year}: ${m.n} was Player of the Series in Week ${w+1}.`); } } }
 function mailAwards(w,pairs,h){ if(!h.week) return;
@@ -764,9 +770,11 @@ function roundRobin(ts){const a=ts.length%2?[...ts,null]:[...ts], out=[]; for(le
 function startSeason(pre){
   G.asg=null; G.awards=null; G.boxes=[]; G.cl={}; G.walk={}; G.wantOut={}; (G.req||[]).forEach(r=>{ if(G.teams[G.me].includes(r.n)){ bump(r.n,-8); addRel(r.n,-5); } }); G.req=[];
   const ts=Object.keys(G.teams); if(!pre){ fillRosters(); ts.filter(t=>t!==G.me).forEach(trimRoster); ts.filter(t=>t!==G.me).forEach(meetFloor); }
-  const SLv=POR().games||3; G.sl=SLv; G.sched=[]; roundRobin([...ts].sort(()=>rnd()-.5)).forEach(series=>{ for(let k=0;k<SLv;k++) G.sched.push(series.map(([a,h])=>k%2===1?[h,a]:[a,h])); });
+  const SLv=POR().games||3; G.sl=SLv; G.sched=[]; G.wb=[0];
+  { const R=roundRobin([...ts].sort(()=>rnd()-.5)), blocks=BLK(SLv), m=Math.ceil(R.length/2); let g0=0;
+    blocks.forEach((sz,j)=>{ for(let q=0;q<R.length;q++){ const series=R[(q+j*m)%R.length]; for(let k=0;k<sz;k++) G.sched.push(series.map(([a,h])=>(g0+k)%2===1?[h,a]:[a,h])); G.wb.push(G.sched.length); } g0+=sz; }); }
   const may=new Date(G.year,4,1); may.setDate(1+(6-may.getDay()+7)%7);   // first Saturday in May
-  { const W=G.sched.length/SLv, st=W>5?2:3; G.weeks=Array.from({length:W},(_,i)=>{const d=new Date(may); d.setDate(may.getDate()+7*(i*st+(rnd()*3|0))); return d.getTime();}); }
+  { const W=G.wb.length-1, st=W<=5?3:W<=10?2:1; G.weeks=Array.from({length:W},(_,i)=>{const d=new Date(may); d.setDate(may.getDate()+7*(i*st+(st>1?(rnd()*st|0):0))); return d.getTime();}); }
   G.soff=null; G.pos={}; G.streak={}; G.day=0; G.po=null; G.champ=null; G.last=null; G.stats={}; G.pst={}; G.rec={}; G.h2h={}; G.log=[]; G.gl={}; G.res=[]; G.offers=[]; G.sOuts={}; G.out={};
   G.promise={}; G.played={}; G.batted={}; G.started={}; G.games=0; G.sw={}; G.vow={};
   ts.forEach(t=>{G.rec[t]={w:0,l:0,rf:0,ra:0}; if(t!==G.me) autoSheet(t); else cleanSheet(t);});
@@ -780,8 +788,8 @@ const fmtDay=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numer
 /* a week is a seven-day block; its three series each fall on their own day */
 function sOff(w){ if(!G.soff) G.soff=[]; if(!G.soff[w]){ const d=[0,1,2,3,4,5,6].sort(()=>rnd()-.5).slice(0,4); G.soff[w]=d; } return G.soff[w]; }
 const sDate=(w,i)=>G.weeks[w]+(sOff(w)[i]||0)*864e5;
-const serIdx=(w,t)=>Math.max(0,((G.sched&&G.sched[w*SLN()])||[]).findIndex(g=>g.includes(t)));
-const weekOf=t=>G.po?fmtDay(LWK()+poWk()*6048e5):(w=>fmtDay(sDate(w,serIdx(w,t||G.me))))(Math.min(WKN()-1,Math.floor(G.day/SLN())));
+const serIdx=(w,t)=>Math.max(0,((G.sched&&G.sched[WS(w)])||[]).findIndex(g=>g.includes(t)));
+const weekOf=t=>G.po?fmtDay(LWK()+poWk()*6048e5):(w=>fmtDay(sDate(w,serIdx(w,t||G.me))))(Math.min(WKN()-1,WOF(G.day)));
 /* a broken promise costs morale and trust, whatever the promise was */
 function broke(n,why,m,r){ G.broke[n]=true; G.rel[n]=clamp(rel(n)-r,0,100); bump(n,-m); if(G.teams[G.me].includes(n)) grv(n,'promise',why,2); G.news.unshift(`${G.year}: you broke a promise to ${n}. ${why}`); }
 /* letting go of someone who was told they were wanted: they take it hard, and the others notice */
@@ -799,7 +807,7 @@ function newSeries(){ markDown();
   if(!G.po&&!G.offseason&&!G.draft&&G.day>0&&G.day<=DLd()) tidyLeague(false,1);
   G.sOuts={}; G.out={}; G.meeting=false; G.meetN=Math.max(0,(G.meetN||0)-.5);
   Object.keys(G.teams).forEach(t=>{ G.teams[t].forEach(n=>{ if(rnd()<missChance(n,t)){ G.out[n]=true; G.reason[n]=mor(n)<40&&rnd()<.6?pick1(['is fed up and stayed home','did not feel like showing up','is not in the mood to play for this club']):pickExcuse(n); } }); });
-  const away=G.teams[G.me].filter(n=>G.out[n]); if(away.length) G.news.unshift(`${G.year}, ${G.po?G.po.round:'week '+(Math.floor(G.day/SLN())+1)}: missing for you: ${away.map(n=>`${n} (${excuse(n)})`).join(', ')}.`);
+  const away=G.teams[G.me].filter(n=>G.out[n]); if(away.length) G.news.unshift(`${G.year}, ${G.po?G.po.round:'week '+(WOF(G.day)+1)}: missing for you: ${away.map(n=>`${n} (${excuse(n)})`).join(', ')}.`);
   absences(); try{ colAbsences(); }catch(e){} try{ columnWeek(); }catch(e){}
   G.offers=[]; if(!G.po&&G.day<DLd()&&G.day>0&&rnd()<.55) makeOffer();
   try{ syncInbox(); }catch(e){}
@@ -874,14 +882,14 @@ function startPlayoffs(){ const s=standings(), n=POQ(), ln=r=>PLEN(r), ser=(a,b)
   newSeries(); }
 function nextGames(){
   if(G.champ) return [];
-  if(!G.po) return G.sched[G.day].map(([a,h])=>({a,h,no:G.day%SLN()}));
+  if(!G.po) return G.sched[G.day].map(([a,h])=>({a,h,no:DIW(G.day)}));
   return G.po.series.filter(s=>s[2]<NEED()&&s[3]<NEED()).map(s=>{const n=s[2]+s[3], top=TOPHOME(G.po.len||3,n); return {a:top?s[1]:s[0],h:top?s[0]:s[1],no:n,s};});
 }
 function forfeit(loser,winner,post){
   if(!post){ G.rec[winner].w++; G.rec[loser].l++; G.h2h[winner+'|'+loser]=(G.h2h[winner+'|'+loser]||0)+1; }
   G.sw[winner]=(G.sw[winner]||0)+1; G.teams[loser].forEach(n=>bump(n,-2));
   wire(`The ${nick(loser)} forfeit to the ${nick(winner)}.`);
-  if(loser===G.me||winner===G.me){ if(!post) G.log.push(winner===G.me); (G.res=G.res||[]).push({k:post?G.po.round:Math.floor(G.day/SLN()),ff:true,opp:loser===G.me?winner:loser,w:winner===G.me}); G.news.unshift(`${G.year}: ${loser===G.me?'you':'the '+M(loser).nick} forfeited, with fewer than 2 players available.`); }
+  if(loser===G.me||winner===G.me){ if(!post) G.log.push(winner===G.me); (G.res=G.res||[]).push({k:post?G.po.round:WOF(G.day),ff:true,opp:loser===G.me?winner:loser,w:winner===G.me}); G.news.unshift(`${G.year}: ${loser===G.me?'you':'the '+M(loser).nick} forfeited, with fewer than 2 players available.`); }
 }
 function step(mine){           // one league day; `mine` is a finished live game for your club
   if(G.champ) return false;
@@ -891,7 +899,7 @@ function step(mine){           // one league day; `mine` is a finished live game
   nextGames().forEach(x=>{ let w; const out=[x.a,x.h].find(forfeits);
     if(out){ w=out===x.a?x.h:x.a; forfeit(out,w,post); } else { const g=mine&&[x.a,x.h].includes(G.me)?mine:(spec[x.a+'|'+x.h]||runSim(gameSim(x.a,x.h,x.no,x))); w=record(g,post); }
     if(x.s) x.s[w===x.s[0]?2:3]++; });
-  if(!G.po){ G.day++; checkClinch(); if(G.day%SLN()===0){ G.sched[G.day-1].forEach(([a,h])=>seriesStory(a,h)); weekHonors(G.day/SLN()-1); } if(G.day===G.sched.length){ wire(`Playoffs set: ${standings().slice(0,POQ()).map(nick).join(', ')}.`); startPlayoffs(); } else if(G.day%SLN()===0){ if(G.day===ASBd()) allStarGame(); newSeries(); } }
+  if(!G.po){ G.day++; checkClinch(); if(G.wb?G.wb.includes(G.day):G.day%SLN()===0){ G.sched[G.day-1].forEach(([a,h])=>seriesStory(a,h)); weekHonors(WOF(G.day)-1); } if(G.day===G.sched.length){ wire(`Playoffs set: ${standings().slice(0,POQ()).map(nick).join(', ')}.`); startPlayoffs(); } else if(DIW(G.day)===0){ if(G.day===ASBd()) allStarGame(); newSeries(); } }
   else if(G.po.series.every(s=>s[2]>=NEED()||s[3]>=NEED())){
     const w=G.po.series.map(s=>s[2]>=NEED()?s[0]:s[1]);
     G.po.series.forEach(s=>wire(`${G.po.round}: the ${nick(s[2]>=NEED()?s[0]:s[1])} eliminate the ${nick(s[2]>=NEED()?s[1]:s[0])}.`));
@@ -1075,7 +1083,7 @@ const TIERS=['Other','Influential','Highly influential','Team leader'];
 const GROUPS={old:['The Old Guard','Long-serving veterans who set the tone'],grind:['The Grinders','Competitors who live for October'],social:['The Social Club','Easygoing players who are close off the field'],fresh:['Fresh Faces','Younger players still finding their place']};
 const grpOf=n=>{ const p=P(n), pe=p.pers; return p.yrs>=6?'old':p.yrs<=2?'fresh':(pe==='competitor'||pe==='hungry'||pe==='winner'||p.clutch)?'grind':'social'; };
 const grpMates=(n,t)=>(G.teams[t||teamOf(n)]||[]).filter(x=>x!==n&&grpOf(x)===grpOf(n));
-function dlog(t){ G.dyn=G.dyn||[]; if(G.dyn[0]&&G.dyn[0].t===t) return; G.dyn.unshift({y:G.year,w:((G.day||0)/SLN()|0)+1,t}); G.dyn.length=Math.min(G.dyn.length,40); }
+function dlog(t){ G.dyn=G.dyn||[]; if(G.dyn[0]&&G.dyn[0].t===t) return; G.dyn.unshift({y:G.year,w:WOF(G.day)+1,t}); G.dyn.length=Math.min(G.dyn.length,40); }
 function ripple(n,d,why){ if(rippling) return; const t=teamOf(n); if(t!==G.me) return; const k=[.3,.55,.8,1][tierOf(n)]; if(k<.5&&d>-9) return;
   const qn=quirks(n); let m=1; if(qn.includes('gossip')) m*=1.4; if(qn.includes('humble')) m*=.6; if(qn.includes('cliquey')) m*=1.15; if(G.teams[t].some(x=>x!==n&&hasQ(x,'peacemaker'))) m*=.65; d*=m;
   rippling=true; try{ const mates=grpMates(n,t); mates.forEach(x=>bump(x,d*.4*k)); G.teams[t].filter(x=>x!==n&&!mates.includes(x)).forEach(x=>bump(x,d*.12*k));
@@ -1427,7 +1435,7 @@ function colAbsences(){ const post=!!G.po, ns=Object.keys(G.out||{}).filter(n=>G
   pushCol({key:'abs-'+(G.po?G.po.round:G.day),title:top.length===1?`${lastN(top[0])} is out this ${post?'round':'week'}: ${/New Jersey/.test(excuse(top[0]))?'New Jersey calls':'here is why'}`:`Who is missing this ${post?'round':'week'}, and why`,
     paras:[post?'A short series makes every absence count. Here is who is not showing up.':'Attendance report time.',...lines,gm_].filter(Boolean),names:top,kind:'absence',fx}); }
 function columnWeek(){
-  if(!G.rec||!Object.keys(G.rec).length) return; G.col=G.col||[]; const w=G.po?0:Math.floor(G.day/SLN());
+  if(!G.rec||!Object.keys(G.rec).length) return; G.col=G.col||[]; const w=G.po?0:WOF(G.day);
   if(G.po){ if(!G.col.some(a=>a.y===G.year&&a.key==='po-'+G.po.round)){ const ser=G.po.series.map(s=>`the ${nick(s[0])} and the ${nick(s[1])}`);
       pushCol({key:'po-'+G.po.round,title:`${G.po.round} preview`,paras:[`${G.po.round}: ${ser.join(', and ')}. ${pk(['Everything before this was practice, and some of you practiced badly.','This is where the pretenders get found out.'])}`,`My call: the ${nick(standings()[0])} ${pk(['win it, and anything less is a choke.','are the best team, and I still think somebody steals it from them.'])}`],names:[],kind:'team',fx:[]}); } return; }
   if(w<1) return; if(G.col.some(a=>a.y===G.year&&a.key==='pr'+w)) return;
@@ -1488,7 +1496,7 @@ function artTake(){
   for(const k of order){ let a=null; try{ a=TAKES[k](g); }catch(e){} if(a){ if(k==='pick') g.said.push('pick'); g.last=[k,...g.last].slice(0,3); return a; } }
   return null;
 }
-function pushCol(a){ G.col=G.col||[]; a.y=G.year; a.w=G.po?G.po.round:Math.floor((G.day||0)/SLN()); (a.fx||[]).forEach(f=>{ if(!G.teams[G.me].includes(f.n)) return; const q=personality(f.n); let d=f.d; if(d<0&&(q.contro>=12||q.temper<=7)) d-=1.5; if(d>0&&q.prof>=14) d*=.8; bump(f.n,d); if(d<=-2.5) dlog(`${f.n} read what ${COL} wrote about him and is not happy.`); });
+function pushCol(a){ G.col=G.col||[]; a.y=G.year; a.w=G.po?G.po.round:WOF(G.day); (a.fx||[]).forEach(f=>{ if(!G.teams[G.me].includes(f.n)) return; const q=personality(f.n); let d=f.d; if(d<0&&(q.contro>=12||q.temper<=7)) d-=1.5; if(d>0&&q.prof>=14) d*=.8; bump(f.n,d); if(d<=-2.5) dlog(`${f.n} read what ${COL} wrote about him and is not happy.`); });
   G.col.unshift(a); G.col.length=Math.min(G.col.length,60); }
 function colSeason(t,list){ const nm=nick(t), mine=t===G.me;
   const m=list&&list.find(a=>a.k==='MVP'), c=list&&list.find(a=>a.k==='CY'), pm=list&&list.find(a=>a.k==='PMVP');
@@ -2103,7 +2111,7 @@ function talk(n,kind){
   if(kind==='chat'){ r(6+rnd()*4|0); bump(n,1); note=`You and ${first} caught up. You are on better terms.`; }
   if(kind==='praise'){ const hot=form(n)>=0; r(hot?3:1); bump(n,hot?6:2); note=hot?`${first} appreciated that.`:`${first} knows the numbers have been rough.`; }
   if(kind==='challenge'){ if(has(n,'competitor')||rel(n)>=60||rnd()<.4){ G.form[n]=clamp(form(n)+.06,-.14,.14); bump(n,2); note=`${first} is fired up.`; } else { bump(n,-7); r(-5); note=`${first} did not take that well.`; } }
-  if(kind==='promise'){ G.promise[n]=(G.played[n]||0)+Math.min(2,G.po?2:SLN()-G.day%SLN()); bump(n,8); r(4); note=`You promised ${first} playing time: at least two of the next series' three games, batting or pitching.`; if(G.day%SLN()) note=note.replace("the next series'","this series'"); }
+  if(kind==='promise'){ G.promise[n]=(G.played[n]||0)+Math.min(2,G.po?2:WL(WOF(G.day))-DIW(G.day)); bump(n,8); r(4); note=`You promised ${first} playing time: at least two of the next series' three games, batting or pitching.`; if(DIW(G.day)) note=note.replace("the next series'","this series'"); }
   save(); render();
 }
 function appoint(n,slot){
@@ -2503,7 +2511,7 @@ function makeContractOffer(){
 
 /* ================= talking a no-show into coming ================= */
 const ASKS={ask:['Just ask',0],need:['“We need you”',.1],time:['Promise playing time',.25]};
-const gamesLeft=()=>G.po?2:SLN()-G.day%SLN();
+const gamesLeft=()=>G.po?2:WL(WOF(G.day))-DIW(G.day);
 function comeChance(n,how){
   let c=.08+commit(n)/250+(rel(n)-50)*.006+(mor(n)-65)*.003+ASKS[how][1];
   if(how==='need') c+=has(n,'competitor')||has(n,'team')?.15:rel(n)<40?-.15:0;
@@ -2688,7 +2696,7 @@ const parkOf=x=>{ if(!x) return 'Downtown Metro';
   if(!G||G.showdown) return HOME_PARK[x.s?x.s[0]:x.no===1?x.a:x.h]||'Downtown Metro';
   if(x.park) return x.park;
   if(!G.parkSeed){ G.parkSeed=1+Math.floor(rnd()*1e9); save(); }
-  let h=2166136261; for(const c of `${G.parkSeed}|${G.year}|${G.po?G.po.round:Math.floor(G.day/SLN())}|${[x.a,x.h].sort()}`) h=Math.imul(h^c.charCodeAt(0),16777619);
+  let h=2166136261; for(const c of `${G.parkSeed}|${G.year}|${G.po?G.po.round:WOF(G.day)}|${[x.a,x.h].sort()}`) h=Math.imul(h^c.charCodeAt(0),16777619);
   h^=h>>>15; h=Math.imul(h,2246822519); h^=h>>>13;
   return x.park=Object.keys(PARK_PF)[(h>>>0)%3]; };
 const plate=(n,[x,y],line,color,dy=18)=>`<g transform="translate(${x},${y+dy}) scale(.85)"><rect x="-49" y="0" width="98" height="27" rx="4" fill="#111214" opacity=".86"/><rect x="-49" y="0" width="98" height="3" fill="${color}"/><text y="13.5" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${esc(last(n))}</text><text y="23.5" text-anchor="middle" font-size="9" fill="#cfd3da">${line}</text></g>`;
@@ -3019,14 +3027,14 @@ function slateRows(){
       :`<button data-a="spec" data-p="${esc(k)}">▶ Watch</button><button data-a="simspec" data-p="${esc(k)}">Sim to see result</button>`;
     return `<div class="li">${logo(x.a,'slg')}<span class="nm">${esc(nick(x.a))} at ${esc(nick(x.h))}<small>${rec(x.a)} · ${rec(x.h)}${esc(ser)}</small></span><span class="row" style="gap:6px;flex-wrap:wrap">${tail}</span></div>${g?`<details class="bx"><summary>Box score</summary>${boxHTML({sides:g.sides,log:g.log,win:g.win,lose:g.lose,save:g.save})}</details>`:''}`; }).join('');
 }
-const slateTitle=()=>G.champ?'':G.po?G.po.round:`Week ${Math.floor(G.day/SLN())+1}, game ${G.day%SLN()+1}`;
+const slateTitle=()=>G.champ?'':G.po?G.po.round:`Week ${WOF(G.day)+1}, game ${DIW(G.day)+1}`;
 const slateCard=()=>{ if(G.champ||G.offseason||!G.sched) return ''; const r=slateRows(); return r?`<div class="card"><h2>Around the league · ${esc(slateTitle())}</h2>${r}</div>`:''; };
 /* the season's format, from the rules the league has passed: it follows the schedule season to season */
 function formatCard(){ const r=POR(), n=Object.keys(G.teams).length, k=r.games||3, q=r.post||4, L={wc:3,semi:3,fin:3,...(r.len||{})};
   const li=x=>`<li>${x}</li>`, yr=G.offseason?G.year:G.year;
   const po=q===4?'The top 4 clubs qualify, and play semifinals, then the World Series.':q===5?'5 clubs qualify. The top three seeds get a bye, and 4 plays 5 in a Wild Card round.':'6 clubs qualify. The top two seeds get a bye, 3 plays 6 and 4 plays 5 in a Wild Card round.';
   return `<div class="card"><h2>${yr} season format</h2><ul>${[
-    li(`<b>Regular season:</b> ${k} games against each of the other ${n-1} clubs, ${(n-1)*k} games over ${n-1} weeks.`),
+    li(`<b>Regular season:</b> ${k} games against each of the other ${n-1} clubs, ${(n-1)*k} games, played in series of ${BLK(k).join(', ')} over ${(n-1)*BLK(k).length} weeks.`),
     li(`<b>Postseason:</b> ${po}`),
     li(`<b>Series:</b> ${q>4?`Wild Card best of ${L.wc}, `:''}semifinals best of ${L.semi}, World Series best of ${L.fin}.`),
     li(`<b>Seeding:</b> ${q>4&&r.seed==='reseed'?'The bracket is reseeded after every round.':'A fixed bracket.'} <b>Home field:</b> ${r.home==='seed'?'the higher seed hosts every round.':r.home==='h2h'?'the better head-to-head record hosts every round.':'the higher seed hosts until the World Series, then the better head-to-head record.'}`),
@@ -3034,11 +3042,11 @@ function formatCard(){ const r=POR(), n=Object.keys(G.teams).length, k=r.games||
 function leagueSchedule(){
   const res=(wk,a,h)=>{ const b=(G.boxes||[]).find(b=>b.wk===wk&&b.sides[0].t===a&&b.sides[1].t===h); return b?`<b>${b.sides[0].r}-${b.sides[1].r}</b>`:'<span class="mute">—</span>'; };
   const po=G.po?`<div class="card"><h2>${esc(G.po.round)}</h2>${G.po.series.map(q=>{ const done=q[2]>=NEED()||q[3]>=NEED(); return `<div class="li">${logo(q[0],'slg')}<span class="nm">${esc(nick(q[0]))} (${q[2]}) vs ${esc(nick(q[1]))} (${q[3]})<small>${done?esc(nick(q[2]>=NEED()?q[0]:q[1]))+' advance':'Best of '+(G.po.len||3)+' · game '+(q[2]+q[3]+1)+' next'}</small></span></div>`; }).join('')}</div>`:'';
-  const weeks=Array.from({length:WKN()},(_,i)=>i).filter(w=>G.sched&&G.sched[w*SLN()]).map(w=>{ const cur=!G.po&&Math.floor(G.day/SLN())===w;
-    const hon=(G.pos||{})[w]; const sers=G.sched[w*SLN()].map(([a,h],si)=>{ const games=Array.from({length:SLN()},(_,k)=>k).map(k=>{ const [x,y]=G.sched[w*SLN()+k].find(p=>p.includes(a)); return res(`Week ${w+1} · Game ${k+1}`,x,y); });
+  const weeks=Array.from({length:WKN()},(_,i)=>i).filter(w=>G.sched&&G.sched[WS(w)]).map(w=>{ const cur=!G.po&&WOF(G.day)===w;
+    const hon=(G.pos||{})[w]; const sers=G.sched[WS(w)].map(([a,h],si)=>{ const games=Array.from({length:WL(w)},(_,k)=>k).map(k=>{ const [x,y]=G.sched[WS(w)+k].find(p=>p.includes(a)); return res(`Week ${w+1} · Game ${k+1}`,x,y); });
       const pos=hon&&hon.series[si]; return `<tr>${tr([tname(a)+' at '+tname(h)+`<br><small>${fmtDay(sDate(w,si))}</small>`,...games,pos?`${pl(pos.n)}<br><small>${esc(nick(pos.t))} · ${esc(pos.line)}</small>`:'<span class="mute">—</span>'],(a===G.me||h===G.me)?'me':'').replace(/^<tr[^>]*>|<\/tr>$/g,'')}</tr>`; });
-    return `<details class="bx" ${cur?'open':''}><summary><b>Week ${w+1}</b> · ${fmtDay(G.weeks[w])}–${fmtDay(G.weeks[w]+6*864e5)}${cur?' · this week':''}</summary><table><thead><tr><th>Series</th>${Array.from({length:SLN()},(_,k)=>`<th>G${k+1}</th>`).join('')}<th>Player of the series</th></tr></thead><tbody>${sers.join('')}</tbody></table>${hon&&hon.week?`<p><b>Player of the week:</b> ${pl(hon.week.n)} · ${esc(nick(hon.week.t))} · ${esc(hon.week.line)}</p>`:''}</details>`; }).join('');
-  return `${formatCard()}<div class="home">${leaguePanel()}${calendar(true)}</div>${slateCard()}${po}<div class="card"><h2>${G.offseason?G.year-1:G.year} league schedule</h2><p class="mute">${SLN()>1?`Games ${Array.from({length:SLN()},(_,k)=>k+1).filter(k=>k%2===0).join(', ')} of each series are played at the other club. `:''}Scores appear as games are played.${G.offseason?` This is last season's schedule. The ${G.year} schedule is built when the season opens.`:''}</p>${weeks}</div>${boxCard(0)}`;
+    return `<details class="bx" ${cur?'open':''}><summary><b>Week ${w+1}</b> · ${fmtDay(G.weeks[w])}–${fmtDay(G.weeks[w]+6*864e5)}${cur?' · this week':''}</summary><table><thead><tr><th>Series</th>${Array.from({length:WL(w)},(_,k)=>`<th>G${k+1}</th>`).join('')}<th>Player of the series</th></tr></thead><tbody>${sers.join('')}</tbody></table>${hon&&hon.week?`<p><b>Player of the week:</b> ${pl(hon.week.n)} · ${esc(nick(hon.week.t))} · ${esc(hon.week.line)}</p>`:''}</details>`; }).join('');
+  return `${formatCard()}<div class="home">${leaguePanel()}${calendar(true)}</div>${slateCard()}${po}<div class="card"><h2>${G.offseason?G.year-1:G.year} league schedule</h2><p class="mute">Home and away alternate from game to game against each opponent. Scores appear as games are played.${G.offseason?` This is last season's schedule. The ${G.year} schedule is built when the season opens.`:''}</p>${weeks}</div>${boxCard(0)}`;
 }
 function boxHTML(b){
   const bt=['Batter','AB','R','H',...(b.full?['2B','3B']:[]),'HR','RBI','BB','K'], pt=['Pitcher','IP','H','R','ER',...(b.full?['HR']:[]),'BB','K'];
@@ -3063,7 +3071,7 @@ function myScheduleCard(){
   const head=(wk,date,a,h,tail)=>{ const home=h===G.me, o=home?a:h; return `<span class="sc-when">${esc(wk)}<small>${date}</small></span>${logo(o,'slg')}<span class="nm">${home?'vs':'at'} ${esc(nick(o))}</span>${tail}`; };
   const played=(wk,date,b)=>{ const [a,h]=b.sides, me=a.t===G.me?a:h, op=me===a?h:a, won=me.r>op.r;
     return `<details class="bx sch"><summary>${head(wk,date,a.t,h.t,`<b class="${won?'up':'dn'}">${won?'W':'L'} ${me.r}-${op.r}</b><span class="sc-go">Box score</span>`)}</summary>${boxHTML(b)}</details>`; };
-  const rows=G.sched.map((day,i)=>{ const g=day.find(p=>p.includes(G.me)); if(!g) return ''; const w=i/SLN()|0, wk=`Week ${w+1} · Game ${i%SLN()+1}`, date=fmtDay(sDate(w,G.sched[w*SLN()].findIndex(p=>p.includes(G.me))));
+  const rows=G.sched.map((day,i)=>{ const g=day.find(p=>p.includes(G.me)); if(!g) return ''; const w=WOF(i), wk=`Week ${w+1} · Game ${DIW(i)+1}`, date=fmtDay(sDate(w,G.sched[WS(w)].findIndex(p=>p.includes(G.me))));
     const b=mine.find(b=>b.wk===wk); if(b) return played(wk,date,b);
     return `<div class="sch row-only${!G.po&&i===G.day?' next':''}">${head(wk,date,g[0],g[1],i<G.day?'<b class="mute">Forfeit</b><span class="sc-go"></span>':`<span class="mute">${!G.po&&i===G.day?'Up next':''}</span><span class="sc-go"></span>`)}</div>`; }).join('');
   const post=mine.filter(b=>!/^Week /.test(b.wk)).map(b=>played(b.wk,'Postseason',b)).join('');
@@ -3072,7 +3080,7 @@ function myScheduleCard(){
 /* this week's series, or this round's: who plays whom, where, and how it stands */
 function weekMatchups(){
   if(G.offseason||G.champ||!G.sched||(!G.po&&G.day>=G.sched.length)) return '';
-  const w=G.po?0:Math.floor(G.day/SLN()), list=G.po?G.po.series.map(q=>({a:q[0],h:q[1],s:q})):G.sched[w*SLN()].map(([a,h])=>({a,h,no:0}));
+  const w=G.po?0:WOF(G.day), list=G.po?G.po.series.map(q=>({a:q[0],h:q[1],s:q})):G.sched[WS(w)].map(([a,h])=>({a,h,no:0}));
   const cards=list.map((x,si)=>{ const both=b=>b.sides.every(q=>q.t===x.a||q.t===x.h), mine=[x.a,x.h].includes(G.me);
     const games=(G.boxes||[]).filter(b=>both(b)&&(G.po?b.wk.startsWith(G.po.round):b.wk.startsWith(`Week ${w+1} ·`)));
     const wins=t=>G.po?x.s[x.s[0]===t?2:3]:games.filter(b=>b.sides.find(q=>q.t===t).r>b.sides.find(q=>q.t!==t).r).length;
@@ -3278,7 +3286,7 @@ const MENU=[['Home',[['home','Home']]],['Team',[['roster','Roster'],['tstats','S
 const ordinal=n=>n+(['th','st','nd','rd'][n%10>3||(n%100>10&&n%100<14)?0:n%10]);
 function place(t){ const s=standings(), r=G.rec[t], top=G.rec[s[0]], gp=r.w+r.l, gb=((top.w-r.w)+(r.l-top.l))/2;
   return `${r.w}-${r.l}, ${(gp?r.w/gp:0).toFixed(3).replace(/^0/,'')} PCT, ${gb?gb+' GB':'—'} · ${ordinal(s.indexOf(t)+1)} in the BWB`; }
-const gameDay=()=>G.po?LWK()+poWk()*6048e5:(w=>sDate(w,serIdx(w,G.me)))(Math.min(WKN()-1,Math.floor(G.day/SLN())));
+const gameDay=()=>G.po?LWK()+poWk()*6048e5:(w=>sDate(w,serIdx(w,G.me)))(Math.min(WKN()-1,WOF(G.day)));
 const myGame=()=>G.champ||G.offseason||G.draft?null:nextGames().find(g=>[g.a,g.h].includes(G.me));
 /* what the green button does next */
 function nextStep(){
@@ -3297,7 +3305,7 @@ function upcoming(){
   if(last_) rows.push(['Last',`${last_.w?'Won':'Lost'} ${last_.ff?'by forfeit':last_.rf+'-'+last_.ra} vs ${M(last_.opp).nick}`]);
   const o=x.a===G.me?x.h:x.a, sheet=gameSheet(o,x.no);
   rows.push(['Next',`${x.h===G.me?'vs':'at'} ${M(o).nick} · ${sheet.order[0]}`]);
-  if(!G.po) for(let d=G.day+1;d<G.day+SLN()&&d<G.sched.length;d++){ const g=G.sched[d].find(g=>g.includes(G.me)), t=g[0]===G.me?g[1]:g[0]; rows.push([d%SLN()?`Game ${d%SLN()+1}`:`Week ${d/SLN()+1}`,`${g[1]===G.me?'vs':'at'} ${M(t).nick}`]); }
+  if(!G.po) for(let d=G.day+1;d<WS(WOF(G.day)+1)&&d<G.sched.length;d++){ const g=G.sched[d].find(g=>g.includes(G.me)), t=g[0]===G.me?g[1]:g[0]; rows.push([DIW(d)?`Game ${DIW(d)+1}`:`Week ${WOF(d)+1}`,`${g[1]===G.me?'vs':'at'} ${M(t).nick}`]); }
   return `<dl class="next">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
 }
 function chrome(){
@@ -3340,7 +3348,7 @@ function calendar(lg){
         if(i!==mi) return;
         const home=h===G.me, opp=home?a:h;
         let res=(G.res||[]).filter(r=>r.k===w.k).map(r=>({w:r.w,t:`${r.w?'WIN':'LOSS'} ${r.ff?'forfeit':r.rf+'-'+r.ra}`}));
-        if(!res.length) res=G.log.slice(w.k*SLN(),w.k*SLN()+SLN()).map(x=>({w:x,t:x?'WIN':'LOSS'}));
+        if(!res.length) res=G.log.slice(WS(w.k),WS(w.k+1)).map(x=>({w:x,t:x?'WIN':'LOSS'}));
         tiles[d.getDate()]={opp,home,res,label:w.label}; });
       continue; }
     const d=new Date(w.d); if(d.getMonth()!==m) continue;
@@ -3363,7 +3371,7 @@ function calendar(lg){
       return `<div class="day ${t.opp?'series':''} ${t.home?'hm':''}" style="${wv(d)}"><i>${d}</i>${wl(d)}${t.opp?`${logo(t.opp,'')}<span>${t.home?'vs':'@'} ${esc(M(t.opp).nick)}</span>${t.res.length?t.res.map(r=>`<em class="${r.w?'w':'l'}">${r.t}</em>`).join(''):'<span>3 games</span>'}`:`<span>${t.label}</span>`}</div>`;}).join('')}</div>${lg?'<p class="mute legend">Each tile is colored for the <b>host</b>, who has the home field in games 1 and 3. Colored outlines mark each week; your series has a white ring.</p>':`<p class="mute legend">Colored outlines mark each week, seven days apiece.</p>`}</div>`;
 }
 function leaguePanel(){
-  const wk=G.offseason?'Offseason':G.champ?`${G.year} champions`:G.po?G.po.round:`Week ${Math.floor(G.day/SLN())+1} of ${WKN()}`;
+  const wk=G.offseason?'Offseason':G.champ?`${G.year} champions`:G.po?G.po.round:`Week ${WOF(G.day)+1} of ${WKN()}`;
   const top=Object.keys(G.teams).sort((a,b)=>(G.rec[b]?.w||0)-(G.rec[a]?.w||0))[0], r=G.rec?.[top];
   const text=G.champ?`${M(G.champ).nick} are the champions.`:G.offseason?'Every club is retooling.':G.po?`${G.po.series.map(q=>`${nick(q[0])} vs ${nick(q[1])}`).join(' · ')}`:`${G.day} of ${G.sched.length} game days played. ${r&&r.w+r.l?`${M(top).nick} lead at ${r.w}-${r.l}.`:''}`;
   return `<div class="opp" style="--a:#2a4f8f;--b:#2a4f8f"><img src="${DATA.bwb}" alt=""><b>BWB Wiffle Ball · ${G.year} · ${wk}</b><span>${esc(text)}</span></div>`; }
@@ -3375,7 +3383,7 @@ function opponentPanel(){
   if(!x) return solo(G.me,'Your season is over',`You finished ${wl(G.me)}. The ${G.po.round} are under way.`);
   const sheet=t=>gameSheet(t,x.no).order[0], block=t=>{const n=sheet(t), st_=G.stats[n]; return `${logo(t,'')}<b>${esc(M(t).nick)} (${wl(t)})</b><span>${esc(n)}${st_&&st_.outs?` (${st_.w}-${st_.l}, ${era(st_).toFixed(2)})`:` (${rat.pit(P(n))} pitching)`}</span>`;};
   const them=G.cfg[x.a===G.me?x.h:x.a];
-  return `<div class="opp" style="--a:${M(x.a).c[0]};--b:${M(x.h).c[0]}"><h3>Next opponent<br>${G.po?`${G.po.round} · series ${x.s[x.s[0]===x.a?2:3]}-${x.s[x.s[0]===x.h?2:3]}`:`Week ${Math.floor(G.day/SLN())+1} · game ${G.day%SLN()+1} of ${SLN()}`}</h3>
+  return `<div class="opp" style="--a:${M(x.a).c[0]};--b:${M(x.h).c[0]}"><h3>Next opponent<br>${G.po?`${G.po.round} · series ${x.s[x.s[0]===x.a?2:3]}-${x.s[x.s[0]===x.h?2:3]}`:`Week ${WOF(G.day)+1} · game ${DIW(G.day)+1} of ${WL(WOF(G.day))}`}</h3>
     ${block(x.a)}<div class="at">AT</div>${block(x.h)}<span>Their style: ${STYLES.bat.opts[them.bat][0]}, ${STYLES.pit.opts[them.pit][0]}</span>
     <div class="row"><button data-a="live">Manage this game</button></div></div>`;
 }
@@ -3493,7 +3501,7 @@ function nextPanel(){
   if(!x) return panel(G.champ?`${G.year} champions`:G.offseason?`${G.year} offseason`:'Season over',`<div class="match">${logo(G.champ||G.me,'')}<div><b>${G.champ?esc(G.champ):G.offseason?'Build your roster':`You finished ${wl(G.me)}`}</b><span>${G.champ?(G.champ===G.me?'That is your ring.':'Time to retool.'):G.offseason?'Trade, sign and release, then press Continue.':`The ${G.po.round} are under way.`}</span></div></div>`,null,12);
   const tm=t=>{const n=gameSheet(t,x.no).order[0]; return `<div class="side">${logo(t,'')}<b>${esc(M(t).nick)}</b><span>${wl(t)} · ${esc(n)}</span><span>${quick(n,'pit')}</span></div>`;};
   const them=G.cfg[x.a===G.me?x.h:x.a];
-  return `<section class="card w12 match2" ${colors(x.a,x.h)}><h2>Next game · ${G.po?`${G.po.round}, series ${x.s[x.s[0]===x.a?2:3]}-${x.s[x.s[0]===x.h?2:3]}`:`week ${Math.floor(G.day/SLN())+1}, game ${G.day%SLN()+1} of ${SLN()}`} · ${weekOf()}<button class="more" data-a="tab" data-p="schedule">Schedule ›</button></h2>
+  return `<section class="card w12 match2" ${colors(x.a,x.h)}><h2>Next game · ${G.po?`${G.po.round}, series ${x.s[x.s[0]===x.a?2:3]}-${x.s[x.s[0]===x.h?2:3]}`:`week ${WOF(G.day)+1}, game ${DIW(G.day)+1} of ${WL(WOF(G.day))}`} · ${weekOf()}<button class="more" data-a="tab" data-p="schedule">Schedule ›</button></h2>
     <div class="vs">${tm(x.a)}<div class="mid"><strong>AT</strong></div>${tm(x.h)}</div>
     ${gamedayPark(x)}
     <p>Their style: ${STYLES.bat.opts[them.bat][0]} at the plate, ${STYLES.pit.opts[them.pit][0]} on the mound.</p>
@@ -3538,7 +3546,7 @@ function leadersPanel(){
   return panel('Team leaders',all.length?top('Average',x=>x.h/x.ab,x=>avg(x.h,x.ab),x=>x.ab>=3)+top('Home runs',x=>x.hr,x=>x.hr,x=>x.hr)+top('RBI',x=>x.rbi,x=>x.rbi,x=>x.rbi)+top('ERA',x=>-era(x),x=>era(x).toFixed(2),x=>x.outs>=6)+top('Strikeouts',x=>x.pk,x=>x.pk,x=>x.pk):'<p class="mute">Leaders appear after your first game.</p>',['bat','Stats'],4);
 }
 /* ---------- the GM inbox: series previews and recaps, player messages. League news stays on the News page ---------- */
-const seriesKey=()=>G.po?G.po.round:Math.floor(G.day/SLN());
+const seriesKey=()=>G.po?G.po.round:WOF(G.day);
 const serName=k=>typeof k==='number'?`Week ${k+1}`:k;
 function mailIn(m){ G.inbox=[{...m,unread:1},...(G.inbox||[])].slice(0,80); }
 const bestBats=t=>[...G.teams[t]].filter(n=>!G.out[n]).sort(by(n=>rat.bat(P(n)))).slice(0,3);
@@ -3756,7 +3764,7 @@ function inboxView(){
 const any=a=>a[Math.random()*a.length|0];
 const ordn=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
 function weather(x){
-  const h=k=>hsh(`${G.year}|${seriesKey()}|${x.a}|${x.h}|${x.no}`,k), mo=new Date(G.po?LWK()+poWk()*6048e5:G.weeks[Math.min(WKN()-1,G.day/SLN()|0)]).getMonth();
+  const h=k=>hsh(`${G.year}|${seriesKey()}|${x.a}|${x.h}|${x.no}`,k), mo=new Date(G.po?LWK()+poWk()*6048e5:G.weeks[Math.min(WKN()-1,WOF(G.day))]).getMonth();
   const temp=({4:66,5:76,6:84,7:82,8:76}[mo]||72)+h(3)%11-5;
   const sky=['clear skies','bright sun','a few clouds','overcast skies','a heavy, humid afternoon','a cool breeze'][h(11)%6];
   const wind=h(19)%12, dir=['blowing out to left','blowing out to right','blowing in from center','swirling','crossing from left to right'][h(23)%5];
@@ -3767,7 +3775,7 @@ function boothIntro(){
   const x=live.x, a=x.a, h=x.h, ap=gameSheet(a,x.no).order[0], hp=gameSheet(h,x.no).order[0], ab=bestBats(a)[0], hb=bestBats(h)[0], t=standings(), pos=q=>ordn(t.indexOf(q)+1);
   const wins=G.h2h[a+'|'+h]||0, losses=G.h2h[h+'|'+a]||0, out=q=>G.teams[q].filter(n=>G.out[n]);
   return [
-    `Good afternoon and welcome to ${parkOf(x)}! It's the ${nick(a)} and the ${nick(h)}, game ${x.no+1} of the ${G.po?G.po.round:'series in week '+(Math.floor(G.day/SLN())+1)}.`,
+    `Good afternoon and welcome to ${parkOf(x)}! It's the ${nick(a)} and the ${nick(h)}, game ${x.no+1} of the ${G.po?G.po.round:'series in week '+(WOF(G.day)+1)}.`,
     `Your weather: ${weather(x)}`,
     `The standings: the ${nick(a)} come in ${wl(a)}, ${pos(a)} in the league. The ${nick(h)} are ${wl(h)}, ${pos(h)}. ${wins+losses?(wins===losses?`They have split ${wins+losses} meetings this season.`:`The ${nick(wins>losses?a:h)} lead the season meetings ${Math.max(wins,losses)}-${Math.min(wins,losses)}.`):'This is their first meeting of the season.'}`,
     `On the mound: ${starter(ap||'')} for the ${nick(a)}, against ${starter(hp||'')} for the ${nick(h)}.`,
@@ -3927,7 +3935,7 @@ const screens={
       <div class="acts">${btn('shopone',n,'Shop',!tradeOpen())}${btn('cap',n,'Captain',false,c.cap===n)}${btn('co',n,'Co-cap',false,c.co===n)}${btn('rel',n,freeCuts()?'Let go (free)':'Release',!freeCuts()&&(!signOpen()||r.length<=MIN))}</div></div>`}).join('')}</div>`);
   },
   trade(){
-    if(!tradeOpen()) return `<div class="card">${G.po||G.champ?'Rosters are frozen until the playoffs end.':`The trade deadline passed when week ${DLd()/SLN()+1} began. Trading reopens in the offseason.`}</div>`;
+    if(!tradeOpen()) return `<div class="card">${G.po||G.champ?'Rosters are frozen until the playoffs end.':`The trade deadline passed when week ${Math.round(WKN()*.6)+1} began. Trading reopens in the offseason.`}</div>`;
     const others=Object.keys(G.teams).filter(t=>t!==G.me); if(!others.includes(tradeWith)) tradeWith=others[0];
     const side=(t,key)=>`<div class="card"><h2>${key==='give'?'You send':'You receive'} · ${esc(M(t).nick)}</h2>${table(['Player','OVR','Bat','Pit','Commit','Salary','Mood'],[...G.teams[t]].sort(by(ovr)).map(n=>tr([`<label><input type="checkbox" data-a="pick" data-k="${key}" data-p="${esc(n)}" ${picks[key].has(n)?'checked':''}> ${who(n)}</label>`,chip(ovr(n)),chip(rat.bat(P(n))),chip(rat.pit(P(n))),comTag(n),money(cost(P(n))),mood(n)+(t!==G.me&&premium(n)>1.15?' <span class="tag">Hard to get</span>':'')])))}</div>`;
     const d=deal(tradeWith,[...picks.give],[...picks.get]), pct=Math.round(clamp(d.ratio,0,1.2)/1.2*100);
@@ -4018,7 +4026,7 @@ const screens={
     const games=(G.boxes||[]).filter(b=>b.wk===cur).map(b=>{ const [a,h]=b.sides, mine=b.sides.some(q=>q.t===G.me);
       return `<div class="sbg ${mine?'me':''}"><div class="sbt">Final${a.line.length>3?' · '+a.line.length+' innings':''}${mine?' · <span class="tag">Yours</span>':''}</div>${side(a,a.r>h.r)}${side(h,h.r>a.r)}${b.win?`<div class="sbd">W: ${pl(b.win)} · L: ${pl(b.lose)}${b.save?' · SV: '+pl(b.save):''}</div>`:''}<details class="bx"><summary>Box score</summary>${boxHTML(b)}</details></div>`; }).join('');
     const up=slateGames();
-    const next=up.length?`<div class="card"><h2>Up next${G.po?' · '+esc(G.po.round):` · Week ${Math.floor(G.day/SLN())+1}, game ${G.day%SLN()+1}`}</h2><div class="sb">${up.map(x=>`<div class="sbg ${[x.a,x.h].includes(G.me)?'me':''}"><div class="sbt">${[x.a,x.h].includes(G.me)?'<span class="tag">Yours</span>':'Scheduled'}</div>${[x.a,x.h].map(t=>`<div class="sbrow">${logo(t,'')}<span class="sbn">${esc(nick(t))}<small>${rec(t)}</small></span></div>`).join('')}</div>`).join('')}</div></div>`:'';
+    const next=up.length?`<div class="card"><h2>Up next${G.po?' · '+esc(G.po.round):` · Week ${WOF(G.day)+1}, game ${DIW(G.day)+1}`}</h2><div class="sb">${up.map(x=>`<div class="sbg ${[x.a,x.h].includes(G.me)?'me':''}"><div class="sbt">${[x.a,x.h].includes(G.me)?'<span class="tag">Yours</span>':'Scheduled'}</div>${[x.a,x.h].map(t=>`<div class="sbrow">${logo(t,'')}<span class="sbn">${esc(nick(t))}<small>${rec(t)}</small></span></div>`).join('')}</div>`).join('')}</div></div>`:'';
     return `${weekMatchups()}${next}<div class="card"><h2>Scoreboard</h2>${days.length?`<div class="row"><button data-a="sbstep" data-d="-1" ${i<=0?'disabled':''} aria-label="Earlier">‹</button><select data-a="sbday" aria-label="Day">${days.map(d=>`<option value="${esc(d)}" ${d===cur?'selected':''}>${esc(d)}</option>`).reverse().join('')}</select><button data-a="sbstep" data-d="1" ${i>=days.length-1?'disabled':''} aria-label="Later">›</button></div><div class="sb">${games}</div>`:'<p class="mute">No games have been played yet.</p>'}</div>`;
   },
 
@@ -4092,7 +4100,7 @@ const screens={
 };
 const mood0=()=>{const r=G.teams[G.me], v=Math.round(r.reduce((a,n)=>a+mor(n),0)/r.length); return `<span class="mo ${v<45?'low':v<65?'mid2':''}">${moodWord(v)} ${v}</span>`};
 /* ---- transaction log: every move a player makes, found by comparing where each one was and is ---- */
-const txWhen=()=>`${G.year} · ${G.draft?'Draft':G.po?G.po.round:G.offseason?'Offseason':`Week ${Math.floor((G.day||0)/SLN())+1}`}`;
+const txWhen=()=>`${G.year} · ${G.draft?'Draft':G.po?G.po.round:G.offseason?'Offseason':`Week ${WOF(G.day)+1}`}`;
 function txn(n,t){ G.txn=G.txn||{}; (G.txn[n]=G.txn[n]||[]).unshift({w:txWhen(),t}); G.txn[n]=G.txn[n].slice(0,60); }
 /* a 75+ overall player changing clubs is a marquee move: it gets its own banner on the home page */
 /* every signing, trade and release in the league, newest first */
@@ -4102,7 +4110,7 @@ const txRow=m=>{ const t=teamOf(m.n), p=G.players[m.n]; return `<div class="li">
 let txMine=false;
 const MARQUEE=75;
 function marquee(n,a,b){ if(G.draft||!b||ovr(n)<MARQUEE) return; const kind=a?'trade':'signing';
-  G.mq=[{n,to:b,from:a||'',kind,o:ovr(n),y:G.year,w:G.offseason||G.draft?'Offseason':G.po?G.po.round:'Week '+(Math.floor((G.day||0)/SLN())+1),id:Date.now()+Math.random()},...(G.mq||[])].slice(0,8); }
+  G.mq=[{n,to:b,from:a||'',kind,o:ovr(n),y:G.year,w:G.offseason||G.draft?'Offseason':G.po?G.po.round:'Week '+(WOF(G.day)+1),id:Date.now()+Math.random()},...(G.mq||[])].slice(0,8); }
 function marqueeCard(){ const L=(G.mq||[]).slice(0,3); if(!L.length) return '';
   return `<div class="w12 mq">${L.map(m=>{ const mine=m.to===G.me, left=m.from===G.me, verb=m.kind==='trade'?'acquired by':'signs with';
     return `<div class="mqi ${mine?'mine':''}" style="--a:${M(m.to).c[0]};--b:${M(m.to).c[1]}"><span class="mqk">★ Marquee ${m.kind==='trade'?'trade':'signing'}</span>${face(P(m.n)||DATA.players[m.n])}<div class="mqb"><b>${pl(m.n)} <span class="r hi">${m.o}</span></b><span>${m.kind==='trade'?`Traded from the ${esc(nick(m.from))} to the ${esc(nick(m.to))}`:`Signs with the ${esc(nick(m.to))}`} · ${esc(m.w)}, ${m.y}${mine?' · <b>joins your club</b>':left?' · <b>leaves your club</b>':''}</span></div>${logo(m.to)}<button class="more" data-a="mqx" data-p="${m.id}" aria-label="Dismiss">✕</button></div>`; }).join('')}</div>`; }
