@@ -3565,7 +3565,7 @@ function hrBarClear(){  document.getElementById('hrbar')?.remove(); }
 function hrBar(g){
   const ev=g.ev; if(ev?.res!=='hr') return false;
   const q=g.sides.find(q=>q.box[ev.bn]);
-  try{ husky(/Panthers/.test(q?.t||'')); }catch(e){ console.error(e); }
+  try{ if(q&&live?.x&&q.t===live.x.h) husky(/Panthers/.test(q.t||'')); }   /* the dog is the home team's: no balcony for a visitor's homer */catch(e){ console.error(e); }
   const f=document.querySelector('svg.field'); if(!q||!f) return false;
   const n=q.box[ev.bn].hr, th=k=>k+(['th','st','nd','rd'][k%10<4&&(k%100/10|0)!==1?k%10:0]);
   /* his total including this one: the book is only written up after the final out */
