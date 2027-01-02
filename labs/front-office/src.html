@@ -2085,7 +2085,10 @@ function unretire(){ const gone=G?.retired; if(!gone?.length) return false;
 function offseason(){
   const notes=[]; snapOvr(); G.year++; G.broke={};
   if(G.era) eraArrivals(notes);
-  Object.keys(G.teams).forEach(t=>{ const fresh=(M(t)?.jer||[]).some((h,i)=>i>0&&h.from===G.year); if(fresh) notes.push(t===G.me?`New ${G.year} jerseys are out for your club. Pick them on the game-day screen.`:`The ${nick(t)} unveiled new jerseys for ${G.year}.`); });   /* announced once the last postseason is over */
+  { const fresh=Object.keys(G.teams).filter(t=>(M(t)?.jer||[]).some((h,i)=>i>0&&h.from===G.year));   /* announced once the last postseason is over */
+    fresh.forEach(t=>notes.push(t===G.me?`New ${G.year} jerseys are out for your club. Pick them on the game-day screen.`:`The ${nick(t)} unveiled new jerseys for ${G.year}.`));
+    if(fresh.includes(G.me)){ mailIn({kind:'jersey',mine:true,y:G.year,k:null,t:G.me}); announce('New jerseys',`Your ${G.year} jerseys are here. Take a look and pick them on game day.`,'inbox',1); }
+    const others=fresh.filter(t=>t!==G.me); if(others.length) mailIn({kind:'jersey',mine:false,y:G.year,k:null,teams:others}); }
   if(G.opt?.gen) newFaces(notes);
   const was={}; Object.keys(G.teams).forEach(t=>G.teams[t].forEach(n=>was[n]=t));
   const mineWas=G.teams[G.me].map(n=>[n,ovr(n)]);
@@ -4442,8 +4445,8 @@ function recapBody(m){
 }
 let mailKind='all', mailSel=null;
 const mailKey=m=>m.id||(m.id=G.mid=(G.mid||0)+1);
-const mailTag=m=>({preview:['Preview','#4c9dff'],recap:['Recap','#b98cff'],offseason:['Offseason','#e3b04b'],awards:['Awards','#ffd24a'],allstar:['All-Stars','#ffd24a'],player:['Wants to talk','#ff6b6b'],camp:['Team update','#3ecf7a'],keep:['Team update','#3ecf7a'],roles:['Team update','#3ecf7a'],reply:m.yes?['Coming','#3ecf7a']:['Not coming','#ff9447']})[m.kind]||['Message','#9aa1ac'];
-const mailFrom=m=>m.kind==='player'||m.kind==='reply'?m.n:({awards:'BWB League Office',allstar:'BWB League Office',preview:'Scouting staff',recap:'Game desk',offseason:'Front office',camp:'Coaching staff',keep:'Front office',roles:'Coaching staff'})[m.kind]||'Front office';
+const mailTag=m=>({preview:['Preview','#4c9dff'],recap:['Recap','#b98cff'],offseason:['Offseason','#e3b04b'],awards:['Awards','#ffd24a'],allstar:['All-Stars','#ffd24a'],player:['Wants to talk','#ff6b6b'],camp:['Team update','#3ecf7a'],keep:['Team update','#3ecf7a'],roles:['Team update','#3ecf7a'],jersey:['Jerseys','#e3b04b'],reply:m.yes?['Coming','#3ecf7a']:['Not coming','#ff9447']})[m.kind]||['Message','#9aa1ac'];
+const mailFrom=m=>m.kind==='player'||m.kind==='reply'?m.n:({jersey:m.mine?'Equipment staff':'BWB League Office',awards:'BWB League Office',allstar:'BWB League Office',preview:'Scouting staff',recap:'Game desk',offseason:'Front office',camp:'Coaching staff',keep:'Front office',roles:'Coaching staff'})[m.kind]||'Front office';
 /* the picture on a message: the player who sent it, the club a series is against, or the league for its awards */
 const mailPic=m=>(m.kind==='player'||m.kind==='reply')&&G.players[m.n]?`<span class="gk">${face(P(m.n))}</span>`
   :(m.kind==='preview'||m.kind==='recap')&&m.opp?`<span class="gk club">${logo(m.opp,'h')}</span>`
@@ -4577,6 +4580,8 @@ function mailItem(m){
   else if(m.kind==='roles'){ title=`${m.y} team update: assign roles`; body=rolesBody(m); }
   else if(m.kind==='keep'){ title=`${m.y} team update: who is coming back?`; body=keepBody(m); }
   else if(m.kind==='camp'){ title=`${m.y} team update: set training focus`; body=campBody(m); }
+  else if(m.kind==='jersey'&&m.mine){ const nw=(M(m.t)?.jer||[]).find(h=>h.from===m.y); title=`Your ${m.y} jerseys are here`; body=`<div class="row" style="align-items:center;gap:16px;flex-wrap:wrap">${nw?`<img src="${nw.f}" alt="The ${esc(nick(m.t))} ${m.y} jersey" width="140" height="140" style="object-fit:contain">`:''}<div style="flex:1;min-width:220px"><p>The ${esc(nick(m.t))} have unveiled their ${m.y} jersey. It is yours to wear now, and your older jerseys are still in the closet.</p><p class="mute">Pick which one to wear on the game-day screen, under <b>Jersey</b>, right before you play ball. Every opponent wears its regular one.</p></div></div>`; }
+  else if(m.kind==='jersey'){ title=`New ${m.y} jerseys around the league`; body=`<p>${m.teams.map(t=>`The ${esc(nick(t))}`).join(', ').replace(/, ([^,]*)$/,m.teams.length>1?' and $1':', $1')} have unveiled new jerseys for ${m.y}. They will wear them this season.</p>`; }
   else if(m.kind==='allstar'){ title=`${m.y} All-Stars: ${m.names[0]} vs ${m.names[1]}`; body=asgBody(m); }
   else if(m.kind==='awards'){ title=`Week ${m.k+1} awards: ${m.week.n} is Player of the Week`; body=awardsBody(m); }
   else if(m.kind==='recap'){ title=`Series recap: ${nick(m.opp)}`; body=recapBody(m); }
