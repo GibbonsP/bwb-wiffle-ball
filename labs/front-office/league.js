@@ -59,7 +59,7 @@ function skipSwap(s,why){ lg().done[swapKey(s)]=why||1; if(why==='declined') lg(
 const origOff=offseason;
 offseason=function(){
   if(!G||G.showdown||G.gate) return G&&G.gate?render():origOff();
-  { const vy=lg().votedYear!==undefined?lg().votedYear:(lg().voted?2027:0); if(G.year>=2026&&vy<G.year&&startVote()) return; }
+  { const vy=lg().votedYear!==undefined?lg().votedYear:(lg().voted?2027:0); if(G.year>=2027&&(G.year-2027)%5===0&&vy<G.year&&startVote()) return; }
   if(G.era){
     for(const s of due()){
       if(!G.teams[s.out]||G.teams[s.in]){ skipSwap(s,'none'); continue; }       /* that slot is not there to replace (you turned down its club earlier) */
@@ -155,7 +155,7 @@ document.addEventListener('click',e=>{
   }
 });
 
-/* ---------- the league rules meeting (every year after the postseason, from the 2026 season on) ---------- */
+/* ---------- the league rules meeting (after the 2027 postseason, then every fifth season: 2032, 2037...) ---------- */
 const defaultRules=()=>({expand:false,newClubs:[],divs:false,games:3,post:4,len:{wc:3,semi:3,fin:3},seed:'fixed',home:null});
 const noise=(s,k,amp)=>((hsh(s,k)%1000)/1000-.5)*2*amp;
 const pickq=(a,s)=>a[hsh(s,5)%a.length];

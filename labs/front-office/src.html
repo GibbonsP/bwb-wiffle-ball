@@ -3021,14 +3021,24 @@ function slateRows(){
 }
 const slateTitle=()=>G.champ?'':G.po?G.po.round:`Week ${Math.floor(G.day/SLN())+1}, game ${G.day%SLN()+1}`;
 const slateCard=()=>{ if(G.champ||G.offseason||!G.sched) return ''; const r=slateRows(); return r?`<div class="card"><h2>Around the league · ${esc(slateTitle())}</h2>${r}</div>`:''; };
+/* the season's format, from the rules the league has passed: it follows the schedule season to season */
+function formatCard(){ const r=POR(), n=Object.keys(G.teams).length, k=r.games||3, q=r.post||4, L={wc:3,semi:3,fin:3,...(r.len||{})};
+  const li=x=>`<li>${x}</li>`, yr=G.offseason?G.year:G.year;
+  const po=q===4?'The top 4 clubs qualify, and play semifinals, then the World Series.':q===5?'5 clubs qualify. The top three seeds get a bye, and 4 plays 5 in a Wild Card round.':'6 clubs qualify. The top two seeds get a bye, 3 plays 6 and 4 plays 5 in a Wild Card round.';
+  return `<div class="card"><h2>${yr} season format</h2><ul>${[
+    li(`<b>Regular season:</b> ${k} games against each of the other ${n-1} clubs, ${(n-1)*k} games over ${n-1} weeks.`),
+    li(`<b>Postseason:</b> ${po}`),
+    li(`<b>Series:</b> ${q>4?`Wild Card best of ${L.wc}, `:''}semifinals best of ${L.semi}, World Series best of ${L.fin}.`),
+    li(`<b>Seeding:</b> ${q>4&&r.seed==='reseed'?'The bracket is reseeded after every round.':'A fixed bracket.'} <b>Home field:</b> ${r.home==='seed'?'the higher seed hosts every round.':r.home==='h2h'?'the better head-to-head record hosts every round.':'the higher seed hosts until the World Series, then the better head-to-head record.'}`),
+    li(`<b>Standings:</b> ${r.divs?'the Brookside and Brentwood Divisions.':'one table.'}`)].join('')}</ul>${G.offseason?`<p class="mute">The ${yr} schedule is built when the season opens, with these rules.</p>`:''}</div>`; }
 function leagueSchedule(){
   const res=(wk,a,h)=>{ const b=(G.boxes||[]).find(b=>b.wk===wk&&b.sides[0].t===a&&b.sides[1].t===h); return b?`<b>${b.sides[0].r}-${b.sides[1].r}</b>`:'<span class="mute">—</span>'; };
   const po=G.po?`<div class="card"><h2>${esc(G.po.round)}</h2>${G.po.series.map(q=>{ const done=q[2]>=NEED()||q[3]>=NEED(); return `<div class="li">${logo(q[0],'slg')}<span class="nm">${esc(nick(q[0]))} (${q[2]}) vs ${esc(nick(q[1]))} (${q[3]})<small>${done?esc(nick(q[2]>=NEED()?q[0]:q[1]))+' advance':'Best of '+(G.po.len||3)+' · game '+(q[2]+q[3]+1)+' next'}</small></span></div>`; }).join('')}</div>`:'';
   const weeks=Array.from({length:WKN()},(_,i)=>i).filter(w=>G.sched&&G.sched[w*SLN()]).map(w=>{ const cur=!G.po&&Math.floor(G.day/SLN())===w;
-    const hon=(G.pos||{})[w]; const sers=G.sched[w*SLN()].map(([a,h],si)=>{ const tm=(G.sched[w*3+1].find(p=>p.includes(a))||[]), games=[0,1,2].map(k=>{ const [x,y]=G.sched[w*3+k].find(p=>p.includes(a)); return res(`Week ${w+1} · Game ${k+1}`,x,y); });
+    const hon=(G.pos||{})[w]; const sers=G.sched[w*SLN()].map(([a,h],si)=>{ const games=Array.from({length:SLN()},(_,k)=>k).map(k=>{ const [x,y]=G.sched[w*SLN()+k].find(p=>p.includes(a)); return res(`Week ${w+1} · Game ${k+1}`,x,y); });
       const pos=hon&&hon.series[si]; return `<tr>${tr([tname(a)+' at '+tname(h)+`<br><small>${fmtDay(sDate(w,si))}</small>`,...games,pos?`${pl(pos.n)}<br><small>${esc(nick(pos.t))} · ${esc(pos.line)}</small>`:'<span class="mute">—</span>'],(a===G.me||h===G.me)?'me':'').replace(/^<tr[^>]*>|<\/tr>$/g,'')}</tr>`; });
-    return `<details class="bx" ${cur?'open':''}><summary><b>Week ${w+1}</b> · ${fmtDay(G.weeks[w])}–${fmtDay(G.weeks[w]+6*864e5)}${cur?' · this week':''}</summary><table><thead><tr><th>Series</th><th>G1</th><th>G2</th><th>G3</th><th>Player of the series</th></tr></thead><tbody>${sers.join('')}</tbody></table>${hon&&hon.week?`<p><b>Player of the week:</b> ${pl(hon.week.n)} · ${esc(nick(hon.week.t))} · ${esc(hon.week.line)}</p>`:''}</details>`; }).join('');
-  return `<div class="home">${leaguePanel()}${calendar(true)}</div>${slateCard()}${po}<div class="card"><h2>${G.year} league schedule</h2><p class="mute">Game 2 of each series is played at the other club. Scores appear as games are played.</p>${weeks}</div>${boxCard(0)}`;
+    return `<details class="bx" ${cur?'open':''}><summary><b>Week ${w+1}</b> · ${fmtDay(G.weeks[w])}–${fmtDay(G.weeks[w]+6*864e5)}${cur?' · this week':''}</summary><table><thead><tr><th>Series</th>${Array.from({length:SLN()},(_,k)=>`<th>G${k+1}</th>`).join('')}<th>Player of the series</th></tr></thead><tbody>${sers.join('')}</tbody></table>${hon&&hon.week?`<p><b>Player of the week:</b> ${pl(hon.week.n)} · ${esc(nick(hon.week.t))} · ${esc(hon.week.line)}</p>`:''}</details>`; }).join('');
+  return `${formatCard()}<div class="home">${leaguePanel()}${calendar(true)}</div>${slateCard()}${po}<div class="card"><h2>${G.offseason?G.year-1:G.year} league schedule</h2><p class="mute">${SLN()>1?`Games ${Array.from({length:SLN()},(_,k)=>k+1).filter(k=>k%2===0).join(', ')} of each series are played at the other club. `:''}Scores appear as games are played.${G.offseason?` This is last season's schedule. The ${G.year} schedule is built when the season opens.`:''}</p>${weeks}</div>${boxCard(0)}`;
 }
 function boxHTML(b){
   const bt=['Batter','AB','R','H',...(b.full?['2B','3B']:[]),'HR','RBI','BB','K'], pt=['Pitcher','IP','H','R','ER',...(b.full?['HR']:[]),'BB','K'];
@@ -3330,7 +3340,7 @@ function calendar(lg){
         if(i!==mi) return;
         const home=h===G.me, opp=home?a:h;
         let res=(G.res||[]).filter(r=>r.k===w.k).map(r=>({w:r.w,t:`${r.w?'WIN':'LOSS'} ${r.ff?'forfeit':r.rf+'-'+r.ra}`}));
-        if(!res.length) res=G.log.slice(w.k*3,w.k*3+3).map(x=>({w:x,t:x?'WIN':'LOSS'}));
+        if(!res.length) res=G.log.slice(w.k*SLN(),w.k*SLN()+SLN()).map(x=>({w:x,t:x?'WIN':'LOSS'}));
         tiles[d.getDate()]={opp,home,res,label:w.label}; });
       continue; }
     const d=new Date(w.d); if(d.getMonth()!==m) continue;
