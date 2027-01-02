@@ -324,13 +324,20 @@ function castPick(){
   g.res={tally:list}; R().newClubs=[list[0][0],list[1][0]]; (g.log=g.log||[]).push(`The ${DATA.meta[list[0][0]].nick} and ${DATA.meta[list[1][0]].nick} join the league for ${G.year+1}.`);
   const txt=`League meeting: the ${DATA.meta[list[0][0]].nick} and ${DATA.meta[list[1][0]].nick} were chosen to join the league in ${G.year+1}.`; G.news.unshift(`${G.year}: ${txt}`); wire(txt); save(); render();
 }
+/* league news goes to the front of the alert queue, so a busy offseason cannot push it out */
+const announceFirst=(title,text,to)=>{ G.ann=[{title,text,to,keep:1},...(G.ann||[])]; while(G.ann.length>8){ const i=G.ann.findIndex(a=>!a.keep); G.ann.splice(i<0?G.ann.length-1:i,1); } };
+/* opening day of the first season with the new clubs */
+const origStart=startSeason;
+startSeason=function(...a){ const r=origStart.apply(this,a);
+  try{ const e=lg().expYear; if(e&&e===G.year&&!lg().expOpen&&(R().newClubs||[]).every(t=>G.teams[t])){ lg().expOpen=1; const txt=`Opening day: the ${R().newClubs.map(t=>nick(t)).join(' and ')} play their first season in the BWB, joining the ${Object.keys(G.teams).length-R().newClubs.length} existing clubs.`; G.news.unshift(`${G.year}: ${txt}`); wire(txt); announceFirst('New clubs',txt,'standings'); save(); } }catch(err){ console.error(err); }
+  return r; };
 /* ---- what the passed rules do when the meeting closes ---- */
 function applyRules(){
   const r=R();
   if(r.expand&&r.newClubs.length&&!lg().expanded){ lg().expanded=1; if(lg().divSet) lg().divNeed=1;
     r.newClubs.forEach(t=>{ G.teams[t]=[]; G.cfg[t]={lineup:[],rot:[],of:[],...histStyle(t)}; G.rec&&(G.rec[t]={w:0,l:0,rf:0,ra:0}); G.sal&&0; });
     for(let k=0;k<6;k++) for(const t of r.newClubs){ const n=bestFree(t); if(n) take(t,n); }
-    const txt=`The ${r.newClubs.map(t=>nick(t)).join(' and ')} join the league for ${G.year+1}, stocked from free agency.`; G.news.unshift(`${G.year}: ${txt}`); wire(txt); announce('Expansion',txt,'teams'); }
+    const txt=`The ${r.newClubs.map(t=>nick(t)).join(' and ')} join the league for ${G.year+1}, stocked from free agency.`; G.news.unshift(`${G.year}: ${txt}`); wire(txt); lg().expYear=G.year+1; announceFirst('Expansion',txt,'teams'); }
   if(r.divs&&(!lg().divSet||lg().divNeed)){ lg().divSet=1; lg().divNeed=0; lg().div=divPlan(); }
 }
 /* division winners at the end of the regular season, and the standings line */

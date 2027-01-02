@@ -947,7 +947,7 @@ const ops=x=>x.pa?((x.h+x.bb)/x.pa+(x.ab?(x.h+x.d+2*x.t+3*x.hr)/x.ab:0)):0;
 const era=x=>x.outs?x.er*9/x.outs:99;
 const ip=o=>`${o/3|0}.${o%3}`;
 /* ---- announcements: a banner on every screen until you dismiss it ---- */
-function announce(title,text,to){ (G.ann=G.ann||[]).push({title,text,to}); G.ann=G.ann.slice(-4); }
+function announce(title,text,to,keep){ (G.ann=G.ann||[]).push({title,text,to,...(keep?{keep:1}:{})}); while(G.ann.length>8){ const i=G.ann.findIndex(a=>!a.keep); G.ann.splice(i<0?0:i,1); } }
 const lineOf=(n,kind,src)=>{ const x=(src||G.stats)[n]||{}; return kind==='pit'?`${x.outs?era(x).toFixed(2):'—'} ERA, ${ip(x.outs||0)} IP${x.sv?`, ${x.sv} SV`:''}`:`${avg(x.h,x.ab)} AVG, ${x.hr||0} HR, ${x.rbi||0} RBI`; };
 /* ---- All-Star Game: after the third series ---- */
 const ASG=['Red All-Stars','Blue All-Stars'];
