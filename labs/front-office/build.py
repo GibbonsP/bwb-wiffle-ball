@@ -264,7 +264,12 @@ for _full, _loc, _nick, _png, _c in [('Downtown Dukes','Downtown','Dukes','logos
     meta[_full] = dict(logo=thumb(_p, 220), nick=_nick, c=_c, h={}, cap='', co='', nw=1)
     eras[_full] = [{'from': 2028, 'to': 2028, 'loc': _loc, 'nick': _nick}]
 dlogo = {'Brookside': thumb(os.path.join(here,'logos','division-brookside.png'), 200), 'Brentwood': thumb(os.path.join(here,'logos','division-brentwood.png'), 200)}
-data = dict(dlogo=dlogo, hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, dv=dv, dvn=dvn, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
+import csv
+HAND = {r['Player'].strip(): (r['Bats'].strip().upper()[:1] or 'R', r['Throws'].strip().upper()[:1] or 'R') for r in csv.DictReader(open(os.path.join(here,'handedness.csv'), encoding='utf-8-sig'))}
+for _d in (players, old):   # anyone not on the sheet is left blank, and the game gives them a steady seeded hand
+    for _n, _p in _d.items():
+        if _n in HAND: _p['bt'], _p['th'] = HAND[_n]
+data = dict(hand=HAND, dlogo=dlogo, hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, dv=dv, dvn=dvn, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
 out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
 open(os.path.join(here, 'index.html'), 'w').write(out)
 print(len(data['players']), 'players,', len(free), 'free agents,', len(out) // 1024, 'KB', {t: len(r) for t, r in teams.items()})
