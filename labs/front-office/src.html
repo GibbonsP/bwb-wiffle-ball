@@ -3383,11 +3383,14 @@ const pvThrow=(id,ms)=>{ const lf=document.getElementById(id)?.dataset.t!=='L', 
 const pvSwing=speed=>tween(170/speed,k=>pvTurn('bat','sw',180*k*k*(3-2*k),10,-31)).then(()=>nap(190/speed)).then(()=>tween(240/speed,k=>pvTurn('bat','sw',180*(1-k),10,-31)));
 /* pitch types: each pitcher has a fastball, whatever he has learned, and a couple of pitches fixed by his name. Each one travels differently. */
 const PT={fastball:{n:'Fastball',ms:1},sinker:{n:'Sinker',ms:1.04},cutter:{n:'Cutter',ms:1},curveball:{n:'Curveball',ms:1.4},slider:{n:'Slider',ms:1.1},changeup:{n:'Changeup',ms:1.32},screwball:{n:'Screwball',ms:1.2},riser:{n:'Riser',ms:.94},'drop pitch':{n:'Drop pitch',ms:1.08},knuckleball:{n:'Knuckleball',ms:1.55}};
-const PSECOND=['curveball','slider','changeup','cutter','sinker'];
-const arsenal=n=>{ const p=P(n)||{}; let h=0; for(const c of n) h=(h*31+c.charCodeAt(0))%9973;
-  const a=['fastball',PSECOND[h%5],PSECOND[(h*7+3)%5]]; if(h%23===0) a.push('knuckleball'); (p.pitches||[]).forEach(x=>a.push(x));
-  return [...new Set(a)].filter(x=>PT[x]); };
-const pickPitch=n=>{ const a=arsenal(n); return rnd()<.5||a.length===1?'fastball':a[1+(rnd()*(a.length-1)|0)]; };
+/* mixes come from each pitcher's real BWB strikeout rate: high-strikeout arms lean on the fastball and swing-and-miss pitches, low-strikeout arms on sinkers, cutters and changeups to get weak contact */
+const PROF={power:{fastball:.40,slider:.20,curveball:.14,riser:.10,'drop pitch':.08,changeup:.08},contact:{fastball:.24,sinker:.30,cutter:.20,changeup:.20,curveball:.06}};
+const powerOf=n=>{ const k=(P(n)?.p||{}).k; return k==null?.43:Math.max(0,Math.min(1,(k-.10)/.20)); };   /* the pitchers in the game run from about a .10 to a .40 strikeout rate, with the middle near .18 */
+const pitchMix=n=>{ const s=powerOf(n), m={}; for(const t in PROF.power) m[t]=(m[t]||0)+PROF.power[t]*s; for(const t in PROF.contact) m[t]=(m[t]||0)+PROF.contact[t]*(1-s);
+  (P(n)?.pitches||[]).forEach(x=>{ if(PT[x]) m[x]=(m[x]||0)+.1; });   /* a pitch he learned in camp gets worked in */
+  const tot=Object.values(m).reduce((x,y)=>x+y,0); return Object.entries(m).map(([t,w])=>[t,w/tot]).filter(([,w])=>w>=.02).sort((x,y)=>y[1]-x[1]); };
+const pitchStyle=n=>{ const s=powerOf(n); return s>=.65?'Power pitcher':s<=.3?'Pitch to contact':'Balanced'; };
+const pickPitch=n=>{ let r=rnd(); for(const [t,w] of pitchMix(n)) if((r-=w)<=0) return t; return 'fastball'; };
 /* [sideways, height] on top of a straight line to the plate, with + toward the pitcher's glove side; both are pulled back to zero at the plate so the pitch still ends where it was aimed */
 const PSHAPE={fastball:k=>[0,0],riser:k=>[0,11*k*k*k],sinker:k=>[-8*k*k,-14*k*k*k],cutter:k=>[8*k*k*k,0],slider:k=>[17*k*k*k,-4*k*k*k],
   curveball:k=>[7*k*k,27*Math.sin(Math.PI*k)*(1-.4*k)-14*k*k*k],changeup:k=>[-5*k*k,7*Math.sin(Math.PI*k)-9*k*k*k],screwball:k=>[-17*k*k*k,-4*k*k*k],
@@ -3939,7 +3942,7 @@ function profile(n){
     return box('Accolades',accHTML||'<p class="mute">No accolades yet.</p>')+box('History · batting by season',seasonTable(n,'bat'),'wide')+(p.arm?box('History · pitching by season',seasonTable(n,'pit'),'wide'):''); }
   const years=[...new Set(reg.map(r=>r.y))], out=G.out[n];
   return `<div class="pgrid">
-    ${box('Personal details',facts([['Team',t?esc(M(t).nick):'Free agent'],['Position',p.arm?'Pitcher / Outfield':'Outfield'],['Bats / throws',`${HN[hand(n).b]} / ${HN[hand(n).t]}`],['Role',role(n)||'Player'],['Salary',money(cost(p))],['BWB debut',years[0]||'—'],['Seasons',years.length],['Morale',mood(n)],...((G.ovrh||{})[n]?.[G.year-2]!=null?[['Trend',(d=>d>=3?`<span class="up">▲ Trending up (+${d})</span>`:d<=-3?`<span class="dn">▼ Trending down (${d})</span>`:'Holding steady')(ovr(n)-G.ovrh[n][G.year-2])]]:[]),...(t===G.me?[['With you',relWord(rel(n))],['Promised role',G.role[n]?ROLES[G.role[n]][0]:'None']]:[]),['Personality',TRAITS[p.pers][0]]]))}
+    ${box('Personal details',facts([['Team',t?esc(M(t).nick):'Free agent'],['Position',p.arm?'Pitcher / Outfield':'Outfield'],['Bats / throws',`${HN[hand(n).b]} / ${HN[hand(n).t]}`],...(p.arm?[['Pitch style',pitchStyle(n)],['Pitch mix',pitchMix(n).map(([t,w])=>`${PT[t].n} ${Math.round(w*100)}%`).join(' · ')]]:[]),['Role',role(n)||'Player'],['Salary',money(cost(p))],['BWB debut',years[0]||'—'],['Seasons',years.length],['Morale',mood(n)],...((G.ovrh||{})[n]?.[G.year-2]!=null?[['Trend',(d=>d>=3?`<span class="up">▲ Trending up (+${d})</span>`:d<=-3?`<span class="dn">▼ Trending down (${d})</span>`:'Holding steady')(ovr(n)-G.ovrh[n][G.year-2])]]:[]),...(t===G.me?[['With you',relWord(rel(n))],['Promised role',G.role[n]?ROLES[G.role[n]][0]:'None']]:[]),['Personality',TRAITS[p.pers][0]]]))}
     ${box('Basic ratings',tools)}
     ${box('Summary',facts([['Overall',`<strong class="num">${ovr(n)}</strong>`],['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form]])+`<h3>Positions</h3>${bar('Batter',rat.bat(p))}${mound('Pitcher',rat.pit(p),p.arm)}${bar('Outfield',rat.fld(p))}<h3>Personality</h3><p>${esc(p.why||'')}</p><p class="quote">${mind(n)}</p><div>${traitTags(n)}</div>`)}
     ${pctBox(n)}
@@ -4305,7 +4308,7 @@ function lineupHints(on_){ if(!on_.length) return ''; const lean=leanOf(on_), n=
   return `<div class="card hints"><h2>Handedness</h2><p>${say.join(' ')}</p></div>`; }
 function pvHands(m){ const opp=m.opp, lu=lineupFor(opp), arms=G.cfg[opp].rot||[], lean=leanOf(lu), lh=arms.filter(n=>hand(n).t==='L').length, park=m.park, me=G.me, mine=lineupFor(me), fit=n=>porchFit(n,park);
   const helped=t=>lineupFor(t).filter(n=>fit(n)>0).length, ok=helped(me)-0;
-  return `<div class="pv-hands"><p><b>Their lineup bats:</b> ${leanTxt(lean)}. <b>Their rotation throws:</b> ${arms.length-lh} right · ${lh} left.</p>
+  return `<div class="pv-hands"><p><b>Their lineup bats:</b> ${leanTxt(lean)}. <b>Their rotation throws:</b> ${arms.length-lh} right · ${lh} left. <b>Style:</b> ${arms.map(a=>pitchStyle(a).toLowerCase()).join(', ')||'unknown'}.</p>
     <p><b>${esc(park)}:</b> ${porchTxt(park)}. ${PORCH[park]?`You have ${helped(me)} hitter${helped(me)===1?'':'s'} it helps; they have ${helped(opp)}.`:''}</p></div>`; }
 function campBody(m){
   const open=m.y===G.year&&!G.offseason;
