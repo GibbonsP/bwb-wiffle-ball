@@ -3324,6 +3324,7 @@ function field(v,x){
     ${park==='The Claw'?`<g class="hk-wrap">${huskySVG(B)}</g>`:''}${v?men():(B?LOOK.plateZone():'')+(x?'':mobHTML())}
     <ellipse id="shadow" fill="#000" opacity="0"/><circle id="ball" r="5" cx="${MOUND[0]}" cy="${MOUND[1]}" fill="#fff" stroke="#333" opacity="0"/>
     <text id="call" x="210" y="64" text-anchor="middle" font-size="30" font-weight="800" fill="#fff" stroke="#000a" stroke-width="5" style="paint-order:stroke;font-family:var(--disp);letter-spacing:.06em"></text>
+    <text id="ptype" x="210" y="92" text-anchor="middle" font-size="15" font-weight="800" fill="#ffd24a" stroke="#000a" stroke-width="4" opacity="0" style="paint-order:stroke;font-family:var(--disp);letter-spacing:.1em"></text>
   </svg>`;
 }
 let skipAnim=false, wake=null;
@@ -3358,7 +3359,7 @@ const pvShow=(id,part,on)=>document.querySelector(`#${id} .${part}`)?.setAttribu
 const pvPlace=(id,p,bob=0)=>{ const el=document.getElementById(id); if(!el) return; el.setAttribute('transform',`${stand(p)} translate(0,${bob})`); el.dataset.y=p[1];
   const box=el.parentNode, now=[...box.querySelectorAll(':scope > g[data-y]')], want=[...now].sort((a,b)=>a.dataset.y-b.dataset.y);
   if(want.some((g,i)=>g!==now[i])){ const after=now.at(-1).nextSibling; want.forEach(g=>box.insertBefore(g,after)); } };
-const pvHide=()=>['ball','shadow'].forEach(i=>document.getElementById(i)?.setAttribute('opacity',0));
+const pvHide=()=>['ball','shadow','ptype'].forEach(i=>document.getElementById(i)?.setAttribute('opacity',0));
 const pvBall=(x,y,h)=>{ const b=document.getElementById('ball'), s=document.getElementById('shadow'); if(!b) return;
   const [sx,sy,k]=LOOK.P3(x,y,h), [gx,gy]=LOOK.P3(x,y,0), r=Math.max(1.8,1.75*k);
   b.setAttribute('opacity',1); b.setAttribute('cx',sx); b.setAttribute('cy',sy); b.setAttribute('r',r);
@@ -3380,14 +3381,36 @@ const pvWindup=async speed=>{ const lf=document.getElementById('pit')?.dataset.t
 /* seen from behind the plate the fielders face us, so a right-hander's throwing arm is the one on our left. `lf` below means the arm drawn on the left. */
 const pvThrow=(id,ms)=>{ const lf=document.getElementById(id)?.dataset.t!=='L', s=lf?-1:1, A=lf?'al':'ar'; return tween(ms*.45,k=>pvTurn(id,A,-150*k*s,s*6,-29)).then(()=>tween(ms*.55,k=>pvTurn(id,A,(-150+170*k)*s,s*6,-29))).then(()=>pvTurn(id,A,0,s*6,-29)); };
 const pvSwing=speed=>tween(170/speed,k=>pvTurn('bat','sw',180*k*k*(3-2*k),10,-31)).then(()=>nap(190/speed)).then(()=>tween(240/speed,k=>pvTurn('bat','sw',180*(1-k),10,-31)));
+/* pitch types: each pitcher has a fastball, whatever he has learned, and a couple of pitches fixed by his name. Each one travels differently. */
+const PT={fastball:{n:'Fastball',ms:1},sinker:{n:'Sinker',ms:1.04},cutter:{n:'Cutter',ms:1},curveball:{n:'Curveball',ms:1.4},slider:{n:'Slider',ms:1.1},changeup:{n:'Changeup',ms:1.32},screwball:{n:'Screwball',ms:1.2},riser:{n:'Riser',ms:.94},'drop pitch':{n:'Drop pitch',ms:1.08},knuckleball:{n:'Knuckleball',ms:1.55}};
+/* mixes come from each pitcher's real BWB strikeout rate: high-strikeout arms lean on the fastball and swing-and-miss pitches, low-strikeout arms on sinkers, cutters and changeups to get weak contact */
+const PROF={power:{fastball:.40,slider:.20,curveball:.14,riser:.10,'drop pitch':.08,changeup:.08},contact:{fastball:.24,sinker:.30,cutter:.20,changeup:.20,curveball:.06}};
+const powerOf=n=>{ const k=(P(n)?.p||{}).k; return k==null?.43:Math.max(0,Math.min(1,(k-.10)/.20)); };   /* the pitchers in the game run from about a .10 to a .40 strikeout rate, with the middle near .18 */
+/* how many pitches he throws: one to three, by how good a pitcher he is */
+const nPitches=n=>{ const r=rat.pit(P(n)), base=r>=66?3:r>=48?2:1; return Math.min(3,base+((P(n)?.pitches||[]).length)); };
+const pitchMix=n=>{ const s=powerOf(n), m={}; for(const t in PROF.power) m[t]=(m[t]||0)+PROF.power[t]*s; for(const t in PROF.contact) m[t]=(m[t]||0)+PROF.contact[t]*(1-s);
+  (P(n)?.pitches||[]).forEach(x=>{ if(PT[x]) m[x]=(m[x]||0)+.5; });   /* a pitch he learned in camp always makes his mix, and adds a slot */
+  const top=Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,nPitches(n)), tot=top.reduce((x,y)=>x+y[1],0);
+  return top.map(([t,w])=>[t,w/tot]); };
+const pitchStyle=n=>{ const s=powerOf(n); return s>=.65?'Power pitcher':s<=.3?'Pitch to contact':'Balanced'; };
+const pickPitch=n=>{ let r=rnd(); for(const [t,w] of pitchMix(n)) if((r-=w)<=0) return t; return 'fastball'; };
+/* [sideways, height] on top of a straight line to the plate, with + toward the pitcher's glove side; both are pulled back to zero at the plate so the pitch still ends where it was aimed */
+const PSHAPE={fastball:k=>[0,0],riser:k=>[0,11*k*k*k],sinker:k=>[-8*k*k,-14*k*k*k],cutter:k=>[8*k*k*k,0],slider:k=>[17*k*k*k,-4*k*k*k],
+  curveball:k=>[7*k*k,27*Math.sin(Math.PI*k)*(1-.4*k)-14*k*k*k],changeup:k=>[-5*k*k,7*Math.sin(Math.PI*k)-9*k*k*k],screwball:k=>[-17*k*k*k,-4*k*k*k],
+  'drop pitch':k=>[0,-28*k*k*k*k],knuckleball:k=>[5*Math.sin(9*Math.PI*k)*(1-.4*k),4*Math.sin(7*Math.PI*k)]};
+for(const k in PSHAPE){ const f=PSHAPE[k]; PSHAPE[k]=t=>{ const [x,h]=f(t); return [x*1.35,h]; }; }
+const pvPitch=(end,ms,ty)=>{ ty=PT[ty]?ty:'fastball'; const a=HP(), f=PSHAPE[ty], e=f(1), gl=document.getElementById('pit')?.dataset.t==='L'?-1:1, lab=document.getElementById('ptype');
+  if(lab){ lab.textContent=PT[ty].n.toUpperCase(); lab.setAttribute('opacity',1); }
+  const jit=ty==='fastball'?(rnd()-.5)*8:0;
+  return tween(ms*PT[ty].ms,k=>{ const [dx,dh]=f(k), x=a[0]+(end[0]-a[0])*k+gl*(dx-e[0]*k)+jit*Math.sin(Math.PI*k), y=a[1]+(end[1]-a[1])*k, h=a[2]+(end[2]-a[2])*k+36*k*(1-k)*.25+(dh-e[1]*k); pvBall(x,y,Math.max(0,h)); }); };
 /* where a pitch is headed, and what becomes of it */
 async function platePitch(p,speed){
   const text=p?.t||'', side=rnd()<.5?-1:1, bend=side*(7+rnd()*9);
   await pvWindup(speed);
-  if(/^(Ball|Intentional)/.test(text)){ const miss=[210+side*(27+rnd()*14),305,8+rnd()*30]; await pvToss(HP(),miss,520/speed,{arc:9,curve:bend}); await pvToss(miss,[miss[0]+side*8,336,0],150/speed); }
-  else if(/Foul/.test(text)){ setTimeout(()=>pvSwing(speed),skipAnim?0:400/speed); await pvToss(HP(),CONTACT,500/speed,{arc:9,curve:bend}); await pvToss(CONTACT,[210+side*(150+rnd()*80),250+rnd()*80,6],620/speed,{arc:75+rnd()*50}); }
+  if(/^(Ball|Intentional)/.test(text)){ const miss=[210+side*(27+rnd()*14),305,8+rnd()*30]; await pvPitch(miss,520/speed,p?.ty); await pvToss(miss,[miss[0]+side*8,336,0],150/speed); }
+  else if(/Foul/.test(text)){ setTimeout(()=>pvSwing(speed),skipAnim?0:400/speed); await pvPitch(CONTACT,500/speed,p?.ty); await pvToss(CONTACT,[210+side*(150+rnd()*80),250+rnd()*80,6],620/speed,{arc:75+rnd()*50}); }
   else { if(/swinging/i.test(text)) setTimeout(()=>pvSwing(speed),skipAnim?0:435/speed);
-    const end=[210+(rnd()-.5)*16,305,13+rnd()*18]; await pvToss(HP(),end,540/speed,{arc:9,curve:bend}); await pvToss(end,[end[0]+side*11,292,0],260/speed,{arc:7}); }
+    const end=[210+(rnd()-.5)*16,305,13+rnd()*18]; await pvPitch(end,540/speed,p?.ty); await pvToss(end,[end[0]+side*11,292,0],260/speed,{arc:7}); }
 }
 async function platePlay(ev,speed){
   const t=ms=>ms/speed, side=rnd()<.5?0:1, sgn=side?1:-1, of='of'+side, home_=OFS[side];
@@ -3398,9 +3421,9 @@ async function platePlay(ev,speed){
   quiet(true);
   if(ev.res==='ibb'){ await pvWindup(speed); await pvToss(HP(),[258,300,24],t(620),{arc:12}); shout(); await pvRun(ev,speed); }
   else if(ev.res==='k'||ev.res==='bb'){ const last_=pitchView?.list?.at(-1)?.t||'';
-    await platePitch({t:ev.res==='bb'?'Ball':last_||(rnd()<.6?'Strike three swinging':'Strike three looking')},speed); shout(); pvHide(); if(ev.res==='bb') await pvRun(ev,speed); }
+    await platePitch({t:ev.res==='bb'?'Ball':last_||(rnd()<.6?'Strike three swinging':'Strike three looking'),ty:pitchView?.list?.at(-1)?.ty},speed); shout(); pvHide(); if(ev.res==='bb') await pvRun(ev,speed); }
   else {
-    await pvWindup(speed); setTimeout(()=>pvSwing(speed),skipAnim?0:400/speed); await pvToss(HP(),CONTACT,t(500),{arc:9,curve:(rnd()-.5)*18});
+    await pvWindup(speed); setTimeout(()=>pvSwing(speed),skipAnim?0:400/speed); await pvPitch(CONTACT,t(500),pitchView?.list?.at(-1)?.ty);
     /* the scorebook line says who made the play and how it was hit */
     const txt=ev.text||'', glove=['pit','of0','of1'].find(id=>{ const nm=document.querySelector(`#${id} title`)?.textContent; return nm&&new RegExp(`(to|by) ${nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}`).test(txt); });
     const who=glove||(ev.res==='dp'?'pit':of), at_=who==='pit'?MOUND:OFS[+who.slice(2)];
@@ -3511,7 +3534,7 @@ const bug=g=>`<div class="bug"><div>${countLamps()}${lamps('O',2,g.outs,'o')}</d
 function pitchHTML(){
   if(!pitchView||!pitchMode) return '';
   const l=pitchView.list, c=l[l.length-1]||{b:0,s:0};
-  return `<div id="pitchlog" class="pitchlog"><div class="pl-h">${esc(pitchView.bn)} vs ${esc(pitchView.pn)}</div><div class="pl-c">${c.b}-${c.s}</div><div class="pl-l">${l.map((p,i)=>`<span class="${p.fin?'fin':''}"><i>${i+1}</i>${esc(p.t)}</span>`).join('')||'<span class="mute">Waiting for the first pitch.</span>'}</div></div>`;
+  return `<div id="pitchlog" class="pitchlog"><div class="pl-h">${esc(pitchView.bn)} vs ${esc(pitchView.pn)}</div><div class="pl-c">${c.b}-${c.s}</div><div class="pl-l">${l.map((p,i)=>`<span class="${p.fin?'fin':''}"><i>${i+1}</i>${esc(p.t)}${p.ty&&PT[p.ty]?` <small>· ${PT[p.ty].n}</small>`:''}</span>`).join('')||'<span class="mute">Waiting for the first pitch.</span>'}</div></div>`;
 }
 const drawPitch=()=>{ const c=pitchView&&pitchView.list.at(-1); if(c) for(const k of ['b','s']) document.querySelectorAll('#lp-'+k+' b').forEach((d,i)=>d.classList.toggle('on',i<c[k])); const e=document.getElementById('pitchlog'); if(e) e.outerHTML=pitchHTML(); else document.querySelector('p.last')?.insertAdjacentHTML('beforebegin',pitchHTML()); };
 /* every pitch is seen leaving the mound and reaching the plate; fouls glance off toward the stands */
@@ -3542,7 +3565,7 @@ function hrBarClear(){  document.getElementById('hrbar')?.remove(); }
 function hrBar(g){
   const ev=g.ev; if(ev?.res!=='hr') return false;
   const q=g.sides.find(q=>q.box[ev.bn]);
-  try{ husky(/Panthers/.test(q?.t||'')); }catch(e){ console.error(e); }
+  try{ if(q&&live?.x&&q.t===live.x.h) husky(/Panthers/.test(q.t||'')); }   /* the dog is the home team's: no balcony for a visitor's homer */catch(e){ console.error(e); }
   const f=document.querySelector('svg.field'); if(!q||!f) return false;
   const n=q.box[ev.bn].hr, th=k=>k+(['th','st','nd','rd'][k%10<4&&(k%100/10|0)!==1?k%10:0]);
   /* his total including this one: the book is only written up after the final out */
@@ -3565,7 +3588,7 @@ async function playOne(call,mode){
   const game=live, v0=game.cur.value, b4={half:v0.g.half,inn:v0.g.inn,pn:v0.pn}; pitchView={bn:v0.bn,pn:v0.pn,list:[]};
   game.cur=game.it.next(call);
   const g=game.cur.done?game.cur.value:game.cur.value.g;
-  await showPitches(pitchSeq(g.ev),call&&call.ibb?'none':(mode||'none'));
+  await showPitches(pitchSeq(g.ev).map(x=>({...x,ty:x.t==='Intentional ball'?'fastball':pickPitch(v0.pn)})),call&&call.ibb?'none':(mode||'none'));
   hrG=g;
   await animatePlay(g.ev,speed);
   try{ boothPlay(game,b4,g,game.cur.done); }catch(e){ console.error(e); }
@@ -3922,7 +3945,7 @@ function profile(n){
     return box('Accolades',accHTML||'<p class="mute">No accolades yet.</p>')+box('History · batting by season',seasonTable(n,'bat'),'wide')+(p.arm?box('History · pitching by season',seasonTable(n,'pit'),'wide'):''); }
   const years=[...new Set(reg.map(r=>r.y))], out=G.out[n];
   return `<div class="pgrid">
-    ${box('Personal details',facts([['Team',t?esc(M(t).nick):'Free agent'],['Position',p.arm?'Pitcher / Outfield':'Outfield'],['Bats / throws',`${HN[hand(n).b]} / ${HN[hand(n).t]}`],['Role',role(n)||'Player'],['Salary',money(cost(p))],['BWB debut',years[0]||'—'],['Seasons',years.length],['Morale',mood(n)],...((G.ovrh||{})[n]?.[G.year-2]!=null?[['Trend',(d=>d>=3?`<span class="up">▲ Trending up (+${d})</span>`:d<=-3?`<span class="dn">▼ Trending down (${d})</span>`:'Holding steady')(ovr(n)-G.ovrh[n][G.year-2])]]:[]),...(t===G.me?[['With you',relWord(rel(n))],['Promised role',G.role[n]?ROLES[G.role[n]][0]:'None']]:[]),['Personality',TRAITS[p.pers][0]]]))}
+    ${box('Personal details',facts([['Team',t?esc(M(t).nick):'Free agent'],['Position',p.arm?'Pitcher / Outfield':'Outfield'],['Bats / throws',`${HN[hand(n).b]} / ${HN[hand(n).t]}`],...(p.arm?[['Pitch style',pitchStyle(n)],['Pitch mix',pitchMix(n).map(([t,w])=>`${PT[t].n} ${Math.round(w*100)}%`).join(' · ')]]:[]),['Role',role(n)||'Player'],['Salary',money(cost(p))],['BWB debut',years[0]||'—'],['Seasons',years.length],['Morale',mood(n)],...((G.ovrh||{})[n]?.[G.year-2]!=null?[['Trend',(d=>d>=3?`<span class="up">▲ Trending up (+${d})</span>`:d<=-3?`<span class="dn">▼ Trending down (${d})</span>`:'Holding steady')(ovr(n)-G.ovrh[n][G.year-2])]]:[]),...(t===G.me?[['With you',relWord(rel(n))],['Promised role',G.role[n]?ROLES[G.role[n]][0]:'None']]:[]),['Personality',TRAITS[p.pers][0]]]))}
     ${box('Basic ratings',tools)}
     ${box('Summary',facts([['Overall',`<strong class="num">${ovr(n)}</strong>`],['Grade',x.grade],['Strength',x.best[0]],['Weakness',x.worst[0]],['Form',x.form]])+`<h3>Positions</h3>${bar('Batter',rat.bat(p))}${mound('Pitcher',rat.pit(p),p.arm)}${bar('Outfield',rat.fld(p))}<h3>Personality</h3><p>${esc(p.why||'')}</p><p class="quote">${mind(n)}</p><div>${traitTags(n)}</div>`)}
     ${pctBox(n)}
@@ -4288,7 +4311,7 @@ function lineupHints(on_){ if(!on_.length) return ''; const lean=leanOf(on_), n=
   return `<div class="card hints"><h2>Handedness</h2><p>${say.join(' ')}</p></div>`; }
 function pvHands(m){ const opp=m.opp, lu=lineupFor(opp), arms=G.cfg[opp].rot||[], lean=leanOf(lu), lh=arms.filter(n=>hand(n).t==='L').length, park=m.park, me=G.me, mine=lineupFor(me), fit=n=>porchFit(n,park);
   const helped=t=>lineupFor(t).filter(n=>fit(n)>0).length, ok=helped(me)-0;
-  return `<div class="pv-hands"><p><b>Their lineup bats:</b> ${leanTxt(lean)}. <b>Their rotation throws:</b> ${arms.length-lh} right · ${lh} left.</p>
+  return `<div class="pv-hands"><p><b>Their lineup bats:</b> ${leanTxt(lean)}. <b>Their rotation throws:</b> ${arms.length-lh} right · ${lh} left. <b>Style:</b> ${arms.map(a=>pitchStyle(a).toLowerCase()).join(', ')||'unknown'}.</p>
     <p><b>${esc(park)}:</b> ${porchTxt(park)}. ${PORCH[park]?`You have ${helped(me)} hitter${helped(me)===1?'':'s'} it helps; they have ${helped(opp)}.`:''}</p></div>`; }
 function campBody(m){
   const open=m.y===G.year&&!G.offseason;
