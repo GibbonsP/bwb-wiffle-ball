@@ -309,6 +309,15 @@ for t in meta:
     _jh = sorted([h for h in ((D['teams'].get(t) or {}).get('jerseyHistory') or []) if h.get('from') is not None and h.get('img')], key=lambda h: h['from'])
     if _jh: meta[t]['jer'] = [dict(**{'from': h['from']}, f=tee(h['img'])) for h in _jh]
     else: meta[t]['jer'] = [{'from': 0, 'f': default_tee(meta[t]['c'][0], meta[t].get('logo')), 'plain': 1}]
+# confetti colors: each club's jersey body and its main print color (white is always the third piece), matched to the jerseys by eye
+CONF = {'Brookside Panthers': ['#111111', '#d01218'], 'Brookside Kraken': ['#74b9ee', '#f05aa8'], 'Harris Kings': ['#e03a4c', '#9dc9f2'],
+        'Shelton Shock': ['#1f4fb8', '#0a1f5c'], 'Silver Lake Snapping Turtles': ['#0c6a50', '#7a4a25'], 'Brentwood Gladiators': ['#40236e', '#f2b91d'],
+        'Brentwood Braves': ['#1c2a5c', '#c8102e'], 'Brentwood Bananas': ['#fcb424', '#1a1a1a'], 'Beaver Brook Lavahogs': ['#9a9a9a', '#e8781c'],
+        'Downtown Titans': ['#9c243c', '#1a1a1a'], 'Glenwood Process': ['#1f3fb8', '#d81818'], 'Purchase Dragons': ['#151515', '#e2601a'],
+        'Purchase PawSox': ['#1a2a5c', '#c8102e'], 'Brentwood Aces': ['#1428d0', '#1a1a1a'], 'Brentwood Mustangs': ['#d8a878', '#c0142f'],
+        'Brookside Squirrels': ['#1f5a8a', '#6a3a1a'], 'Downtown Dukes': ['#300077', '#2fd0dc'], 'Connecticut Rams': ['#06244b', '#6aaae8']}
+for t in meta:
+    meta[t]['cf'] = CONF.get(t) or meta[t]['c'][:2]
 data = dict(hand=HAND, dlogo=dlogo, hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, dv=dv, dvn=dvn, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
 out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
 open(os.path.join(here, 'index.html'), 'w').write(out)
