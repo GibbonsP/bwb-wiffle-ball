@@ -1082,7 +1082,7 @@ function ripple(n,d,why){ if(rippling) return; const t=teamOf(n); if(t!==G.me) r
     if(tierOf(n)>=2||mates.length) dlog(why||`${n} is unhappy, and ${mates.length?GROUPS[grpOf(n)][0]+' are':'the room is'} feeling it.`); } finally{ rippling=false; } }
 function grv(n,k,text,sev){ G.grv=G.grv||[]; const g=G.grv.find(x=>x.n===n&&x.k===k); if(g){ g.sev=Math.min(3,g.sev+1); g.text=text; return; } G.grv.push({n,k,text,sev:sev||1,y:G.year}); }
 /* each series an open grievance festers; the loud ones spread it */
-function grvTick(){ if(!G.grv) return; G.grv=G.grv.filter(g=>G.teams[G.me].includes(g.n)&&G.year-g.y<2);
+function grvTick(){ if(!G.grv) return; G.teams[G.me].forEach(n=>{ try{ reunite(n); }catch(e){} }); G.grv=G.grv.filter(g=>G.teams[G.me].includes(g.n)&&G.year-g.y<2);
   rippling=true; try{ G.grv.forEach(g=>{ bump(g.n,-1.2*g.sev); const q=personality(g.n);
     if(q.contro>=14&&g.sev>=2&&rnd()<.4){ grpMates(g.n,G.me).forEach(x=>bump(x,-1.5)); dlog(`${g.n} is airing it in the clubhouse: “${g.text}”`); } }); } finally{ rippling=false; } }
 function clearAir(n){ const mine=(G.grv||[]).filter(g=>g.n===n); if(!mine.length) return;
@@ -1606,7 +1606,12 @@ function setCaptains(t){ const c=G.cfg[t], r=G.teams[t], senior=[...r].sort(by(n
 function begin(){ Object.keys(G.teams).forEach(setCaptains); G.rel[G.cfg[G.me].cap]=68; G.rel[G.cfg[G.me].co]=62;
   const c=G.cfg[G.me], r=G.teams[G.me]; c.lineup=[...r].sort(by(n=>rat.bat(P(n)))); c.rot=[...r].sort(by(n=>rat.pit(P(n)))).slice(0,3); c.of=autoOF(G.me,c.rot[0]); startSeason(true); G.offseason=true; G.fa={day:0,days:5,auc:{},war:{},done:false,friendly:false}; G.nego={}; G.news.unshift(`${G.year}: free agency is open before the first season. You get first call.`); }
 const onClock=()=>{const d=G.draft, n=d.order.length, rd=Math.floor(d.pick/n), i=d.pick%n; return d.order[rd%2?n-1-i:i];};
-function take(t,n){G.teams[t].push(n); G.free.splice(G.free.indexOf(n),1);}
+function take(t,n){G.teams[t].push(n); G.free.splice(G.free.indexOf(n),1); if(t===G.me) try{ reunite(n); }catch(e){} }
+/* a leader comes back: the people who were upset that he left are not upset anymore */
+function reunite(n){ if(!G.grv) return; const hit=G.grv.filter(g=>g.k==='gone:'+n); if(!hit.length) return;
+  G.grv=G.grv.filter(g=>g.k!=='gone:'+n); const was=rippling; rippling=true;
+  try{ const mates=hit.map(g=>g.n).filter(x=>(G.teams[G.me]||[]).includes(x)); mates.forEach(x=>bump(x,4)); (G.teams[G.me]||[]).filter(x=>x!==n&&!mates.includes(x)).forEach(x=>bump(x,1));
+    dlog(`${n} is back${mates.length?`, and ${mates.length===1?mates[0]:GROUPS[grpOf(mates[0])][0]} ${mates.length===1?'is':'are'} glad to see it`:''}.`); } finally{ rippling=was; } }
 function canAdd(t,n){ if(G.teams[t].length>=MAX||joining(t,n)>=STAR_MAX) return false;
  const left=G.draft?G.draft.size-G.teams[t].length-1:0; return payOf([...G.teams[t],n])+buried(t)+Math.max(0,left)*6<=CAP;}
 /* ---- the fantasy draft: worst 2026 record picks first, the order snakes, and every club drafts its own way ---- */
