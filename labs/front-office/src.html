@@ -3386,9 +3386,12 @@ const PT={fastball:{n:'Fastball',ms:1},sinker:{n:'Sinker',ms:1.04},cutter:{n:'Cu
 /* mixes come from each pitcher's real BWB strikeout rate: high-strikeout arms lean on the fastball and swing-and-miss pitches, low-strikeout arms on sinkers, cutters and changeups to get weak contact */
 const PROF={power:{fastball:.40,slider:.20,curveball:.14,riser:.10,'drop pitch':.08,changeup:.08},contact:{fastball:.24,sinker:.30,cutter:.20,changeup:.20,curveball:.06}};
 const powerOf=n=>{ const k=(P(n)?.p||{}).k; return k==null?.43:Math.max(0,Math.min(1,(k-.10)/.20)); };   /* the pitchers in the game run from about a .10 to a .40 strikeout rate, with the middle near .18 */
+/* how many pitches he throws: one to three, by how good a pitcher he is */
+const nPitches=n=>{ const r=rat.pit(P(n)), base=r>=66?3:r>=48?2:1; return Math.min(3,base+((P(n)?.pitches||[]).length)); };
 const pitchMix=n=>{ const s=powerOf(n), m={}; for(const t in PROF.power) m[t]=(m[t]||0)+PROF.power[t]*s; for(const t in PROF.contact) m[t]=(m[t]||0)+PROF.contact[t]*(1-s);
-  (P(n)?.pitches||[]).forEach(x=>{ if(PT[x]) m[x]=(m[x]||0)+.1; });   /* a pitch he learned in camp gets worked in */
-  const tot=Object.values(m).reduce((x,y)=>x+y,0); return Object.entries(m).map(([t,w])=>[t,w/tot]).filter(([,w])=>w>=.02).sort((x,y)=>y[1]-x[1]); };
+  (P(n)?.pitches||[]).forEach(x=>{ if(PT[x]) m[x]=(m[x]||0)+.5; });   /* a pitch he learned in camp always makes his mix, and adds a slot */
+  const top=Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,nPitches(n)), tot=top.reduce((x,y)=>x+y[1],0);
+  return top.map(([t,w])=>[t,w/tot]); };
 const pitchStyle=n=>{ const s=powerOf(n); return s>=.65?'Power pitcher':s<=.3?'Pitch to contact':'Balanced'; };
 const pickPitch=n=>{ let r=rnd(); for(const [t,w] of pitchMix(n)) if((r-=w)<=0) return t; return 'fastball'; };
 /* [sideways, height] on top of a straight line to the plate, with + toward the pitcher's glove side; both are pulled back to zero at the plate so the pitch still ends where it was aimed */
