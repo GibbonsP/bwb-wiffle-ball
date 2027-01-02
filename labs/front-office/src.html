@@ -252,7 +252,7 @@ body:has(.gm) main{max-width:none;padding:0}
 .art{border-bottom:1px solid var(--line);padding:8px 0}.art summary{cursor:pointer;display:flex;flex-direction:column;gap:2px}.art summary b{font:700 19px var(--disp);text-transform:uppercase}.art summary small{color:var(--mute)}.art p{max-width:70ch;line-height:1.5}.up{color:#4fd08a;font-weight:700}.dn{color:#ff7b82;font-weight:700}
 .emo{font:700 11px var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:#8884;white-space:nowrap}.e-fired{background:#e8782a;color:#fff}.e-composed{background:#3b7bd4;color:#fff}.e-anxious{background:#d9b100;color:#111}.e-complacent{background:#8a5bc7;color:#fff}.e-frustrated{background:#c4262e;color:#fff}
 .dvl{width:24px;height:24px;object-fit:contain;vertical-align:-4px;margin-right:3px}.dvl.lg{width:84px;height:84px;margin:0}
-@media(max-width:560px){.dvt .dvn{display:none}}
+.pod{color:#3ecf7a;font-size:10px;vertical-align:1px}.dvh{display:flex;align-items:center;gap:8px;margin:14px 0 4px}.dvh .dvl{width:34px;height:34px;margin:0}
 .talk button.on{background:var(--tm)!important;border-color:var(--tm)!important;color:#fff!important}
 .cohbig{display:flex;align-items:baseline;gap:12px}.cohbig b{font:800 56px var(--disp);color:var(--tm);line-height:1}.cohbig span{font:700 22px var(--disp);text-transform:uppercase}
 .bwlog{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:var(--mute)}.bwlog li{padding:3px 0;border-bottom:1px solid var(--line)}.bwlog li:first-child{color:var(--ink)}
@@ -3025,7 +3025,14 @@ const tr=(cells,cls='')=>`<tr class="${cls}">${cells.map(c=>`<td>${c}</td>`).joi
 const colors=(x,y)=>`style="--a:${M(x).c[0]};--b:${M(y).c[0]}"`;
 const side=(t,sub)=>`<div class="side">${logo(t,'')}<b>${esc(M(t).nick)}</b><span>${sub}</span></div>`;
 const wl=t=>`${G.rec[t].w}-${G.rec[t].l}`;
-const standTables=()=>{ const cm=clinchMap(); return `<h2>Standings</h2>`+table(['Team','W','L','GB','RF','RA','DIFF'],standings().map((t,i,all)=>{const r=G.rec[t], top=G.rec[all[0]], back=((top.w-r.w)+(r.l-top.l))/2, d=r.rf-r.ra;return tr([logo(t)+esc(M(t).nick)+(POR().divs?` <small class="mute dvt" title="${esc(divName(t))} Division">${dvLogo(divName(t))}<span class="dvn">${esc(divName(t))}</span></small>`:'')+(cm[t]?` <b class="cl ${cm[t]}" title="${{z:'Clinched the top seed',x:'Clinched a postseason berth',e:'Eliminated'}[cm[t]]}">${cm[t]}</b>`:''),r.w,r.l,back?(back%1?back.toFixed(1):back):'—',r.rf,r.ra,d>0?`<span class="up">+${d}</span>`:d<0?`<span class="dn">${d}</span>`:'0'],(t===G.me?'me ':'')+(i===POQ()-1?'cut':''))}))+`<p class="mute legend">Top ${['','','','three','four','five','six','seven','eight'][POQ()]||POQ()} make the postseason (dashed line). <b class="cl z">z</b> clinched the top seed · <b class="cl x">x</b> clinched a postseason berth · <b class="cl e">e</b> eliminated</p>`+(typeof bwbDivLine==='function'?bwbDivLine():''); };
+const standTables=()=>{ const cm=clinchMap(), all=standings(), inPO=new Set(all.slice(0,POQ())), dv=!!POR().divs;
+  const tbl=(list,cut)=>{ const lead=G.rec[list[0]];
+    return table(['Team','W','L','GB','RF','RA','DIFF'],list.map((t,i)=>{ const r=G.rec[t], back=((lead.w-r.w)+(r.l-lead.l))/2, d=r.rf-r.ra;
+      return tr([logo(t)+esc(M(t).nick)+(dv&&inPO.has(t)?` <b class="pod" title="In a postseason spot right now">●</b>`:'')+(cm[t]?` <b class="cl ${cm[t]}" title="${{z:'Clinched the top seed',x:'Clinched a postseason berth',e:'Eliminated'}[cm[t]]}">${cm[t]}</b>`:''),r.w,r.l,back?(back%1?back.toFixed(1):back):'—',r.rf,r.ra,d>0?`<span class="up">+${d}</span>`:d<0?`<span class="dn">${d}</span>`:'0'],(t===G.me?'me ':'')+(cut&&i===POQ()-1?'cut':'')); })); };
+  const top=['','','','three','four','five','six','seven','eight'][POQ()]||POQ(), key='<b class="cl z">z</b> clinched the top seed · <b class="cl x">x</b> clinched a postseason berth · <b class="cl e">e</b> eliminated';
+  if(!dv) return `<h2>Standings</h2>`+tbl(all,true)+`<p class="mute legend">Top ${top} make the postseason (dashed line). ${key}</p>`;
+  const names=(typeof divNames==='function'?divNames():['Brookside','Brentwood']), parts=[0,1].map(d=>{ const l=all.filter(t=>divOf(t)===d); return l.length?`<h3 class="dvh">${dvLogo(names[d])}${esc(names[d])} Division</h3>`+tbl(l,false):''; }).join('');
+  return `<h2>Standings</h2>`+parts+`<p class="mute legend"><b class="pod">●</b> in a postseason spot: the top ${top} clubs in the whole league make it, whichever division they are in. ${key}</p>`; };
 const line=(sides)=>{const n=Math.max(3,...sides.map(s=>s.line.length)); return table(['',...Array.from({length:n},(_,i)=>i+1),'R','H','E'],sides.map(s=>tr([tname(s.t),...Array.from({length:n},(_,i)=>s.line[i]??'—'),`<b>${s.r}</b>`,s.h,s.e],s.t===G.me?'me':'')));};
 /* the two men in the matchup: what they have done today, this season, and how they rate */
 function matchCards(v,g,pb){
