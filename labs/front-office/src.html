@@ -2045,6 +2045,7 @@ function unretire(){ const gone=G?.retired; if(!gone?.length) return false;
 function offseason(){
   const notes=[]; snapOvr(); G.year++; G.broke={};
   if(G.era) eraArrivals(notes);
+  Object.keys(G.teams).forEach(t=>{ const fresh=(M(t)?.jer||[]).some((h,i)=>i>0&&h.from===G.year); if(fresh) notes.push(t===G.me?`New ${G.year} jerseys are out for your club. Pick them on the game-day screen.`:`The ${nick(t)} unveiled new jerseys for ${G.year}.`); });   /* announced once the last postseason is over */
   if(G.opt?.gen) newFaces(notes);
   const was={}; Object.keys(G.teams).forEach(t=>G.teams[t].forEach(n=>was[n]=t));
   const mineWas=G.teams[G.me].map(n=>[n,ovr(n)]);
@@ -3316,7 +3317,11 @@ function husky(flip){
   const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','hk-wrap'); g.innerHTML=huskySVG(plateOn()); f.insertBefore(g,f.querySelector('#shadow'));
 }
 /* a club's jersey for the season being played: the front and back art from its team page on the league site */
-const jerOf=t=>{ const j=M(t)?.jer; if(!j) return null; let y=0; try{ y=G?G.year:0; }catch(e){} const hit=j.filter(h=>h.from<=y&&(h.to==null||y<=h.to)).pop(); return hit||(y>j.at(-1).to?j.at(-1):null); };
+const jerYear=()=>{ try{ return G?G.year:0; }catch(e){ return 0; } };
+/* what a club can wear: everything released by the season being played (a club's oldest jersey is always there to wear), never a jersey that has not come out yet */
+const jerAvail=t=>{ const j=M(t)?.jer||[], y=jerYear(); return j.filter((h,i)=>i===0||h.from<=y); };
+/* the club's regular jersey is its newest release; your own club wears whichever of its released jerseys you picked on game day */
+const jerOf=t=>{ const av=jerAvail(t); if(!av.length) return null; if(t===G?.me){ const k=(G.jer||{})[t], pick=av.find(h=>h.from===k); if(pick) return pick; } return av.at(-1); };
 const jerDefs=v=>{ if(!v||!plateOn()) return ''; const d=jerOf(v.def.t), o=jerOf(v.off.t), im=(id,src)=>src?`<image id="${id}" href="${src}" x="-9.5" y="-32.5" width="19" height="17" preserveAspectRatio="none"/>`:'';
   return `<defs>${im('jfd',d?.f)}${im('jfo',o?.f)}</defs>`; };
 function field(v,x){
@@ -4784,12 +4789,14 @@ const screens={
       <h2 style="margin-top:14px">Outfield by starter</h2>${c.rot.map((p,i)=>{const o=autoOF(G.me,p); return `<div class="li"><span class="nm">${['Ace','No. 2','No. 3'][i]} ${esc(p)} pitching<small style="white-space:normal">Left: ${esc(o[0]||'—')} · Right: ${esc(o[1]||'—')}</small></span></div>`}).join('')}</div>`;
   },
   pregame(){
+    const jerseyCard=()=>{ const av=jerAvail(G.me); if(av.length<2) return ''; const cur=jerOf(G.me);
+      return `<div class="card"><h2>Jersey</h2><p class="mute">Your club picks which of its released jerseys to wear. Opponents always wear their regular one.</p><div class="row" style="flex-wrap:wrap;gap:8px">${av.map((h,i)=>`<button data-a="jersey" data-k="${h.from}" class="${h===cur?'on':''}" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px;min-width:84px" aria-label="${h.plain?'Plain jersey':h.from+' jersey'}${h===av.at(-1)?', regular':''}"><img src="${h.f}" alt="" width="64" height="64" style="object-fit:contain"><small>${h.plain?'Plain':h.from+' jersey'}${h===av.at(-1)?' · regular':''}</small></button>`).join('')}</div></div>`; };
     if(!pre) return screens.home();
     const c=G.cfg[G.me], no=pre.no%3, opp=pre.a===G.me?pre.h:pre.a, sheet=gameSheet(G.me,pre.no);
     const view=t=>{ const o=tab; tab=t; const h=screens.lineup(); tab=o; return h; };
     return `<div class="card"><h2>Game ${no+1} ${pre.a===G.me?'at':'vs'} ${esc(opp)}</h2>
       <p>Starter: <b>${esc(sheet.order[0])}</b> · ${sheet.lu.length} batting. Change anything below, then play ball.</p>
-      <div class="row"><button class="pri" data-a="playball">▶ Play ball</button><button data-a="precancel">Not yet</button></div>${gamedayPark(pre)}</div>
+      <div class="row"><button class="pri" data-a="playball">▶ Play ball</button><button data-a="precancel">Not yet</button></div>${gamedayPark(pre)}</div>${jerseyCard()}
       <div class="card"><h2>Pre-game team talk</h2><p class="mute">Optional. Favorites drift toward Complacent, underdogs and big games make nervous players Anxious, and players on a losing streak walk in Frustrated. You will see the room once the game starts and get one more talk in the game.</p>
         <div class="row talk">${Object.keys(TONES).map(k=>`<button data-a="pretone" data-p="${k}" class="${pre.tone===k?'on':''}" ${pre.tone&&pre.tone!==k?'disabled style="opacity:.4"':''} title="${esc(TONES[k][1])}">${TONES[k][0]}</button>`).join('')}</div>
         <p class="mute">${pre.tone?`You gave the “${TONES[pre.tone][0].toLowerCase()}” talk. It is said and cannot be taken back. Here is how the room took it:`:'No talk planned.'}</p>${pre.react?talkReact(pre):''}</div>
@@ -5206,6 +5213,7 @@ document.addEventListener('click',e=>{
   if(a==='spec'||a==='simspec'){ const x=slateGames().find(x=>gkey(x)===p); if(!x||[x.a,x.h].includes(G.me)) return; return a==='spec'?startSpec(x):simSpec(x); }
   if(a==='sbstep'){ const d=[...new Set((G.boxes||[]).map(b=>b.wk))], k=d.indexOf(d.includes(sbDay)?sbDay:d.at(-1))+ +b.dataset.d; sbDay=d[Math.max(0,Math.min(d.length-1,k))]; return render(); }
   if(a==='offscope'){ offScope=p; return render(); }
+  if(a==='jersey'){ (G.jer=G.jer||{})[G.me]=+k; save(); return render(); }
   if(a==='npick'){ const q=P(p); if(q&&q.pendPitch){ q.pitches=[...(q.pitches||[]),k]; delete q.pendPitch; save(); try{ dlog(`${p} added a ${k}.`); }catch(e){} } return render(); }
   if(a==='rview'){ G.rview=p; save(); return render(); }
   if(a==='pctm'){ pctMode=p; return render(); }

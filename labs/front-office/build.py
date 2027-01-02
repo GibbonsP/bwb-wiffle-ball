@@ -130,10 +130,6 @@ def tee(path, px=84):
     im = im.crop(im.getbbox()); im.thumbnail((px, px))
     o = io.BytesIO(); im.save(o, 'WEBP', quality=78)
     return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
-for t in meta:
-    _jh = [h for h in (D['teams'][t].get('jerseyHistory') or []) if h.get('from') is not None and h.get('img')]
-    if _jh: meta[t]['jer'] = [dict(**{'from': h['from'], 'to': h.get('to')}, f=tee(h['img'])) for h in _jh]
-
 players = {n: player(n) for n in list(used) + free}
 for p in players.values(): p['ph'] = thumb(p['ph'] or P[p['n']].get('photo'), 128)
 for n, p in players.items():
@@ -287,6 +283,32 @@ HAND = {r['Player'].strip(): (r['Bats'].strip().upper()[:1] or 'R', r['Throws'].
 for _d in (players, old):   # anyone not on the sheet is left blank, and the game gives them a steady seeded hand
     for _n, _p in _d.items():
         if _n in HAND: _p['bt'], _p['th'] = HAND[_n]
+# every franchise's jerseys, as shown on its team page; a club with none of its own gets a plain tee in its colors with its logo on the chest
+def tee_from(im, px=84):
+    im = im.crop(im.getbbox()); im.thumbnail((px, px))
+    o = io.BytesIO(); im.save(o, 'WEBP', quality=78)
+    return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
+def default_tee(color, logo_uri):
+    from PIL import ImageFilter
+    ref = Image.open(os.path.join(root, D['teams']['Brookside Panthers']['jerseyHistory'][-1]['img'])).convert('RGBA'); W, H = ref.size; pix = ref.load()
+    from collections import deque
+    seen = set(); q = deque([(x, y) for x in (0, W - 1) for y in (0, H - 1)])
+    while q:
+        x, y = q.popleft()
+        if (x, y) in seen or not (0 <= x < W and 0 <= y < H) or not (pix[x, y][0] > 228 and pix[x, y][1] > 228 and pix[x, y][2] > 228): continue
+        seen.add((x, y)); pix[x, y] = (255, 255, 255, 0); q.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)])
+    mask = ref.split()[3]; rgb = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+    out = Image.new('RGBA', ref.size, rgb + (0,)); out.putalpha(mask)
+    edge = mask.filter(ImageFilter.MinFilter(7)); ring = Image.new('RGBA', ref.size, tuple(int(v * .62) for v in rgb) + (255,)); ring.putalpha(Image.composite(mask, Image.new('L', ref.size, 0), Image.eval(edge, lambda v: 255 - v)))
+    out = Image.alpha_composite(out, ring)
+    if logo_uri and logo_uri.startswith('data:'):
+        lg = Image.open(io.BytesIO(base64.b64decode(logo_uri.split(',', 1)[1]))).convert('RGBA'); lg.thumbnail((170, 170))
+        bb = mask.getbbox(); out.alpha_composite(lg, ((bb[0] + bb[2]) // 2 - lg.width // 2, bb[1] + int((bb[3] - bb[1]) * .2)))
+    return tee_from(out)
+for t in meta:
+    _jh = sorted([h for h in ((D['teams'].get(t) or {}).get('jerseyHistory') or []) if h.get('from') is not None and h.get('img')], key=lambda h: h['from'])
+    if _jh: meta[t]['jer'] = [dict(**{'from': h['from']}, f=tee(h['img'])) for h in _jh]
+    else: meta[t]['jer'] = [{'from': 0, 'f': default_tee(meta[t]['c'][0], meta[t].get('logo')), 'plain': 1}]
 data = dict(hand=HAND, dlogo=dlogo, hf=hist_f, old=old, hp=hp, bwb=bwb, div=div, lghist=history(None), meta=meta, eras=eras, dv=dv, dvn=dvn, lg=LG, plg=PLG, teams=teams, players=players, champs=champs, awards=awards)
 out = open(os.path.join(here, 'src.html')).read().replace('/*DATA*/null', json.dumps(data, separators=(',', ':')))
 open(os.path.join(here, 'index.html'), 'w').write(out)
