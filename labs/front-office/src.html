@@ -3222,8 +3222,8 @@ const plateOn=()=>fieldView==='plate';
 const onScreen=p=>plateOn()?LOOK.P3(...p):[p[0],p[1],1];
 const stand=([x,y])=>{ const [sx,sy,k]=onScreen([x,y]); return `translate(${sx},${sy})${plateOn()?` scale(${(k*.72).toFixed(3)})`:''}`; };
 const batSide=(bn,pn)=>{ const b=hand(bn).b; return b==='S'?(hand(pn).t==='L'?'R':'L'):b; };
-const batPt=side=>[HOME[0]+(side==='L'?26:-26),HOME[1]-4];
-const man=(id,n,pos,color,r,pose,side)=>plateOn()?`<g id="${id}" data-y="${pos[1]}" data-t="${hand(n).t}" data-b="${side||hand(n).b}" transform="${stand(pos)}"><title>${esc(n)}</title>${LOOK.figure(color,pose,undefined,side==='L')}</g>`:dot(id,n,pos,color,r);
+const batPt=side=>[HOME[0]+(side==='R'?26:-26),HOME[1]-4];
+const man=(id,n,pos,color,r,pose,side)=>plateOn()?`<g id="${id}" data-y="${pos[1]}" data-t="${hand(n).t}" data-b="${side||hand(n).b}" transform="${stand(pos)}"><title>${esc(n)}</title>${LOOK.figure(color,pose,undefined,side==='R')}</g>`:dot(id,n,pos,color,r);
 const tag=(n,pos,line,color,dy,dyPlate)=>{ if(!plateOn()) return plate(n,pos,line,color,dy); const [x,y]=onScreen(pos); return `<g class="tg">${plate(n,[x,y],line,color,dyPlate)}</g>`; };
 /* the pitcher's circle and the foul arc in front of the plate */
 function ruleLines(flat){
@@ -3315,7 +3315,7 @@ function field(v,x){
       ...v.def.of.map((n,i)=>({y:OFS[i][1],m:man('of'+i,n,OFS[i],def),t:tag(n,OFS[i],`${i?'RF':'LF'} · Field ${rat.fld(P(n))}`,def,18,2)})),
       {y:MOUND[1],m:man('pit',v.pn,MOUND,def),t:tag(v.pn,MOUND,`IP ${ip(v.def.pbox[v.pn].outs)} · BB ${v.def.pbox[v.pn].pbb} · K ${v.def.pbox[v.pn].pk}`,def,-48,-68)},
       ...v.g.b.map((n,i)=>n?{y:BASE[i][1],m:man('run'+i,n,BASE[i],off,13),t:''}:null).filter(Boolean),
-      {y:batAt[1],m:man('bat',v.bn,batAt,off,15,'bat',bside),t:tag(v.bn,B?batAt:[HOME[0]+(bside==='L'?82:-82),HOME[1]-4],`Con ${rat.con(P(v.bn))} · Pow ${rat.pow(P(v.bn))}`,off,-15,2)}];
+      {y:batAt[1],m:man('bat',v.bn,batAt,off,15,'bat',bside),t:tag(v.bn,B?batAt:[HOME[0]+(bside==='R'?82:-82),HOME[1]-4],`Con ${rat.con(P(v.bn))} · Pow ${rat.pow(P(v.bn))}`,off,-15,2)}];
     if(!B) return list.map(q=>q.m+q.t).join('');
     list.sort((p,q)=>p.y-q.y); return list.map(q=>q.m).join('')+`<g data-y="306">${LOOK.plateZone()}</g>`+list.map(q=>q.t).join(''); };
   return `<svg class="field" viewBox="0 0 420 ${B?350:330}" role="img" aria-label="The field">
