@@ -2894,7 +2894,7 @@ async function animatePlay(ev,speed){
 function startLive(){
   const x=nextGames().find(x=>[x.a,x.h].includes(G.me)); if(!x) return;
   if(overLimit()||forfeits(x.a)||forfeits(x.h)){ note=overLimit()?`The rulebook allows ${MAX} players. Release or trade some first.`:'Not enough players: this one is a forfeit. Sim it, or talk someone into coming.'; return render(); }
-  pre=x; tab='pregame'; render();   /* set the lineup and starter first */
+  pre=x; const pk=G.year+':'+G.day+':'+x.no; if(preLock&&preLock.k===pk){ pre.tone=preLock.tone; pre.react=preLock.react; pre.stage=preLock.stage; pre.base=preLock.base; } tab='pregame'; render();   /* set the lineup and starter first */
 }
 const gkey=x=>x.a+'|'+x.h;
 const slateGames=()=>(G.champ||G.offseason||!G.sched||(!G.po&&G.day>=G.sched.length))?[]:nextGames();
@@ -2907,7 +2907,7 @@ function playBall(){ const x=pre; if(!x) return; pre=null; live={x,talked:false}
   if(x.tone&&x.react&&!live.cur.done){ const v=live.cur.value; x.react.ch.forEach(c=>bump(c.n,c.up?1.5:-1.5)); v.g.log.push({t:`Team talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`,c:'hd'}); note=`Pre-game talk (${TONES[x.tone][0].toLowerCase()}): ${x.react.better} better, ${x.react.worse} worse, ${x.react.same} unchanged.`; }
   tab='live'; render(); }
 let swSel={fr:null,yr:null,rep:null,mode:'roster'}, setupName='', setupDraft=false;
-let busy=false, watching=false, speed=1, pre=null, schedView='mine', phIn='', phOut='';
+let preLock=null, busy=false, watching=false, speed=1, pre=null, schedView='mine', phIn='', phOut='';
 function liveDo(mode){
   if(!live||live.cur.done) return;
   const s=live.cur.value, mark=s.g.inn+':'+s.g.half;
@@ -3925,8 +3925,8 @@ const screens={
       <p>Starter: <b>${esc(sheet.order[0])}</b> · ${sheet.lu.length} batting. Change anything below, then play ball.</p>
       <div class="row"><button class="pri" data-a="playball">▶ Play ball</button><button data-a="precancel">Not yet</button></div>${gamedayPark(pre)}</div>
       <div class="card"><h2>Pre-game team talk</h2><p class="mute">Optional. Favorites drift toward Complacent, underdogs and big games make nervous players Anxious, and players on a losing streak walk in Frustrated. You will see the room once the game starts and get one more talk in the game.</p>
-        <div class="row talk">${Object.keys(TONES).map(k=>`<button data-a="pretone" data-p="${k}" class="${pre.tone===k?'on':''}" title="${esc(TONES[k][1])}">${TONES[k][0]}</button>`).join('')}</div>
-        <p class="mute">${pre.tone?`You will give the “${TONES[pre.tone][0].toLowerCase()}” talk before the first pitch. Here is how the room took it:`:'No talk planned.'}</p>${pre.react?talkReact(pre):''}</div>
+        <div class="row talk">${Object.keys(TONES).map(k=>`<button data-a="pretone" data-p="${k}" class="${pre.tone===k?'on':''}" ${pre.tone&&pre.tone!==k?'disabled style="opacity:.4"':''} title="${esc(TONES[k][1])}">${TONES[k][0]}</button>`).join('')}</div>
+        <p class="mute">${pre.tone?`You gave the “${TONES[pre.tone][0].toLowerCase()}” talk. It is said and cannot be taken back. Here is how the room took it:`:'No talk planned.'}</p>${pre.react?talkReact(pre):''}</div>
       <div class="card"><h2>Starter for this game</h2><div class="li"><span class="nm">Game ${no+1}</span><select data-a="plan" data-n="${no}" aria-label="Starter">${c.rot.map((n,i)=>`<option value="${i}" ${(c.games||[0,1,0])[no]===i?'selected':''}>${['Ace','No. 2','No. 3'][i]} · ${esc(n)} (${ip(Math.max(0,lim(n)-(G.sOuts[n]||0)))} IP left)</option>`).join('')}</select></div>
       <p class="mute">If your choice is away or out of innings, the next starter takes the ball.</p></div>
       ${view('lineup')}`;
@@ -4228,10 +4228,10 @@ document.addEventListener('click',e=>{
     G.teams[G.me].forEach(n=>{ const g=grpOf(n); bump(n,(p==='dinner'?(g==='social'||g==='fresh'?4:2):(g==='old'||g==='grind'?4:2)+(personality(n).prof>=12?1:0))+(p==='dinner'&&hasQ(n,'clown')?2:0)+(p==='community'&&hasQ(n,'hothead')?2:0)); if(p==='community'&&has(n,'loyal')) G.rel[n]=clamp(rel(n)+2,0,100); });
     note=p==='dinner'?'The team dinner went well. The room is a little closer.':'The community day got everyone out of the clubhouse and thinking about something else.'; dlog(note); save(); return render(); }
   if(a==='gtalk'&&live&&!live.cur.done){ const v=live.cur.value, sd=[v.off,v.def].find(x=>x.t===G.me); if(!sd||live.talked) return; live.talked=true; const o=giveTalk(sd,p,v.g); note=`${TONES[p][0]}: ${o.better} better, ${o.worse} worse, ${o.same} unchanged.`; return render(); }
-  if(a==='pretone'){ if(!pre) return; pre.tone=pre.tone===p?'':p; pre.react=null; pre.stage=null;
+  if(a==='pretone'){ if(!pre||pre.tone) return; pre.tone=p; pre.react=null; pre.stage=null;
     if(pre.tone){ const sh=gameSheet(G.me,pre.no), opp=pre.a===G.me?pre.h:pre.a, side={t:G.me,lu:sh.lu,order:sh.order,pq:{}};
       if(!pre.base){ initEmo(side,{t:opp}); pre.base={...side.emo}; } side.emo={...pre.base};
-      pre.react=giveTalk(side,pre.tone,{log:[]},true); pre.stage=side.emo; }
+      pre.react=giveTalk(side,pre.tone,{log:[]},true); pre.stage=side.emo; preLock={k:G.year+':'+G.day+':'+pre.no,tone:pre.tone,react:pre.react,stage:pre.stage,base:pre.base}; }
     return render(); }
   if(a==='tssort'){ const t=tsSort[lbKind]; tsSort[lbKind]=t[0]===p?[p,-t[1]]:[p,p==='name'||p==='era'||p==='whip'||p==='e'?1:-1]; return render(); }
   if(a==='ttsort'){ const k=b.dataset.k, c=+b.dataset.n; ttSort[k]=ttSort[k][0]===c?[c,-ttSort[k][1]]:[c,1]; return render(); }
