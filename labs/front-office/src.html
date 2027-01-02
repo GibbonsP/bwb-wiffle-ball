@@ -332,10 +332,12 @@ function migrateSched(g){
   const push=(round,gi,sz)=>{ for(let k=0;k<sz;k++) ns.push(round.map(([a,h])=>(gi+k)%2===1?[h,a]:[a,h])); wb.push(ns.length); };
   let j0=-1;
   if(cur){ j0=cum.findIndex(c=>c>=p); const tail=cum[j0]-p; if(tail>0) push(cur,p,tail); else wb.push(ns.length); }
-  let last=null;
-  B.forEach((sz,j)=>{ const L=[...rem]; if(cur&&j>j0) L.push(cur); if(!L.length) return;
-    let r=(j*Math.ceil(L.length/2))%L.length; if(L.length>1&&L[r]===last) r=(r+1)%L.length;
-    for(let q=0;q<L.length;q++){ const round=L[(q+r)%L.length]; push(round,cum[j]-sz,sz); last=round; } });
+  // Pool of series still to play, then deal them out so the same opponent never comes up twice running.
+  const pool=rem.map(r=>({r,z:[...B],d:0})); if(cur) pool.push({r:cur,z:B.slice(j0+1),d:cum[j0]});
+  let last=cur||(cw>0?rounds[cw-1]:null);
+  for(;;){ const open=pool.filter(x=>x.z.length); if(!open.length) break;
+    let c=open.filter(x=>x.r!==last); if(!c.length) c=open;
+    const x=c.reduce((m,y)=>y.z.length>m.z.length?y:m,c[0]), sz=x.z.shift(); push(x.r,x.d,sz); x.d+=sz; last=x.r; }
   g.sched=ns; g.wb=wb;
   const W=wb.length-1, st=W<=5?3:W<=10?2:1, base=g.weeks[cw]||g.weeks[g.weeks.length-1];
   g.weeks=g.weeks.slice(0,cw+1); for(let i=cw+1;i<W;i++){ const d=new Date(base); d.setDate(d.getDate()+7*((i-cw)*st+(st>1?(Math.random()*st|0)-0:0))); g.weeks.push(d.getTime()); }
